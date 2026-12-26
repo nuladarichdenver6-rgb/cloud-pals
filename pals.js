@@ -291,10 +291,22 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   if(bunny)o.bunny=o.rig;
   // the newest pieces of a part go in a group of their own, so a made thing can be painted
   const dressNew=(to,n,x)=>{const q=new T.Group(),l=to.children.slice(n);to.add(q);for(const c of l)q.add(c);Craft.dress(q,x,low)};
+  // Collect only newly added geometry, before building the next body part.
+  const custom=MK||WN.some(x=>x.mk);
+  const wear=!low&&!custom&&WN.some(x=>x.v!=='none')?[]:null;
+  const capture=bone=>{
+   const first=bone.children.length;
+   return ()=>wear.push(...bone.children.slice(first))
+  };
+  const bodyItems=wear&&[me,...o.arms,...o.legs].map(capture);
+  X.socket=(node,type,side)=>socket(o,node,type,side);
+  X.ball=wearable;
   // everything an item needs to fit this pal
   if(Gear.shoes[SH.v])o.legs.forEach((g,i)=>{const n=g.children.length;Gear.shoes[SH.v](X,g,mat(SH.w),i?1:-1);if(SH.mk)dressNew(g,n,SH)});
   if(Gear.suit[SU.v]){Gear.suitTools(X);Gear.suit[SU.v](X)}
   if(HE.z){o.hold=group(0,0,0,me);const g=group(0,0,0,o.hold);g.made=1;Craft.shapes(g,HE.z,low);if(HE.mk){if(HE.mk.h)Craft.mater(g,HE.mk.h);g.mv=HE.mk.q||''}}else if(Gear.held[HE.v]){o.hold=group(0,0,0,me);const g=group(0,0,0,o.hold);Gear.held[HE.v](X,g,mat(HE.w));if(HE.mk)Craft.dress(g,HE,low)}
+  if(wear)for(const collect of bodyItems)collect();
+  X.ball=ball;
   // tails (long ones swing to the side when something is worn on the back)
   const tail=o.tail=group(0,.42*bh,-.5*bd,me);if(long&&K.v!=='none'&&K.v!=='balloon'){tail.position.set(.42*bw,.34,-.16);tail.scale.setScalar(.85)}
   if(P==='bunny')round(.23,pale,0,0,-.06,tail);else if(P==='bear'||P==='koala')round(.16,fur,0,0,-.02,tail);else if(P==='chick')for(const [r,y,z] of[[.17,.02,-.04],[.12,.16,-.1]])round(r,fur,0,y,z,tail,1,1.1,1);
@@ -346,62 +358,241 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   else if(P==='koala'){round(.17,dark,...on(0,-.15,.03),head,.85,1.3,.75);arc(.085,.024,dark,...on(0,-.42,.03),head,true)}
   else{const nose=round(muz||P==='fox'||P==='lion'?.085:.06,muz||P==='fox'?dark:pink,0,-.2,on(0,-.2)[2]+(muz?.14:.01),head,1.3,.9,.75);if(!low)o.rig.nose=nose;if(FX)tube([[-.13,-.315],[-.05,-.345],[.05,-.335],[.13,-.295],[.19,-.235]].map(([x,y])=>on(x,y,.018)),.02,dark,head);else if(P==='axo')arc(.14,.027,dark,...on(0,-.28,.025),head,true);else for(const s of[-1,1])arc(.064,.023,dark,s*.064,-.3,on(0,-.3)[2]+(muz?.135:.02),head,true)}}
   X.face=head.children.slice(face0);X.spot=spot;X.yaw=yaw;X.head=head;
+  const headItems=wear&&capture(head),backItems=wear&&capture(me);
+  X.ball=wearable;
   // hats are sunk into the head a little so no gap shows
   const hat=group(0,.7*ky,.04,head),m=mat(H.w||'#fff');hat.part='hat';if(P==='frog'&&!ph&&h!=='halo'){hat.position.set(0,.71*ky,h==='bow'||h==='flower'?-.02:-.13);hat.scale.setScalar(h==='wizard'?.7:.8);hat.rotation.x=-.06}else if(P==='lion'){hat.position.z=h==='sprout'?.24:.1;if(h==='halo')hat.position.set(0,.84,.22)}
   if(Gear.hat[h]){X.hat=hat;X.m=m;X.head=head;o.hatG=hat;o.hatV=h;if(P==='lion'&&Gear.tiny.includes(h))hat.position.z=.26;if(h==='antenna')o.wob=hat;Gear.hat[h](X)}
-  if(h==='beret'){ball(.62,m,.05,.14,-.02,hat,1.08,.42,1.02).rotation.z=-.12;ball(.06,m,.09,.42,0,hat,.7,1.6,.7)}
-  if(h==='cone'){add(petal(.42,.92,.16),m,0,.12,0,hat);ball(.14,gold,0,1.02,0,hat);[[-.17,.35,.25],[.14,.48,.19],[.03,.22,.35],[.22,.24,.25]].forEach(([x,y,z])=>ball(.05,gold,x,y,z,hat));for(let i=0;i<14;i++){const a=i/14*6.283;ball(.075,gold,Math.sin(a)*.4,.1,Math.cos(a)*.4,hat)}}
-  if(h==='bow'){const b=group(0,.12,.32,hat);b.scale.setScalar(.88);b.rotation.set(-.4,0,-.06);for(const s of[-1,1]){ball(.23,m,s*.22,.02,0,b,1.1,.88,.55).rotation.z=s*.35;ball(.11,m,s*.1,-.17,-.02,b,.8,1.6,.45).rotation.z=s*.4}ball(.11,mat('#ffd98a'),0,0,.09,b)}
-  if(h==='prop'){ball(.56,m,0,.03,0,hat,1.06,.62,1.04);for(let i=0;i<4;i++){const a=i*1.5708;ball(.17,i%2?gold:mat('#ff7f6e'),Math.sin(a)*.36,.16,Math.cos(a)*.36,hat,1.1,.7,1.1)}add(new T.CylinderGeometry(.035,.035,.22,10),gold,0,.44,0,hat);o.prop=group(0,.55,0,hat);ball(.06,gold,0,0,0,o.prop);for(const s of[-1,1])ball(.24,s>0?gold:mat('#ff7f6e'),s*.23,0,0,o.prop,1,.18,.42)}
-  if(h==='flower'){const q=group(.02,.1,.4,hat);q.rotation.set(-.55,0,.2);for(let i=0;i<6;i++)ball(.14,m,Math.cos(i*Math.PI/3)*.17,Math.sin(i*Math.PI/3)*.17,0,q,1,1,.55);ball(.13,gold,0,0,.05,q)}
-  if(h==='crown'){const y=mat('#ffc445',{roughness:.3,side:T.DoubleSide});add(new T.CylinderGeometry(.42,.38,.3,seg(44),1,true),y,0,.16,0,hat);const r=add(new T.TorusGeometry(.385,.05,10,seg(44)),gold,0,.04,0,hat);r.rotation.x=Math.PI/2;for(let i=0;i<6;i++){const a=i*Math.PI/3;const c=add(petal(.2,.3,.3),gold,Math.sin(a)*.4,.31,Math.cos(a)*.4,hat);c.rotation.y=a;c.scale.z=.35;ball(.06,mat(i%2?'#ff7f6e':'#4cc8dc'),Math.sin(a)*.42,.62,Math.cos(a)*.42,hat)}}
-  if(h==='sprout'){tube([[0,.05,0],[.02,.25,0],[0,.42,0]],.035,m,hat);for(const s of[-1,1])ball(.2,m,s*.18,.48,0,hat,1.15,.35,.7).rotation.z=s*.45}
-  if(h==='berry'){ball(.47,m,0,.24,0,hat,1,1.02,1);const gr=mat('#6fcf6a');tube([[0,.65,0],[.02,.75,0],[.07,.84,0]],.035,gr,hat);for(let i=0;i<6;i++){const a=i*1.047;const l=ball(.17,gr,Math.sin(a)*.17,.68,Math.cos(a)*.17,hat,.6,.25,1.15);l.rotation.y=a}for(let i=0;i<16;i++){const a=i*2.4,y=-.05+i%5*.13,r=Math.sqrt(Math.max(0,.225-y*y));ball(.028,gold,Math.sin(a)*r,.24+y,Math.cos(a)*r,hat,1,1.4,1)}}
+  if(h==='beret'){wearable(.62,m,.05,.14,-.02,hat,1.08,.42,1.02).rotation.z=-.12;wearable(.06,m,.09,.42,0,hat,.7,1.6,.7)}
+  if(h==='cone'){add(petal(.42,.92,.16),m,0,.12,0,hat);wearable(.14,gold,0,1.02,0,hat);[[-.17,.35,.25],[.14,.48,.19],[.03,.22,.35],[.22,.24,.25]].forEach(([x,y,z])=>wearable(.05,gold,x,y,z,hat));for(let i=0;i<14;i++){const a=i/14*6.283;wearable(.075,gold,Math.sin(a)*.4,.1,Math.cos(a)*.4,hat)}}
+  if(h==='bow'){const b=group(0,.12,.32,hat);b.scale.setScalar(.88);b.rotation.set(-.4,0,-.06);for(const s of[-1,1]){wearable(.23,m,s*.22,.02,0,b,1.1,.88,.55).rotation.z=s*.35;wearable(.11,m,s*.1,-.17,-.02,b,.8,1.6,.45).rotation.z=s*.4}wearable(.11,mat('#ffd98a'),0,0,.09,b)}
+  if(h==='prop'){wearable(.56,m,0,.03,0,hat,1.06,.62,1.04);for(let i=0;i<4;i++){const a=i*1.5708;wearable(.17,i%2?gold:mat('#ff7f6e'),Math.sin(a)*.36,.16,Math.cos(a)*.36,hat,1.1,.7,1.1)}add(new T.CylinderGeometry(.035,.035,.22,10),gold,0,.44,0,hat);o.prop=group(0,.55,0,hat);wearable(.06,gold,0,0,0,o.prop);for(const s of[-1,1])wearable(.24,s>0?gold:mat('#ff7f6e'),s*.23,0,0,o.prop,1,.18,.42)}
+  if(h==='flower'){const q=group(.02,.1,.4,hat);q.rotation.set(-.55,0,.2);for(let i=0;i<6;i++)wearable(.14,m,Math.cos(i*Math.PI/3)*.17,Math.sin(i*Math.PI/3)*.17,0,q,1,1,.55);wearable(.13,gold,0,0,.05,q)}
+  if(h==='crown'){const y=mat('#ffc445',{roughness:.3,side:T.DoubleSide});add(new T.CylinderGeometry(.42,.38,.3,seg(44),1,true),y,0,.16,0,hat);const r=add(new T.TorusGeometry(.385,.05,10,seg(44)),gold,0,.04,0,hat);r.rotation.x=Math.PI/2;for(let i=0;i<6;i++){const a=i*Math.PI/3;const c=add(petal(.2,.3,.3),gold,Math.sin(a)*.4,.31,Math.cos(a)*.4,hat);c.rotation.y=a;c.scale.z=.35;wearable(.06,mat(i%2?'#ff7f6e':'#4cc8dc'),Math.sin(a)*.42,.62,Math.cos(a)*.42,hat)}
+   if(!low){
+    const ruby=mat('#ef507f');
+    add(Rig.shared('crownStar',()=>shape('star',.12)),ruby,0,.204,.417,hat).scale.setScalar(.118);
+    for(const side of[-1,1])wearable(.044,mat('#fff4b4'),side*.197,.21,.367,hat)
+   }
+  }
+  if(h==='sprout'){tube([[0,.05,0],[.02,.25,0],[0,.42,0]],.035,m,hat);for(const s of[-1,1])wearable(.2,m,s*.18,.48,0,hat,1.15,.35,.7).rotation.z=s*.45}
+  if(h==='berry'){wearable(.47,m,0,.24,0,hat,1,1.02,1);const gr=mat('#6fcf6a');tube([[0,.65,0],[.02,.75,0],[.07,.84,0]],.035,gr,hat);for(let i=0;i<6;i++){const a=i*1.047;const l=wearable(.17,gr,Math.sin(a)*.17,.68,Math.cos(a)*.17,hat,.6,.25,1.15);l.rotation.y=a}for(let i=0;i<16;i++){const a=i*2.4,y=-.05+i%5*.13,r=Math.sqrt(Math.max(0,.225-y*y));wearable(.028,gold,Math.sin(a)*r,.24+y,Math.cos(a)*r,hat,1,1.4,1)}}
   if(h==='top'){add(new T.CylinderGeometry(.62,.62,.08,seg(44)),m,0,.12,0,hat);const r=add(new T.TorusGeometry(.62,.04,10,seg(44)),m,0,.12,0,hat);r.rotation.x=Math.PI/2;add(new T.CylinderGeometry(.44,.38,.62,seg(44)),m,0,.42,0,hat);const q=add(new T.TorusGeometry(.42,.035,10,seg(44)),m,0,.72,0,hat);q.rotation.x=Math.PI/2;add(new T.CylinderGeometry(.402,.396,.14,seg(44)),mat('#ffa53d'),0,.25,0,hat)}
   if(h==='wizard'){add(new T.CylinderGeometry(.74,.74,.07,seg(48)),m,0,.1,0,hat);const r=add(new T.TorusGeometry(.74,.035,10,seg(48)),m,0,.1,0,hat);r.rotation.x=Math.PI/2;add(petal(.46,1.12,.14),m,0,.22,0,hat);const q=add(new T.TorusGeometry(.45,.05,10,seg(44)),gold,0,.18,0,hat);q.rotation.x=Math.PI/2;[[-.14,.52,.31],[.16,.72,.2],[.05,.36,.42]].forEach(([x,y,z])=>add(shape('star',.1),gold,x,y,z,hat).scale.setScalar(.075))}
-  if(h==='phones'){hat.position.set(0,0,P==='frog'?-.3:P==='lion'?.12:.08);const R=HX+.01,a=add(new T.TorusGeometry(R,.08,12,seg(52),Math.PI),m,0,0,0,hat);a.scale.y=(HY+.05)/R;for(const s of[-1,1]){ball(.29,m,s*R,-.02,0,hat,.55,1,1);ball(.22,gold,s*(R+.1),-.02,0,hat,.55,1,1)}}
-  if(h==='wreath'){for(let i=0;i<22;i++){const a=.32+i/21*(Math.PI*2-.64),l=ball(.12,m,Math.sin(a)*.6,.1+(i%2)*.09,Math.cos(a)*.55,hat,.6,.45,1.35);l.rotation.set(-.35,a+1.57,0)}for(const s of[-1,1])ball(.07,mat('#ff7f6e'),s*.17,.12,.55,hat)}
+  if(h==='phones'){hat.position.set(0,0,P==='frog'?-.3:P==='lion'?.12:.08);const R=HX+.01,a=add(new T.TorusGeometry(R,.08,12,seg(52),Math.PI),m,0,0,0,hat);a.scale.y=(HY+.05)/R;for(const s of[-1,1]){wearable(.29,m,s*R,-.02,0,hat,.55,1,1);wearable(.22,gold,s*(R+.1),-.02,0,hat,.55,1,1)}}
+  if(h==='wreath'){for(let i=0;i<22;i++){const a=.32+i/21*(Math.PI*2-.64),l=wearable(.12,m,Math.sin(a)*.6,.1+(i%2)*.09,Math.cos(a)*.55,hat,.6,.45,1.35);l.rotation.set(-.35,a+1.57,0)}for(const s of[-1,1])wearable(.07,mat('#ff7f6e'),s*.17,.12,.55,hat)}
   if(h==='cup'){add(new T.CylinderGeometry(.2,.3,.16,seg(30)),m,0,.2,0,hat);add(new T.CylinderGeometry(.07,.09,.24,14),m,0,.38,0,hat);const c=add(petal(.34,.62,.6),m,0,1.02,0,hat);c.rotation.x=Math.PI;for(const s of[-1,1]){const q=add(new T.TorusGeometry(.15,.04,8,20),m,s*.36,.82,0,hat);q.scale.y=1.15}add(shape('star',.1),mat('#ff8f7a'),0,.78,.28,hat).scale.setScalar(.11)}
   if(h==='halo'){const a=add(new T.TorusGeometry(.42,.07,14,seg(52)),mat('#ffd45e',{emissive:col('#ffb84d'),emissiveIntensity:.5}),0,.52,0,hat);a.rotation.x=1.35}
   if(H.mk)Craft.dress(hat,H,low);
   // glasses, with arms that run back to the ears
   if(G.v!=='none'){const nG=head.children.length,gm=mat(G.w,{roughness:.25}),lens=mat(G.w,{roughness:.15,transparent:true,opacity:.72});
-   for(const s of[-1,1]){const p=spot(s),g=group(p[0],p[1],p[2]+.1,head);g.rotation.y=yaw(s);if(Gear.specs[G.v])Gear.specs[G.v](X,s,g,gm,lens);else if(G.v==='round')add(new T.TorusGeometry(.275,.036,12,seg(44)),gm,0,0,0,g);else if(G.v==='shade')ball(.29,gm,0,0,0,g,1.15,.85,.24);else add(shape(G.v,.08),lens,0,0,-.03,g).scale.set(.27,.27,.2);
+   for(const s of[-1,1]){const p=spot(s),g=group(p[0],p[1],p[2]+.1,head);g.rotation.y=yaw(s);if(Gear.specs[G.v])Gear.specs[G.v](X,s,g,gm,lens);else if(G.v==='round')add(new T.TorusGeometry(.275,.036,12,seg(44)),gm,0,0,0,g);else if(G.v==='shade')wearable(.29,gm,0,0,0,g,1.15,.85,.24);else add(shape(G.v,.08),lens,0,0,-.03,g).scale.set(.27,.27,.2);
     if(P!=='frog'&&!(G.v==='mono')){const a=add(new T.TorusGeometry(1,.026,8,seg(26),1.02),gm,0,-.06,.03,head);a.scale.set(HX+.03,HZ+.05,1);a.rotation.set(Math.PI/2,0,s>0?-.12:Math.PI-.9)}}
    if(G.v==='dive')tube(P==='frog'?[[.66,.62,.5],[.98,.5,.3],[1.02,1.0,.2],[1.0,1.35,.2]]:[[.5,-.4,.86],[.95,-.3,.62],[1.13*kx,.2,.42],[1.08*kx,.95,.36]],.06,mat('#ffa53d'),head);if(G.v!=='mono')tube(P==='frog'?[[-.24,.83,.62],[0,.88,.64],[.24,.83,.62]]:[[-.17,-.06,1.03],[0,-.01,1.06],[.17,-.06,1.03]],.028,gm,head);if(G.mk)dressNew(head,nG,G)}
   // things on the back, shaped to each body
   for(const K of[PT.K,...PT.more]){const km=mat(K.w||'#fff',{side:T.DoubleSide}),bk=group(0,0,K!==PT.K&&(o.cape||K.v==='cape')?-.16:0,me),fat=SU.v==='none'&&!PT.body||SU.v==='apron'?1:SU.v==='mrcoat'?1.12:1.07;bk.scale.set(bw*fat,bh,bd*fat);
   const strap=mm=>{for(const s of[-1,1]){const t=add(new T.TorusGeometry(1,.075,10,seg(40)),mm,s*.33,.64,-.01,bk);t.rotation.y=Math.PI/2;t.scale.set(.51,.555,1)}};
   if(Gear.back[K.v]){Object.assign(X,{bk,km,strap});Gear.back[K.v](X)}
-  if(K.v==='pack'){strap(gold);ball(.46,km,0,.66,-.6,bk,1.05,1.1,.72);ball(.3,gold,0,.52,-.84,bk,1.1,.75,.55);ball(.3,km,0,.98,-.6,bk,1.2,.45,.85);ball(.05,km,0,.62,-1,bk)}
+  if(K.v==='pack'){strap(gold);wearable(.46,km,0,.66,-.6,bk,1.05,1.1,.72);wearable(.3,gold,0,.52,-.84,bk,1.1,.75,.55);wearable(.3,km,0,.98,-.6,bk,1.2,.45,.85);wearable(.05,km,0,.62,-1,bk)}
   if(K.v==='cape'||K.v==='royal'){ // a soft sheet: bend() moves every point so it flows
    const nx=low?8:14,ny2=low?6:10,g=new T.PlaneGeometry(1,1,nx,ny2),n=g.attributes.position.count,cl=new Float32Array(n*3),A=col(K.w),B=col(K.v==='royal'?'#fff3d8':'#ffd98a');for(let i=0;i<n;i++){const v=Math.floor(i/(nx+1))/ny2,c=K.v==='royal'?(v>.86||i%(nx+1)===0||i%(nx+1)===nx?B:A):v>.94?B:A;cl.set([c.r,c.g,c.b],i*3)}g.setAttribute('color',new T.BufferAttribute(cl,3));
-   const m=add(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.8}),0,0,0,me);m.frustumCulled=false;o.cape={m,nx,ny:ny2,bw,bh,bd,fat:fat>1?.05:0};if(K.v==='royal')for(let i=0;i<9;i++){const a=(i-4)*.42+Math.PI;ball(.13,mat('#fff3d8'),Math.sin(a)*.5*bw,ny-.1,Math.cos(a)*.47*bd,me)}for(const s of[-1,1])ball(.09,gold,s*.43*Math.sqrt(bw),ny-.02,.2,me)}
-  if(K.v==='shell'){strap(mat('#c6ea7c'));const c=[0,.68,-.36],R=[.74,.74,.48];ball(1,km,...c,bk,...R);const e=add(new T.TorusGeometry(1,.1,10,seg(44)),mat('#ffe08a'),c[0],c[1],c[2]-.02,bk);e.scale.set(.72,.72,1);for(const [x,y] of[[0,0],[0,.55],[0,-.55],[-.52,.28],[.52,.28],[-.52,-.28],[.52,-.28]]){const z=Math.sqrt(1-x*x-y*y);const q=ball(.2,mat('#c6ea7c'),x*R[0],c[1]+y*R[1],c[2]-z*R[2],bk,.85,.85,.3);q.lookAt(x*2,c[1]+y*2,-9)}}
-  if(K.v==='wings')o.flap=[-1,1].map(s=>{const g=group(s*.2,.8,-.5,bk);g.s=s;ball(.14,km,s*.06,0,0,g);for(const [x,y,r,a] of[[.55,.3,.4,.46],[.55,.02,.38,.06],[.44,-.22,.3,-.36]])ball(r,km,s*x,y,0,g,1.45,.62,.3).rotation.z=s*a;return g});
+   const fabric=new T.MeshStandardMaterial({vertexColors:low,side:T.DoubleSide,roughness:.8});
+   if(!low)fabric.map=embroidery(K.v,K.w);
+   const m=add(g,fabric,0,0,0,me);m.frustumCulled=false;o.cape={m,nx,ny:ny2,bw,bh,bd,fat:fat>1?.05:0};if(K.v==='royal')for(let i=0;i<9;i++){const a=(i-4)*.42+Math.PI;wearable(.13,mat('#fff3d8'),Math.sin(a)*.5*bw,ny-.1,Math.cos(a)*.47*bd,me)}for(const s of[-1,1])wearable(.09,gold,s*.43*Math.sqrt(bw),ny-.02,.2,me)}
+  if(K.v==='shell'){strap(mat('#c6ea7c'));const c=[0,.68,-.36],R=[.74,.74,.48];wearable(1,km,...c,bk,...R);const e=add(new T.TorusGeometry(1,.1,10,seg(44)),mat('#ffe08a'),c[0],c[1],c[2]-.02,bk);e.scale.set(.72,.72,1);for(const [x,y] of[[0,0],[0,.55],[0,-.55],[-.52,.28],[.52,.28],[-.52,-.28],[.52,-.28]]){const z=Math.sqrt(1-x*x-y*y);const q=wearable(.2,mat('#c6ea7c'),x*R[0],c[1]+y*R[1],c[2]-z*R[2],bk,.85,.85,.3);q.lookAt(x*2,c[1]+y*2,-9)}}
+  if(K.v==='wings')o.flap=[-1,1].map(s=>{const g=group(s*.2,.8,-.5,bk);g.s=s;wearable(.14,km,s*.06,0,0,g);for(const [x,y,r,a] of[[.55,.3,.4,.46],[.55,.02,.38,.06],[.44,-.22,.3,-.36]])wearable(r,km,s*x,y,0,g,1.45,.62,.3).rotation.z=s*a;return g});
   // the balloon string starts in the left hand
-  if(K.v==='balloon'){o.kite=group(0,0,0,me);tube([[0,-.06,0],[-.3,.45,-.02],[-.52,1.1,-.06],[-.56,1.75,-.08]],.016,dark,o.kite);const b=mat(K.w,{roughness:.25});ball(.42,b,-.6,2.2,-.08,o.kite,1,1.16,1);ball(.07,b,-.56,1.74,-.08,o.kite);ball(.07,mat('#ffe3dc'),-.73,2.38,.25,o.kite,.7,1.3,.4)}
+  if(K.v==='balloon'){o.kite=group(0,0,0,me);tube([[0,-.06,0],[-.3,.45,-.02],[-.52,1.1,-.06],[-.56,1.75,-.08]],.016,dark,o.kite);const b=mat(K.w,{roughness:.25});wearable(.42,b,-.6,2.2,-.08,o.kite,1,1.16,1);wearable(.07,b,-.56,1.74,-.08,o.kite);wearable(.07,mat('#ffe3dc'),-.73,2.38,.25,o.kite,.7,1.3,.4)}
   if(K.mk)Craft.dressBack(o,bk,K,X,low)}
+  if(wear){headItems();backItems()}
+  X.ball=ball;
   const PL=PT.list.length||PT.H!==WN[0]||WN[5].mk?(X.skull=head.children[0],PT.H0=WN[0],Parts.build(X,PT,low)):null;
   if(MK){X.head=head;Craft.fur(o,KP,fur,X,low)}o.earAt=o.ears.map(e=>[e.position.x-Math.sin(e.rotation.z)*.35,e.position.y+Math.cos(e.rotation.z)*.35,e.position.z+.05]);
   o.rig.armZ=o.arms[1].position.z;o.rig.armScale=o.arms[1].scale.y;
-  if(!low&&!bunny&&!MK&&!WN.some(x=>x.mk))batchBody(o);
+  equip(o,hat,h,HE.v);
+  if(wear)batchWear(o,wear);
+  if(!low&&!bunny&&!custom)batchBody(o);
   sway(o,0,0,0,true);
   low=false;if(!opt.low&&[KP,H,G,K,HE,SH].some(x=>x&&x.mk))Craft.halo(o,L);if(PL)PL();Craft.alive(o.root);return o;
  }
- // cape cloth, balloon string and wings follow the pal; call it every frame
- const hv=new T.Vector3();
+ // A single tiny pattern per standard cape. The stitch line and emblem
+ // deform along with the fabric without a decal mesh or a per-frame upload.
+ const patterns=new Map();
+ function embroidery(style,color){
+  const key=style+color;
+  if(patterns.has(key))return patterns.get(key);
+  const royal=style==='royal',canvas=document.createElement('canvas');
+  canvas.width=256;canvas.height=128;
+  const ctx=canvas.getContext('2d'),trim=royal?'#fff1cd':'#ffd98a';
+  ctx.fillStyle=color;ctx.fillRect(0,0,256,128);
+  ctx.fillStyle=trim;ctx.fillRect(0,115,256,13);
+  if(royal)for(const x of [0,245])ctx.fillRect(x,0,11,128);
+  ctx.strokeStyle=trim;ctx.lineWidth=2;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(0,108);ctx.lineTo(256,108);ctx.stroke();
+  const star=(x,y,r,c)=>{
+   ctx.fillStyle=c;ctx.beginPath();
+   for(let i=0;i<10;i++){
+    const a=i*Math.PI/5,l=i%2?r*.52:r;
+    ctx.lineTo(x+Math.sin(a)*l,y-Math.cos(a)*l)
+   }
+   ctx.closePath();ctx.fill()
+  };
+  star(128,61,34,trim);star(128,61,25,royal?'#ffbf43':'#fff5cb');
+  for(const x of [78,178])star(x,69,9,trim);
+  const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;
+  if(patterns.size<8){map.keep=true;patterns.set(key,map)}
+  return map
+ }
+ // A socket stays on its original bone. Keep the rest transform separate
+ // from the pose so springs can't move an item a little farther every frame.
+ function socket(o,node,type,side=0){
+  (o.sockets||(o.sockets=[])).push({node,type,side,x:node.rotation.x,z:node.rotation.z});
+  return node
+ }
+ function equip(o,hat,h,held){
+  if(o.prop)socket(o,o.prop,'prop');
+  if(o.wob)socket(o,o.wob,'wob');
+  if(o.chick)socket(o,o.chick,'chick');
+  if(o.hatG&&Extra.MOVE[h]&&!hat.mv)socket(o,hat,'special');
+  if(!hat.mv&&hat.children.length&&['cone','bow','flower','sprout','bobble','wizard','halo','berry','cupcake','sleepcap'].includes(h))
+   socket(o,hat,'hat');
+  if(!(o.cape||o.hold||o.kite||o.fan||o.spin||o.key||o.flap||o.sockets))return;
+  o.gear={held,phase:0,rotor:0,speed:0,lift:0,roll:0,pitch:0,swing:0,time:null};
+  if(o.cape){
+   const c=o.cape,p=c.m.geometry.attributes.position;
+   // Store the curved collar, folds and hem once. Only the free edge ripples.
+   c.grid=new Float32Array(p.count*7);
+   for(let i=0;i<p.count;i++){
+    const v=Math.floor(i/(c.nx+1))/c.ny,u=i%(c.nx+1)/c.nx*2-1;
+    const a=u*(1.25-v*.22),r=.53+c.fat+Math.min(1,v*3)*.17+v*(.14+.035*Math.sin(u*9));
+    c.grid.set([v,Math.sin(a)*c.bw,-Math.cos(a)*c.bd,r,(1.05-v*.93)*c.bh,
+     .05-v*v*.12*c.bd,v*3.6+u*1.8],i*7)
+   }
+   p.setUsage(T.DynamicDrawUsage);c.m.geometry.attributes.normal.setUsage(T.DynamicDrawUsage)
+  }
+ }
+ function cloth(c,t,speed,flight,lean,still){
+  if(still&&c.still)return;
+  c.still=still;
+  const g=c.m.geometry,p=g.attributes.position,b=c.grid;
+  const flare=speed*.62+Math.max(-.2,-flight*.38);
+  for(let i=0,j=0;i<p.count;i++,j+=7){
+   const v=b[j],r=b[j+3]+(still?0:Math.sin(t*4.2+b[j+6])*.05*v*(1+speed));
+   p.setXYZ(i,b[j+1]*r+lean*v*v*.44,b[j+4]+flare*v*v*.5,b[j+2]*r+b[j+5]-flare*v*(.3+v*.6))
+  }
+  p.needsUpdate=true;g.computeVertexNormals()
+ }
+ // The pole edge never moves. Match the badge to the rippling fabric.
+ function ripple(b,phase,energy,still){
+  if(still&&b.still)return;
+  b.still=still;
+  const {position:p,normal:n}=b.geometry.attributes;
+  const amp=still?0:.055+.08*energy;
+  for(let i=0;i<p.count;i++){
+   const u=(p.getX(i)+.36)/.72,a=u*5-phase;
+   const h=amp*u*Math.sin(a),s=amp*(Math.sin(a)+5*u*Math.cos(a))/.72;
+   p.setZ(i,h);const inv=1/Math.sqrt(1+s*s);n.setXYZ(i,-s*inv,0,inv);
+   if(i===b.geometry.parameters.widthSegments/2){b.badge.position.z=h;b.badge.rotation.y=-Math.atan(s)}
+  }
+  p.needsUpdate=n.needsUpdate=true
+ }
+ // Carry the prop at the moving hand, including the reach of a wave.
+ // The player pose is read-only here, even if both hands have equipment.
+ function grip(node,arm,x,z){
+  node.position.set(x,-.42,z).multiply(arm.scale).applyQuaternion(arm.quaternion).add(arm.position)
+ }
+ function gearPose(o,time,sp,vy,still){
+  const r=o.gear;
+  if(!r)return;
+  const t=still?0:time,dt=r.time===null?0:t-r.time;
+  const reset=still||r.time===null||dt<0||dt>.25;
+  const k=reset?1:1-Math.exp(-12*dt);
+  const right=o.arms[1],roll=o.head.rotation.z+o.pivot.rotation.z;
+  const pitch=o.head.rotation.x+o.pivot.rotation.x;
+  const arm=right.rotation.x,left=o.arms[0];
+  // Dance clips and victory poses can lift or spin a model while the
+  // physics character stays still. Read their visual motion as well.
+  const moved=!reset&&dt>0,root=o.root;
+  const rise=moved?(root.position.y-r.y)/dt:0;
+  const turn=moved?Math.sin(root.rotation.y-r.yaw)/dt:0;
+  r.y=root.position.y;r.yaw=root.rotation.y;r.time=t;
+  r.roll+=(roll-r.roll)*k;r.pitch+=(pitch-r.pitch)*k;r.swing+=(arm-r.swing)*k;
+  r.speed+=((still?0:Math.min(1,Math.abs(sp||0)+.06*Math.abs(turn)))-r.speed)*k;
+  r.lift+=((still?0:Math.max(-1,Math.min(1,(vy||rise)/7)))-r.lift)*k;
+  const run=r.speed,v=r.lift,lean=Math.max(-.5,Math.min(.5,r.roll-roll));
+  const nod=Math.max(-.55,Math.min(.55,r.pitch-pitch)),lag=Math.max(-.7,Math.min(.7,r.swing-arm));
+  const energy=Math.min(1,run+Math.abs(v)*.8+Math.abs(lag)*.48);
+  // Integrate angular velocity so a sudden sprint never skips a blade or wing beat.
+  if(still){r.phase=0;r.rotor=0}
+  else if(!reset){
+   r.phase=(r.phase+dt*(4+energy*10))%(Math.PI*2);
+   r.rotor=(r.rotor+dt*(4.6+energy*15))%(Math.PI*2)
+  }
+  const beat=Math.sin(r.phase),bob=still?0:Math.sin(t*2.6);
+  if(o.cape)cloth(o.cape,t,run,v,lean,still);
+  if(o.kite){
+   grip(o.kite,left,-.17,.09);
+   o.kite.rotation.set(run*.36+.12*v+.22*nod,0,lean*.3+Math.sin(t*1.3)*.06+.06*v)
+  }
+  if(o.hold){
+   grip(o.hold,right,.17,.1);
+   const up=Math.min(1.3,Math.max(0,right.rotation.z-.3));
+   const cup=r.held==='cocoa'||r.held==='can'||r.held==='globe';
+   const tilt=still?0:.15*arm+.28*lag+.07*v;
+   o.hold.rotation.set(.5-up*.29+tilt*(cup?.32:1),right.rotation.y*.35,
+    (cup?-.48:-.78)-up*(cup?.04:.19)+bob*.025+lean*.17)
+  }
+  if(o.fan)o.fan.rotation.z=-r.rotor;
+  if(o.spin)o.spin.rotation.y=t*.7;
+  if(o.key)o.key.rotation.z=t*2.4;
+  if(o.flap)for(const g of o.flap){
+   g.rotation.y=g.s*(.35+beat*(.14+.21*energy)-.14*v);
+   g.rotation.z=g.s*(.12*v+.065*run+.065*beat)+lean*.24
+  }
+  if(!o.sockets)return;
+  for(const link of o.sockets){
+   const {node:g,type,x,z,side}=link;
+   switch(type){
+    case 'special':
+     if(g.parent===o.head){g.rotation.x=x+.2*nod-.055*v;g.rotation.z+=lean*.18}
+     break;
+    case 'prop':g.rotation.y=r.rotor;break;
+    case 'hat':
+    case 'wob':{
+     if(g===o.hat&&g.parent!==o.head)break;
+     const flex=type==='wob'?1:.36;
+     g.rotation.x=x+flex*(.45*nod-.13*v+.035*bob);
+     g.rotation.z=z+flex*(.48*lean+.05*beat*energy);
+     break
+    }
+    case 'lock':
+     g.rotation.x=x+.31*run+.25*v+.42*nod+.035*bob;
+     g.rotation.z=z+.55*lean+side*(.065*energy+.045*beat);break;
+    case 'chick':{
+     const u=t%7,jump=u<3?Math.sin(Math.PI*u/3)**2:0;
+     g.position.y=.2+.16*jump+.07*Math.max(0,v);
+     g.rotation.z=z+jump*Math.sin(t*9)*.09+.24*lean;g.rotation.y=Math.sin(t*.9)*.7;break
+    }
+    case 'jet':
+     g.scale.y=(link.height||1)*(.74+energy*.73+.12*beat);
+     g.rotation.x=.48*run+.14*v;break;
+    case 'lamp':
+     g.rotation.z=z-.84*(o.hold.rotation.z+o.pivot.rotation.z)+.28*lag+.065*beat;
+     g.rotation.x=x-.72*o.hold.rotation.x+.29*lag;break;
+    case 'flag':
+     g.rotation.y=.45*run+.33*lag+beat*(.11+.12*energy);
+     g.rotation.z=z+.08*v+.055*beat;
+     if(o.banner)ripple(o.banner,r.phase,energy,still);
+     break
+   }
+  }
+ }
  function sway(o,t,sp,vy,rest=false){
-  if(o.rig)Rig.sway(o,t,sp,vy,rest||!!S.calm);
-  if(o.hatG&&Extra.MOVE[o.hatV])Extra.hats(o,t);
-  if(o.cape){const {m,nx,ny,bw,bh,bd,fat}=o.cape,p=m.geometry.attributes.position,fl=Math.min(1,sp)*.62+Math.max(-.2,Math.min(.5,-vy*.05));let i=0;for(let a=0;a<=ny;a++){const v=a/ny;for(let b=0;b<=nx;b++,i++){const u=b/nx*2-1,an=u*(1.25-v*.22),r=.53+fat+Math.min(1,v*3)*.17+v*.14,w=Math.sin(t*4.2+v*3.6+u*1.8)*.05*v*(1+sp)+Math.sin(u*9)*.035*v;
-    p.setXYZ(i,Math.sin(an)*(r+w)*bw,(1.05-v*.93)*bh+fl*v*v*.5,(-Math.cos(an)*(r+w)-v*v*.12)*bd-fl*v*(.3+v*.6)+.05)}}p.needsUpdate=true;m.geometry.computeVertexNormals()}
-  if(o.kite){const a=o.arms[0];hv.set(-.17,-.42,.09).applyEuler(a.rotation).add(a.position);o.kite.position.copy(hv);o.kite.rotation.set(sp*.35,0,Math.sin(t*1.3)*.06)}
-  // the held item follows the hand but stays pointing up and out, clear of the big head
-  if(o.hold){const a=o.arms[1];if(a.rotation.z>1.5)a.rotation.z=1.5;hv.set(.17,-.42,.1).multiply(a.scale).applyEuler(a.rotation).add(a.position);o.hold.position.copy(hv);const u=Math.max(0,a.rotation.z-.3);o.hold.rotation.set(.5-u*.3,0,-.78-u*.12+Math.sin(t*2)*.03)}
-  if(o.chick){const u=t%7;o.chick.position.y=.2+(u<.3?u*.5:u<2.6?.15:u<3?(3-u)*.37:0);o.chick.rotation.z=u<2.6?Math.sin(t*9)*.09:0;o.chick.rotation.y=Math.sin(t*.9)*.7}if(o.flw){o.flw.visible=!!o.flw.at;o.flw.at=0}
-  if(o.fan)o.fan.rotation.z=-t*(3+Math.min(1,sp)*14);if(o.spin)o.spin.rotation.y=t*.7;if(o.key)o.key.rotation.z=t*2.4;
-  if(o.flap)o.flap.forEach(g=>g.rotation.y=g.s*(.35+Math.sin(t*(5+Math.min(1,sp+Math.abs(vy)*.2)*13))*.3));
+  const still=rest||!!S.calm;
+  if(o.rig)Rig.sway(o,t,sp,vy,still);
+  if(o.hatG&&Extra.MOVE[o.hatV])Extra.hats(o,still?0:t);
+  gearPose(o,t,sp,vy,still);
+  if(o.flw){o.flw.visible=!!o.flw.at;o.flw.at=0}
  }
  function pet(id,pw,cl){if(OFF.size&&!make.raw){if(isOff(id))id='p0';if(isOff(pw))pw='pw0'}
   const Q=byId(id),v=Q?Q.v:'none';if(v==='none')return null;if(v==='baby')return baby(Q,pw);low=false;const g=group(0,0,0),m=mat(cl||Q.w),dark=mat('#3d2114',{roughness:.2}),blush=mat('#ff8f9c'),gold=mat('#ffd45e'),sky=mat('#a9e4fa',{transparent:true,opacity:.88});let z=.27,fx=0,fy=0;
@@ -500,18 +691,75 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
    add(geo,matte,0,0,0,bone)
   }
  }
- function racer(L,m=paint,detail=true){const o=make(L,{low:true}),k=[...o.arms,...o.legs,o.head,...(o.kite?[o.kite]:[]),...(o.hold?[o.hold]:[]),...(o.fan?[o.fan]:[]),...(o.spin?[o.spin]:[]),...(o.key?[o.key]:[]),...(o.flap||[])],home=k.map(g=>g.parent),cp=o.cape&&o.cape.m;const ht=o.head.children.find(g=>g.part==='hat');let has=false;const mv=[];o.root.traverse(g=>{if(g.mv&&g!==ht&&mv.length<3){for(let a=g.parent;a&&a!==o.root;a=a.parent)if(mv.some(q=>q[0]===a))return;let a=g.parent;while(a&&a!==o.me&&!k.includes(a))a=a.parent;if(a)mv.push([g,a])}});for(const[g,a]of mv){a.attach(g);a.remove(g)}if(ht){ht.traverse(x=>{if(x.isMesh)has=true});if(has){o.head.remove(ht)}}
+ // Thin decorations can be long but very narrow. Preserve the race
+ // budget for their cross-section, even if the longest axis is large.
+ function wearable(r,m,x,y,z,to,sx=1,sy=1,sz=1){
+  if(low&&r<.13&&r*Math.max(sx,sy,sz)>=.16)return orb(r,m,x,y,z,to,sx,sy,sz);
+  return Rig.round(r,m,x,y,z,to,sx,sy,sz)
+ }
+ // Only wearable meshes can enter these batches. Keep glass, animated nodes,
+ // custom materials and separate arm/foot/hat transforms intact.
+ function batchWear(o,roots){
+  o.root.updateMatrixWorld(true);
+  const bins=new Map();
+  for(const root of roots)root.traverseVisible(x=>{
+   if(!x.isMesh||x.children.length||x.mv||x.part||x.morphTargetInfluences||!x.castShadow||!x.receiveShadow)return;
+   const m=x.material;
+   if(!m.isMeshStandardMaterial||m.transparent||m.map||m.vertexColors||m.emissive.getHex()||
+     m.metalness||m.flatShading||x.scale.x*x.scale.y*x.scale.z<=0)return;
+   let binsAt=bins.get(x.parent);
+   if(!binsAt)bins.set(x.parent,binsAt=new Map());
+   const key=m.roughness+'/'+m.side;
+   if(!binsAt.has(key))binsAt.set(key,[]);
+   binsAt.get(key).push(x)
+  });
+  for(const [parent,groups] of bins)for(const parts of groups.values()){
+   if(parts.length<2)continue;
+   const {roughness,side}=parts[0].material;
+   const material=roughness===.75&&side===T.FrontSide?matte:mat('#ffffff',{vertexColors:true,roughness,side});
+   const geo=joined(parent,parts);
+   for(const p of parts)parent.remove(p);
+   add(geo,material,0,0,0,parent)
+  }
+ }
+ // Keep moving parts underneath the right joint when compacting the race model.
+ // In particular, a propeller must leave the head with a knocked-off hat.
+ function detachGear(o,ht,detail){
+  const keep=[];
+  if(!o.sockets)return keep;
+  o.sockets=o.sockets.filter(link=>{
+   const g=link.node;
+   if(g===ht)return true;
+   if(!detail)return false;
+   let parent=g.parent;
+   while(parent&&parent!==ht&&parent!==o.head&&parent!==o.hold&&parent!==o.me)parent=parent.parent;
+   if(!parent)return false;
+   if(g.parent!==parent){
+    parent.attach(g);
+    if(link.type==='jet')link.height=g.scale.y/.74
+   }
+   parent.remove(g);keep.push([g,parent]);return true
+  });
+  if(!detail){o.prop=o.chick=null;if(o.wob!==ht)o.wob=null}
+  return keep
+ }
+ function racer(L,m=paint,detail=true){const o=make(L,{low:true}),k=[...o.arms,...o.legs,o.head,...(o.kite?[o.kite]:[]),...(o.hold?[o.hold]:[]),...(o.fan?[o.fan]:[]),...(o.spin?[o.spin]:[]),...(o.key?[o.key]:[]),...(o.flap||[])],cp=o.cape&&o.cape.m;const ht=o.head.children.find(g=>g.part==='hat');let has=false;
+  const sockets=detachGear(o,ht,detail);
+  // Back parts inherit the wearer's size, including the fan's ring and blades.
+  for(const g of k)if(g.parent!==o.me)o.me.attach(g);
+  const mv=[];o.root.traverse(g=>{if(g.mv&&g!==ht&&mv.length<3){for(let a=g.parent;a&&a!==o.root;a=a.parent)if(mv.some(q=>q[0]===a))return;let a=g.parent;while(a&&a!==o.me&&!k.includes(a))a=a.parent;if(a)mv.push([g,a])}});for(const[g,a]of mv){a.attach(g);a.remove(g)}if(ht){ht.traverse(x=>{if(x.isMesh)has=true});if(has){o.head.remove(ht)}}
   // Eye mounts on frogs stay with the skull. Keep up to two ear joints in
   // crowds, and animate the gills individually in the close-up model.
   const ears=(detail||o.bunny)&&o.rig.earGain&&o.ears.length<=2?o.ears.filter(e=>e.parent===o.head):[];
   const tail=detail&&!o.bunny&&o.tail.visible&&o.tail.children.length&&o.tail.parent===o.me?o.tail:null;
   if(tail)o.me.remove(tail);
   for(const e of ears)o.head.remove(e);
-  for(const g of k)g.parent.remove(g);if(cp)o.me.remove(cp);bakeJoint(o.me,m);k.forEach((g,i)=>{bakeJoint(g,m);if(g===o.head&&has){const hp=ht.position.clone(),hs=ht.scale.clone(),hr=ht.rotation.clone();ht.position.set(0,0,0);ht.scale.set(1,1,1);ht.rotation.set(0,0,0);bakeJoint(ht,m);ht.position.copy(hp);ht.scale.copy(hs);ht.rotation.copy(hr);g.add(ht);o.hat=ht}if(o.flap&&o.flap.includes(g)){g.position.multiply(home[i].scale);g.scale.copy(home[i].scale)}o.me.add(g)});for(const[g,a]of mv){const p=g.position.clone(),r=g.quaternion.clone(),s=g.scale.clone();g.position.set(0,0,0);g.quaternion.identity();g.scale.set(1,1,1);bakeJoint(g,m);g.position.copy(p);g.quaternion.copy(r);g.scale.copy(s);a.add(g);g.mb=null;Craft.hook(g)}if(ht&&ht.mv){ht.mb=null;Craft.hook(ht)}if(cp)o.me.add(cp);if(['pal','hat','specs','back','held','shoes'].some(q=>(byId(L[q])||{}).mk))Craft.halo(o,L);o.ears=ears;
+  for(const g of k)g.parent.remove(g);if(cp)o.me.remove(cp);bakeJoint(o.me,m);k.forEach((g,i)=>{bakeJoint(g,m);if(g===o.head&&has){const hp=ht.position.clone(),hs=ht.scale.clone(),hr=ht.rotation.clone();ht.position.set(0,0,0);ht.scale.set(1,1,1);ht.rotation.set(0,0,0);bakeJoint(ht,m);ht.position.copy(hp);ht.scale.copy(hs);ht.rotation.copy(hr);g.add(ht);o.hat=ht}o.me.add(g)});for(const[g,a]of mv){const p=g.position.clone(),r=g.quaternion.clone(),s=g.scale.clone();g.position.set(0,0,0);g.quaternion.identity();g.scale.set(1,1,1);bakeJoint(g,m);g.position.copy(p);g.quaternion.copy(r);g.scale.copy(s);a.add(g);g.mb=null;Craft.hook(g)}if(ht&&ht.mv){ht.mb=null;Craft.hook(ht)}if(cp)o.me.add(cp);if(['pal','hat','specs','back','held','shoes'].some(q=>(byId(L[q])||{}).mk))Craft.halo(o,L);o.ears=ears;
+  for(const [g,parent] of sockets){bakeJoint(g,m);parent.add(g)}
   for(const e of ears){bakeJoint(e,m);o.head.add(e)}
   if(tail){bakeJoint(tail,m);o.me.add(tail)}
   o.rig.knot=null;
-  o.lids=[];o.tail=tail;o.prop=o.wob=null;
+  o.lids=[];o.tail=tail;
   o.pet=pet(L.pet,L.petw);if(o.pet){delete o.pet.wings;bakeJoint(o.pet,m);if(o.pet.baby)o.pet.position.set(-1.35,o.pet.foot*1.25,.15);o.pet.scale.multiplyScalar(1.25);o.root.add(o.pet)}o.repaint=q=>o.root.traverse(x=>{if(x.isMesh&&x.material.keep)x.material=q});return o}
  // small: build something with fewer triangles. pack: joins everything that never moves by itself into one piece
  const small=f=>{const o=low;low=true;try{return f()}finally{low=o}},pack=(g,skip=[],m)=>{g.updateMatrixWorld(true);const l=[],walk=o=>{if(skip.includes(o)||!o.visible)return;if(o.isMesh){const M=o.material;if(!M.transparent&&M.isMeshStandardMaterial&&!(M.emissive&&M.emissive.getHex())&&!M.vertexColors)l.push(o)}o.children.slice().forEach(walk)};walk(g);if(l.length<2)return g;const q=new T.Group();g.add(q);q.updateMatrixWorld(true);for(const o of l){if(o===g)continue;const kids=o.children.slice();for(const k of kids)o.parent.attach(k);q.attach(o)}bake(q,m||paint);return g};
@@ -555,7 +803,10 @@ const Gear=(()=>{
  // ---- back items. bk is scaled to the body, y .64 is the middle of the back ----
  const o_prop=(X,g)=>{X.o.fan=g};
  const back={
-  rocket(X){const {ball,bk,km}=X;X.strap(X.gold);for(const s of[-1,1]){cyl(X,.19,.19,.62,km,s*.24,.68,-.68,bk);const c=X.add(petal(.2,.36,.2),mat('#ff7f6e'),s*.24,1.02,-.68,bk);cyl(X,.12,.18,.14,mat('#6b5a4a'),s*.24,.32,-.68,bk);const f=X.add(petal(.12,.34,.12),mat('#ffb52e',{emissive:X.col('#ff8a2e'),emissiveIntensity:.45}),s*.24,.24,-.68,bk);f.rotation.x=PI;ring(X,.195,.03,X.gold,s*.24,.8,-.68,bk);const w=ball(.18,mat('#ff7f6e'),s*.48,.5,-.66,bk,.8,1.1,.22);w.rotation.z=s*.5}ball(.2,X.gold,0,.7,-.62,bk,1.2,1.3,.8);star(X,.09,mat('#fff0b3'),0,.7,-.8,bk).rotation.y=PI},
+  rocket(X){const {ball,bk,km}=X;X.strap(X.gold);
+   const flame=X.socket(X.group(0,.24,-.68,bk),'jet');
+   for(const s of[-1,1]){cyl(X,.19,.19,.62,km,s*.24,.68,-.68,bk);const c=X.add(petal(.2,.36,.2),mat('#ff7f6e'),s*.24,1.02,-.68,bk);cyl(X,.12,.18,.14,mat('#6b5a4a'),s*.24,.32,-.68,bk);const f=X.add(petal(.12,.34,.12),mat('#ffb52e',{emissive:X.col('#ff8a2e'),emissiveIntensity:.45}),s*.24,0,0,flame);f.rotation.x=PI;
+   ball(.07,mat('#fff5ac',{emissive:X.col('#ffd966'),emissiveIntensity:.5}),s*.24,-.1,-.061,flame,.86,1.7,.86);ring(X,.195,.03,X.gold,s*.24,.8,-.68,bk);const w=ball(.18,mat('#ff7f6e'),s*.48,.5,-.66,bk,.8,1.1,.22);w.rotation.z=s*.5}ball(.2,X.gold,0,.7,-.62,bk,1.2,1.3,.8);star(X,.09,mat('#fff0b3'),0,.7,-.8,bk).rotation.y=PI},
   dino(X){const {ball,bk,km}=X,sp=mat('#ffa53d');[[1.0,-.42,.2],[.72,-.56,.26],[.42,-.58,.25]].forEach(([y,z,r],i)=>{const p=X.add(petal(r,r*1.75,.3),sp,0,y,z,bk);p.rotation.x=-PI/2+.42-i*.22;p.scale.x=.5});X.tube([[0,.34,-.4],[0,.2,-.72],[.03,.2,-1.0],[.08,.34,-1.22]],.15,km,bk);ball(.21,km,0,.27,-.58,bk);for(const [y,z,r,a] of[[.36,-.76,.13,-.9],[.36,-1.0,.11,-.4]]){const p=X.add(petal(r,r*1.9,.3),sp,.02,y,z,bk);p.rotation.x=a+.4;p.scale.x=.5}},
   beetle(X){const {ball,bk,km}=X;X.strap(X.dark);for(const s of[-1,1]){const w=ball(.5,km,s*.25,.66,-.55,bk,.82,1.18,.55);w.rotation.z=s*.13;for(const [x,y,r] of[[.3,.88,.1],[.36,.55,.11],[.17,.32,.08]]){const dx=(s*x-s*.25)/.41,dy=(y-.66)/.59,dz=Math.sqrt(Math.max(.05,1-dx*dx-dy*dy));ball(r,X.dark,s*x,y,-.55-dz*.275,bk,1,1,.35)}}ball(.24,X.dark,0,1.13,-.56,bk,1.15,.75,.9)},
   guitar(X){const {ball,bk,km}=X;const st=X.add(new T.TorusGeometry(.6,.045,8,X.seg(36)),mat('#6b3f1d'),0,.66,-.02,bk);st.rotation.set(.1,PI/2-.0,0);st.rotation.y=.85;st.scale.set(.96,.93,1);const g=X.group(0,.6,-.72,bk);g.rotation.z=.72;const d=(r,y)=>{cyl(X,r+.04,r+.04,.14,mat('#fff0c4'),0,y,0,g).rotation.x=PI/2;cyl(X,r,r,.2,km,0,y,0,g).rotation.x=PI/2};d(.36,-.24);d(.27,.16);cyl(X,.12,.12,.03,X.dark,0,-.02,-.11,g).rotation.x=PI/2;X.add(new T.BoxGeometry(.11,.86,.08),mat('#8a5a34'),0,.62,-.08,g);X.add(new T.BoxGeometry(.2,.24,.1),mat('#ff7f6e'),0,1.13,-.08,g);for(const s of[-1,1])for(const y of[1.07,1.18])ball(.035,X.gold,s*.12,y,-.08,g);X.add(new T.BoxGeometry(.26,.06,.05),mat('#6b3f1d'),0,-.34,-.12,g);for(const x of[-.03,0,.03])X.add(new T.BoxGeometry(.008,1.34,.008),mat('#fff0c4'),x,.33,-.145,g)},
@@ -599,7 +850,14 @@ const Gear=(()=>{
  // ---- held items: y runs up along the item, 0 is where the hand is ----
  const held={
   scope(X,g,m){cyl(X,.1,.11,.4,m,0,.12,0,g);cyl(X,.12,.12,.34,X.mat('#8a5a34'),0,.46,0,g);cyl(X,.14,.14,.3,m,0,.76,0,g);for(const [y,r] of[[.3,.125],[.62,.145],[.9,.15],[-.08,.115]])ring(X,r,.025,X.gold,0,y,0,g);cyl(X,.12,.12,.02,X.mat('#bfe9fb'),0,.915,0,g)},
-  flag(X,g,m){cyl(X,.03,.03,1.5,X.mat('#fff0c4'),0,.6,0,g);X.ball(.07,X.gold,0,1.37,0,g);const p=new T.PlaneGeometry(.72,.46,X.seg(12),1),a=p.attributes.position;for(let i=0;i<a.count;i++)a.setZ(i,Math.sin(a.getX(i)*7)*.05);const f=X.add(p,X.mat(X.hw,{side:T.DoubleSide}),.39,1.08,0,g);for(const z of[-1,1])star(X,.11,X.gold,.37,1.08,z>0?.05:-.08,g,.02)},
+  flag(X,g,m){cyl(X,.03,.03,1.5,X.mat('#fff0c4'),0,.6,0,g);X.ball(.07,X.gold,0,1.37,0,g);const hinge=X.socket(X.group(.03,1.08,0,g),'flag');
+   const p=new T.PlaneGeometry(.72,.46,X.seg(12),1),a=p.attributes.position;
+   for(let i=0;i<a.count;i++)a.setZ(i,Math.sin(a.getX(i)*7)*.05);
+   p.computeVertexNormals();X.add(p,X.mat(X.hw,{side:T.DoubleSide}),.36,0,0,hinge);
+   const badge=X.group(.36,0,0,hinge);
+   for(const z of[-1,1])star(X,.11,X.gold,0,0,z>0?.021:-.027,badge,.02);
+   if(!X.low)X.o.banner={geometry:p,badge}
+  },
   cocoa(X,g,m){const k=X.group(0,.12,0,g);k.rotation.set(-.5,0,.45);cyl(X,.24,.21,.38,m,0,.05,0,k);cyl(X,.21,.21,.03,X.mat('#8a5a34'),0,.235,0,k);const h=X.add(new T.TorusGeometry(.12,.04,8,X.seg(20)),m,-.26,.05,0,k);for(const [x,z] of[[-.07,.04],[.08,-.05],[.03,.1]])X.ball(.07,X.mat('#fff3e0'),x,.27,z,k);X.add(shape('heart',.06),X.mat('#ff7f8e'),0,.06,.2,k).scale.setScalar(.08)},
   sceptre(X,g,m){cyl(X,.045,.05,1.05,X.gold,0,.36,0,g);X.ball(.07,X.gold,0,-.17,0,g);ring(X,.1,.03,X.gold,0,.86,0,g);X.ball(.17,m,0,1.02,0,g);for(let i=0;i<4;i++){const a=i*1.571;X.ball(.045,X.gold,Math.sin(a)*.13,.93,Math.cos(a)*.13,g,1,2,1)}star(X,.09,X.gold,0,1.26,-.03,g,.3)},
   whisk(X,g,m){cyl(X,.06,.07,.42,m,0,.1,0,g);X.ball(.07,m,0,-.12,0,g);const w=X.mat('#e4e9ea',{roughness:.3});for(let i=0;i<4;i++){const t=X.add(new T.TorusGeometry(.17,.016,6,X.seg(28)),w,0,.6,0,g);t.scale.y=1.6;t.rotation.y=i*PI/4}ring(X,.06,.025,X.gold,0,.32,0,g)},
@@ -664,10 +922,14 @@ if(T)(()=>{const PI=Math.PI,{cyl,ring,star}=Gear,{mat,petal,shape}=Pals,W='#f6fb
  Object.assign(Gear.shoes,{
   skates(X,g,m){const b=X.ball(.262,m,0,-.045,.085,g,1.05,.8,1.34);void b;cyl(X,.24,.25,.2,m,0,.06,0,g);ring(X,.25,.05,mat('#fff3dc'),0,.15,.03,g);for(const z of[-.08,.24])cyl(X,.03,.03,.1,mat('#8a99a5'),0,-.24,z,g);X.ball(.05,mat('#d5e2e8',{roughness:.2}),0,-.3,.1,g,.4,.7,7.2);for(const y of[0,.07])X.ball(.022,mat('#fff3dc'),0,y,.37-y*.5,g,3,1,1)}});
  Object.assign(Gear.held,{
-  moonlamp(X,g,m){cyl(X,.035,.035,.62,mat('#8a5a34'),0,.05,0,g);X.tube([[0,.34,0],[.1,.5,0],[.3,.5,0],[.36,.38,0]],.026,mat('#8a5a34'),g);const q=mat('#ffe27a',{emissive:X.col('#ffc640'),emissiveIntensity:.6});for(let i=0;i<=14;i++){const a=.55+i/14*5.2-1.0,r=.02+Math.sin(i/14*PI)*.06;ball2(X,r,q,.36+Math.cos(a)*.2,.12+Math.sin(a)*.2,0,g)}star(X,.07,X.gold,.42,.12,0,g)},
+  moonlamp(X,g,m){cyl(X,.035,.035,.62,mat('#8a5a34'),0,.05,0,g);X.tube([[0,.34,0],[.1,.5,0],[.3,.5,0],[.36,.38,0]],.026,mat('#8a5a34'),g);const hook=X.socket(X.group(0.36,0.38,0,g),'lamp');
+   const light=X.group(-0.36,-0.38,0,hook);
+   const q=mat('#ffe27a',{emissive:X.col('#ffc640'),emissiveIntensity:.6});for(let i=0;i<=14;i++){const a=.55+i/14*5.2-1.0,r=.02+Math.sin(i/14*PI)*.06;ball2(X,r,q,.36+Math.cos(a)*.2,.12+Math.sin(a)*.2,0,light)}star(X,.07,X.gold,.42,.12,0,light)},
   snowball(X,g,m){X.ball(.27,m,0,.18,.04,g);for(const[a,b]of[[.6,.5],[2.4,.2],[4,.6],[5.2,-.2]])X.ball(.07,m,Math.sin(a)*.22,.18+b*.24,.04+Math.cos(a)*.22,g)},
   cane(X,g,m){const w=mat('#fff3dc'),p=[];for(let i=0;i<=6;i++)p.push([0,-.2+i*.17,0]);for(let i=1;i<=7;i++){const a=i/7*PI;p.push([.19-Math.cos(a)*.19,.82+Math.sin(a)*.22,0])}X.tube(p,.075,w,g);const c=new T.CatmullRomCurve3(p.map(q=>new T.Vector3(...q)));for(let i=0;i<9;i++){const u=.05+i*.11,a=c.getPointAt(Math.min(1,u)),t=X.add(new T.TorusGeometry(.066,.026,6,X.seg(16)),m,a.x,a.y,a.z,g);t.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),c.getTangentAt(Math.min(1,u)));t.rotateX(.4)}},
-  lamp(X,g,m){cyl(X,.035,.035,.5,mat('#8a5a34'),0,.05,0,g);X.tube([[0,.28,0],[.1,.42,0],[.26,.42,0],[.3,.3,0]],.025,mat('#8a5a34'),g);cyl(X,.14,.17,.05,m,.3,.24,0,g);X.ball(.15,mat('#ffe08a',{emissive:X.col('#ffc040'),emissiveIntensity:.6}),.3,.08,0,g,1,1.1,1);cyl(X,.16,.13,.05,m,.3,-.09,0,g);for(let i=0;i<4;i++){const a=i*PI/2+.78;cyl(X,.015,.015,.3,m,.3+Math.sin(a)*.15,.08,Math.cos(a)*.15,g)}},
+  lamp(X,g,m){cyl(X,.035,.035,.5,mat('#8a5a34'),0,.05,0,g);X.tube([[0,.28,0],[.1,.42,0],[.26,.42,0],[.3,.3,0]],.025,mat('#8a5a34'),g);const hook=X.socket(X.group(0.3,0.3,0,g),'lamp');
+   const light=X.group(-0.3,-0.3,0,hook);
+   cyl(X,.14,.17,.05,m,.3,.24,0,light);X.ball(.15,mat('#ffe08a',{emissive:X.col('#ffc040'),emissiveIntensity:.6}),.3,.08,0,light,1,1.1,1);cyl(X,.16,.13,.05,m,.3,-.09,0,light);for(let i=0;i<4;i++){const a=i*PI/2+.78;cyl(X,.015,.015,.3,m,.3+Math.sin(a)*.15,.08,Math.cos(a)*.15,light)}},
   globe(X,g,m){cyl(X,.21,.25,.16,m,0,-.02,0,g);X.ball(.07,mat('#3fa86a'),0,.14,0,g,1,2.2,1);X.ball(.2,mat(W),0,.08,0,g,1,.3,1);for(const[x,y,z]of[[.12,.3,.05],[-.1,.36,.08],[.04,.42,-.1],[-.13,.24,-.06]])X.ball(.02,mat('#ffffff'),x,y,z,g);X.ball(.27,mat('#c4eefb',{transparent:true,opacity:.36,roughness:.05}),0,.25,0,g);star(X,.06,X.gold,0,-.02,.24,g)}});
  Object.assign(Gear.pet,{
   seal(X,g,m){X.ball(.33,m,0,.04,0,g,1.08,.95,1);X.ball(.24,m,0,-.14,-.2,g,1,.85,1.5);for(const s of[-1,1]){X.ball(.13,m,s*.32,-.2,.02,g,1.3,.4,.8).rotation.z=-s*.4;X.ball(.1,m,s*.1,-.16,-.6,g,1,.4,1.3).rotation.y=-s*.5;X.ball(.1,mat(W),s*.075,-.05,.27,g,1,.8,.7);X.ball(.024,X.dark,s*.2,-.04,.31,g)}X.ball(.045,X.dark,0,.0,.35,g,1.3,.9,.8);ring(X,.27,.05,mat('#ff7f6e'),0,-.18,.0,g);return[0,.12,.29,.14,true]},
