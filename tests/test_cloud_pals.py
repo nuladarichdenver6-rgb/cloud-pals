@@ -32,6 +32,55 @@ def test_cloud_pals():
           const get = selector => document.querySelector(selector);
           const tap = selector => get(selector).click();
           const check = (test, why) => { if (!test) throw Error(why) };
+          const {Pals} = gameCheck;
+          const hero = Pals.make(look()), runner = Pals.racer(look());
+          const stats = o => {
+            let triangles=0, meshes=0;
+            o.root.traverseVisible(m => {
+              if(!m.isMesh) return;
+              meshes++;
+              triangles += (m.geometry.index || m.geometry.attributes.position).count/3;
+            });
+            return {triangles,meshes};
+          };
+          const large=stats(hero), small=stats(runner);
+          check(large.triangles < 24000 && large.meshes <= 32, 'close-up model budget');
+          check(small.triangles < 6000 && small.meshes <= 8, 'race model budget');
+          check(hero.lids.length===2 && runner.ears.length===2, 'bunny rig');
+          const savedCalm = S.calm;
+          S.calm=false;
+          for (const ear of runner.ears) check(ear.parent===runner.head, 'ear pivot');
+          for (let i=1; i<=40; i++) Pals.sway(runner,i/60,1,4);
+          check(runner.ears[0].rotation.x < -.15, 'ears should trail behind');
+          for (const hz of [30,60,120]) {
+            const o = Pals.make(look());
+            let peak=0;
+            for(let f=0; f<=2.8*hz; f++){
+              const t=f/hz;
+              o.root.position.set(0,0,0);
+              o.root.scale.setScalar(1);
+              for(const part of [o.head,o.pivot,...o.arms,...o.legs])part.rotation.set(0,0,0);
+              const v=Pals.bunnyHop(o,t,false);
+              Pals.sway(o,t,0,v);
+              peak=Math.max(peak,o.root.position.y);
+              check(Number.isFinite(o.ears[1].rotation.x), 'ear simulation');
+            }
+            check(Math.abs(peak-.85)<.004 && o.root.position.length()<.001, 'hop path');
+            Pals.free(o.root);
+          }
+          S.calm=true;
+          Pals.sway(runner,2,1,5);
+          check(runner.ears[0].rotation.x===0, 'reduced motion');
+          Pals.bunnyHop(hero,1.45,true);
+          check(hero.root.position.y===0, 'reduced hop');
+          S.calm=savedCalm;
+          Pals.free(runner.root);
+          Pals.free(hero.root);
+          for (const hat of ['h0','h1','hr1_3', 'hr2_0']){
+            const o=Pals.make({...look(),hat,suit:'ws10',specs:'g1'});
+            check(o.ears.length===2 && o.lids.length===2, 'bunny with gear');
+            Pals.free(o.root);
+          }
           const hud = get('#hud .hrow');
           check(getComputedStyle(hud).display === 'grid', 'match HUD layout');
           check(getComputedStyle(get('#hemo'), '::before').content === 'none', 'emote overlay');
@@ -44,6 +93,10 @@ def test_cloud_pals():
           check(Season.items.filter(x => Market.inStock(x)).length === 3, 'seasonal stock');
           get('#gate').hidden = true;
           go('home');
+          Menus.styleTab='moves';
+          show('style');
+          tap('#m-bunnyhop');
+          Menus.styleTab='wear';
           show('style');
           tap('[data-t=hat]');
           tap('#sbody [data-x=hr2]');
