@@ -456,7 +456,7 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   if(o.hatG&&Extra.MOVE[h]&&!hat.mv)socket(o,hat,'special');
   if(!hat.mv&&hat.children.length&&['cone','bow','flower','sprout','bobble','wizard','halo','berry','cupcake','sleepcap'].includes(h))
    socket(o,hat,'hat');
-  if(!(o.cape||o.hold||o.kite||o.fan||o.spin||o.key||o.flap||o.sockets))return;
+  if(!(o.hairBase||o.cape||o.hold||o.kite||o.fan||o.spin||o.key||o.flap||o.sockets))return;
   o.gear={held,phase:0,rotor:0,speed:0,lift:0,roll:0,pitch:0,swing:0,time:null};
   if(o.cape){
    const c=o.cape,p=c.m.geometry.attributes.position;
@@ -549,6 +549,13 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
    g.rotation.y=g.s*(.35+beat*(.14+.21*energy)-.14*v);
    g.rotation.z=g.s*(.12*v+.065*run+.065*beat)+lean*.24
   }
+  if(o.hairBase&&o.hairBase.parent===o.head&&!o.hairBase.mv){
+   // Rotate about the centre of the skull so the hairline stays seated.
+   const follow=reset?1:1-Math.exp(-dt*19);
+   const h=o.hairBase.rotation;
+   h.x+=(.073*nod+.021*v-h.x)*follow;
+   h.z+=(.087*lean+.009*beat*energy-h.z)*follow
+  }
   if(!o.sockets)return;
   for(const link of o.sockets){
    const {node:g,type,x,z,side}=link;
@@ -565,9 +572,17 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
      g.rotation.z=z+flex*(.48*lean+.05*beat*energy);
      break
     }
-    case 'lock':
-     g.rotation.x=x+.31*run+.25*v+.42*nod+.035*bob;
-     g.rotation.z=z+.55*lean+side*(.065*energy+.045*beat);break;
+    case 'lock':{
+     const flex=g.hairFlex||1;
+     // Loose lengths trail the skull. Ribbons and strands use the
+     // same joint so the knot cannot slide as the pal changes direction.
+     const follow=reset?1:1-Math.exp(-dt*(15-6*flex));
+     const targetX=x+flex*(.255*run+.215*v+.39*nod+.032*bob);
+     const targetZ=z+flex*(.52*lean+side*(.056*energy+.04*beat));
+     g.rotation.x+=(targetX-g.rotation.x)*follow;
+     g.rotation.z+=(targetZ-g.rotation.z)*follow;
+     break
+    }
     case 'chick':{
      const u=t%7,jump=u<3?Math.sin(Math.PI*u/3)**2:0;
      g.position.y=.2+.16*jump+.07*Math.max(0,v);
@@ -652,7 +667,10 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
     v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();
     if(flip)v.negate();
     v.toArray(nor,j);
-    if(C){cl[j]=C.getX(i);cl[j+1]=C.getY(i);cl[j+2]=C.getZ(i)}
+    // Shared hair buffers contain shading only. Bake the player's dye
+    // into this joint without modifying the template used by other pals.
+    if(C&&q.hairTint){cl[j]=C.getX(i)*c.r;cl[j+1]=C.getY(i)*c.g;cl[j+2]=C.getZ(i)*c.b}
+    else if(C){cl[j]=C.getX(i);cl[j+1]=C.getY(i);cl[j+2]=C.getZ(i)}
     else c.toArray(cl,j)
    }
    const I=q.index;
