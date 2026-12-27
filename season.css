@@ -26,12 +26,12 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
 #mktabs .currencyIcon{width:49px;height:32px}
 .currencyShop{position:relative;container-type:inline-size;line-height:1.1;padding-bottom:4px}
 .currencyHead,.moneyTitle,.moneyTitle h3,.moneyList b,#packtotal{display:flex;align-items:center}
-.currencyHead{position:sticky;top:0;z-index:2;justify-content:space-between;gap:5px;background:var(--cream);box-shadow:0 -12px var(--cream),0 3px var(--cream)}
+.currencyHead{min-height:44px;position:sticky;top:0;z-index:2;justify-content:space-between;gap:5px;background:var(--cream);box-shadow:0 -12px var(--cream),0 3px var(--cream)}
 .currencyHead>span{flex:auto;overflow-wrap:anywhere}
 #packtotal{gap:2px;font-size:clamp(14px,4.35cqw,18px);flex-wrap:wrap}
 #packtotal svg{width:18px;height:18px}
 .currencyHead small{display:block;font-size:14px;margin-top:1px}
-#packregion{width:42%;max-width:218px;flex:none;min-height:44px;border-radius:17px;background:#fffbee;border:0;padding:4px 7px;color:inherit;font:600 16px Fredoka,system-ui,sans-serif;text-overflow:ellipsis}
+.currencyHead .priceCurrency{flex:none;max-width:42%;text-align:right;font-weight:600;line-height:1.2}
 .moneyRow{--paper:#d2edf4;--rim:#98cfdb;--light:#f7fdff;--bank:0%;margin-top:2px}
 .coinRow{--paper:#ffdda4;--rim:#ebb876;--light:#fff9e9;--bank:100%;margin-top:14px}
 .moneyRow:focus{outline:none}
@@ -68,7 +68,6 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
  .moneyList{gap:9px 6px}
  .moneyList button{border-radius:18px}
  .moneyList b{font-size:15px}
- #packregion{width:39%}
 }
 @media(max-height:480px){#mktabs .currencyIcon{height:29px}}
 @media(max-height:350px){.moneyList{max-width:222px}.moneyList b{font-size:15px}.packPrice{font-size:15px;padding:4px}}
