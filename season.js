@@ -69,7 +69,25 @@ const Boutique=(()=>{
  for(const row of ('AF AFN 350|AL ALL 440|AM AMD 1950|AO AOA 4500|AW AWG 9|AZ AZN 8.5|BA BAM 9|BD BDT 600|BB BBD 10|BM BMD 5|BO BOB 35|BS BSD 5|BT BTN 425|BW BWP 70|BZ BZD 10|CD CDF 14000|CV CVE 500|DJ DJF 890|DZ DZD 660|ET ETB 650|FJ FJD 11|GA XAF 3000|GM GMD 350|GN GNF 43000|GT GTQ 38|GY GYD 1050|HN HNL 125|HT HTG 655|IQ IQD 6550|JM JMD 780|KG KGS 440|KM KMF 2250|KY KYD 4.2|LA LAK 108000|LB LBP 445000|LR LRD 990|LS LSL 90|LY LYD 25|MD MDL 88|MG MGA 23000|MK MKD 280|MN MNT 17500|MO MOP 40|MU MUR 230|MV MVR 77|MW MWK 8650|MZ MZN 320|NA NAD 90|NI NIO 180|PA PAB 5|PG PGK 20|PY PYG 39000|RW RWF 7200|SB SBD 42|SC SCR 70|SL SLE 115|SR SRD 180|SZ SZL 90|TJ TJS 52|TN TND 15|TO TOP 12|TT TTD 34|TZ TZS 13000|UG UGX 18000|UZ UZS 64500|VU VUV 595|WS WST 14|ZM ZMW 135').split('|')){
   const t=row.split(' ');if(!tiers.some(a=>a[0]===t[0]))tiers.push(t)
  }
- let chosen='';
+ // The smallest pack defines the comparison rate. Bonus counts are part of each total.
+ const bundles=[[100,1,'Dewdrop'],[550,5,'Sprinkle'],[1200,10,'Shower'],[2600,20,'Rainbow']];
+ const stacks=[
+  [[60,31,48,-7]],
+  [[36,34,34,-23],[84,33,35,22],[60,28,45,0]],
+  [[27,36,31,-19],[91,34,34,18],[57,20,37,8],[43,39,32,-9],[73,37,37,12]],
+  [[17,36,27,-26],[102,37,28,25],[36,24,33,-19],[84,24,35,17],[60,16,33,0],[29,41,28,-12],[89,42,28,12],[60,35,42,1]]
+ ];
+ function pile(i){
+  const stones=stacks[i].map(([x,y,size,tilt])=>`<use href="#gem" transform="translate(${x} ${y}) rotate(${tilt}) scale(${size/40}) translate(-20 -20)"/>`).join('');
+  return `<svg class="dpile" aria-hidden="true" viewBox="0 -2 120 68">
+   <ellipse cx="60" cy="57" rx="44" ry="7" fill="#714781" opacity=".12"/>
+   <path fill="#fffdf4" d="M23 57C4 56 5 37 23 36Q26 21 44 28Q57 6 78 25Q96 21 98 36C119 36 117 57 101 57Z"/>
+   ${stones}
+   <path fill="#fff" d="M21 7l2 6 6 2-6 2-2 6-2-6-6-2 6-2zm78-5 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+   <path fill="#fff" d="M22 54Q29 42 40 51Q49 40 61 52Q73 42 82 53Q95 44 101 55Q96 61 81 59Q61 67 43 59Q28 61 22 54Z"/>
+  </svg>`
+ }
+ let chosen='',selection=-1;
  function packs(B){
   let region='',names;
   try{const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -78,17 +96,48 @@ const Boutique=(()=>{
   const selected=chosen||region;
   const tier=tiers.find(([r])=>r===selected);
   const options=tiers.slice().sort(([a],[b])=>name(a).localeCompare(name(b))).map(([r,c])=>`<option value="${r}" ${selected===r?'selected':''}>${name(r)} · ${c}</option>`).join('');
-  const card=(amount,factor)=>{
-   const value=tier?new Intl.NumberFormat(navigator.language,{style:'currency',currency:tier[1]}).format(+tier[2]*factor):'Select a region';
-   return `<div class="pack">${gem}<b>${amount.toLocaleString()}</b><small>Diamonds</small><strong>${value}</strong></div>`
+  const currency=tier&&new Intl.NumberFormat(navigator.language,{style:'currency',currency:tier[1]});
+  const best=Math.max(...bundles.map(([total,units])=>total/units));
+  const card=([total,units,title],i)=>{
+   const value=currency?currency.format(+tier[2]*units/5):'Pick region';
+   const extra=total-bundles[0][0]*units;
+   return `<button type="button" class="dpack" data-pack="${i}" aria-pressed="${selection===i}" aria-label="Preview ${title}, ${total} Diamonds, ${value}${extra?', includes '+extra+' bonus':''}">
+    <span>${total/units===best?'Best value':title}</span>${pile(i)}
+    <b>${total.toLocaleString()}</b><small>${extra?'Includes '+extra+' bonus':'Diamonds'}</small>
+    <strong>${value}</strong></button>`
   };
-  B.innerHTML=`<div class="mkh"><div><h2>Diamonds</h2><p>You have ${S.dia.toLocaleString()}</p></div><select id="packregion" aria-label="Price region"><option value="" disabled ${tier?'':'selected'}>Choose region</option>${options}</select></div>
-   <div class="packs">${card(100,.2)}${card(550,1)}${card(1200,2)}${card(2600,4)}</div>
-   <p class="packnotice">Preview prices only. Purchases are closed until PayPal is connected.</p>
-   <button class="puff mint big" id="packearn">Ways to earn Diamonds</button>`;
-  $('packregion').onchange=e=>{chosen=e.target.value;packs(B)};
-  $('packearn').onclick=()=>{Market.leave(true);Menus.go('dia')}
+  const sample=['h301','b301'].map(byId).filter(x=>x?.how?.key==='dia');
+  const game=GAMES.find(g=>gameOn(g.id)&&!GameKeys.has(g.id));
+  const example=(pic,name,n)=>`<div>${pic}<span>${name}</span><b>${gem}${n}</b></div>`;
+  B.innerHTML=`<section class="dshop" aria-label="Diamond pack previews">
+    <div class="dhead"><div><h2>Diamonds</h2><span>${gem} ${S.dia.toLocaleString()} owned</span></div>
+     <select id="packregion" aria-label="Preview price region"><option value="" disabled ${tier?'':'selected'}>Choose region</option>${options}</select></div>
+    <div class="dnote">Preview only · Purchases are off</div>
+    <div class="dpacks">${bundles.map(card).join('')}</div>
+    <div class="dcompare" role="status"></div>
+    <h3>What Diamonds can unlock</h3>
+    <div class="dideas">${sample.map(x=>example(`<img alt="" src="${thumb(x.id)}">`,x.name,x.how.n)).join('')}
+     ${game?example(Icons.img('mlock'),game.name,GameKeys.price(game)):''}</div>
+    <small>Items rotate in the Market. You can also unlock minigames by winning in Classic or Ranked.</small>
+   </section>`;
+  const panel=B.querySelector('.dcompare'),buttons=B.querySelectorAll('[data-pack]');
+  function compare(){
+   const pack=bundles[selection];
+   if(!pack){panel.textContent='Tap a pack to compare it with the smallest one.';return}
+   const [amount,count,title]=pack,base=count*bundles[0][0];
+   panel.textContent=count===1?'Dewdrop is the smallest pack. It has 100 Diamonds.':
+    `${title} includes ${amount-base} more Diamonds than ${count} Dewdrop packs (${base.toLocaleString()} Diamonds) at the same base price.`
+  }
+  buttons.forEach(b=>b.onclick=()=>{
+   selection=+b.dataset.pack;Snd.play('tap');
+   buttons.forEach(el=>el.setAttribute('aria-pressed',String(el===b)));compare();
+   const y=panel.getBoundingClientRect().bottom-B.getBoundingClientRect().bottom;
+   if(y>0)B.scrollTop+=y+8
+  });
+  compare();Icons.fill();
+  $('packregion').onchange=e=>{chosen=e.target.value;packs(B)}
  }
+
  return {extras,wig,start,left,live,packs}
 })();
 
@@ -149,8 +198,8 @@ const FrogLessons=(()=>{
   }
   if(/shelf timer|new arrivals|hair timer|where.*(hair|wig)|bakit.*wala|items.*gone/.test(q))return teach(Boutique.live()?'Hair and New Arrivals stay on display for three days. Watch the little clock in Accessories. Your purchases stay in Style.':'Check Today and This week in Accessories. The old styles come around again. Everything you bought is still in Style.',[panel('Style','style'),['Box tips','box tips']]);
   if(/box tips|box cost|how much.*box|pity|box odds|animal box|mystery box/.test(q))return teach('Five boxes rotate on Monday. One costs '+Offers.price('box',15000).toLocaleString()+' coins or '+Offers.price('box',15)+' Diamonds. Legendary or better within '+(Boxes.PITY-S.pity)+' rolls. A duplicate gives Paw Tokens.');
-  if(/why.*(rank|level)|diam.*(level|rank)|(level|rank).*diam/.test(q))return teach('Level up for coins. For Diamonds, try finishing a set or a big challenge.',[panel('Challenges','dia')]);
-  if(/paypal|buy.*(gem|diam)|diamond packs|currency/.test(q))return teach('The gem on your home screen shows local pack prices. They’re previews for now. You can still earn Diamonds in game.',[['View packs',packs],panel('Earn some','dia')]);
+  if(/why.*(rank|level)|diam.*(level|rank)|(level|rank).*diam/.test(q))return teach('Levels give you coins. Diamonds come from gifts and, once the shop opens, purchases.',[['View packs',packs]]);
+  if(/paypal|buy.*(gem|diam)|diamond packs|currency/.test(q))return teach('The gem on your home screen shows local pack prices. Purchases are off for now. You can receive Diamonds as gifts.',[['View packs',packs]]);
   if(/change.*(song|music)|menu music|menu song|soundtrack/.test(q))return teach('Go to Settings, then Sound. Choose a menu song and listen as it fades in. I like Paper boats.',[panel('Settings','gear')]);
   if(/jump rope|rope tip/.test(q))return teach('Watch the rope on its way down. Jump as the cue appears. If it changes direction, wait for the next cue.',[openG(gameOf('rope'))]);
   if(/how.*(vip|troll|creator)|private room/.test(q))return teach('Try My panels in Profile. Troll jokes only work in a private room. Everyone gets to say no.',[panel('Profile','who')]);

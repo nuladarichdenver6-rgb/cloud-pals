@@ -2254,7 +2254,11 @@ const Account=(()=>{
  function seat(r){const id=r.id,k='lobby@'+id,had=disk.get(k),old=rec(id),mine=had&&old&&sum(had)!==old.mark;if(!mine){if(r.save&&!disk.set(k,r.save))return false;note(id,{rev:r.rev,mark:r.save?sum(r.save):''})}note(id,{n:r.n,s:r.s,official:!!r.official});disk.set('cp_who',id);return true}
  // a device account becomes an online one. The old copy stays behind as a spare
  let held=null;
- async function move(u,p,name){const k='lobby@'+u.id,save=disk.get(k)||'{}';let t=null;try{t=JSON.parse(save).net.t}catch(e){}const r=await rpc('signup',{n:name||u.name,p,t:/^[0-9a-f]{64}$/.test(t||'')?t:null,save});
+ async function move(u,p,name){const k='lobby@'+u.id;let save=disk.get(k)||'{}',t=null;
+  if(JSON.parse(save).dia>0){
+   if(!window.confirm('Local Diamonds cannot transfer to a new online account. Continue with a zero Diamond balance?'))return {ok:false,why:'Your local save is unchanged.'};
+   save=JSON.stringify({...JSON.parse(save),dia:0})
+  }try{t=JSON.parse(save).net.t}catch(e){}const r=await rpc('signup',{n:name||u.name,p,t:/^[0-9a-f]{64}$/.test(t||'')?t:null,save});
   if(r.e){if(['taken','rude','private','kept','name'].includes(r.e)){held={u,p};return{ok:true,pick:true,why:r.e==='taken'?'':WHY[r.e]}}return says(r)}
   if(!disk.set('lobby@'+r.id,save))return FULL;note(r.id,{n:r.n,s:r.s,rev:r.rev,mark:sum(save)});try{for(const q of Object.keys(localStorage))if(q.startsWith(k+':'))disk.set('lobby@'+r.id+q.slice(k.length),localStorage.getItem(q))}catch(e){}
   Local.moved(u.name,r.id);disk.set('cp_who',r.id);held=null;if(me)me={id:r.id,name:r.n,s:r.s};return{ok:true,code:r.code,name:r.n}}
@@ -2265,7 +2269,14 @@ const Account=(()=>{
  function put(t){if(frozen)return true;const ok=me?disk.set(slot(),t):false;if(ok&&me.s&&t!==sent&&!timer)later();return ok}
  const push=q=>going?q?going:going.then(()=>push()):(going=push1(q).finally(()=>{going=null}));
  async function push1(quick,mine){clearTimeout(timer);timer=0;if(!me||!me.s||frozen||state==='two')return{ok:false};const id=me.id,t=disk.get(slot());if(!t||t===sent&&!mine)return{ok:true};const w=rec(id)||{};if(!(w.rev>=0)&&!mine)return check();
-  note(id,{tried:[...new Set([...(Array.isArray(w.tried)?w.tried:[]),sum(t)])].slice(-6)});const r=await rpc('save',{s:me.s,rev:w.rev||0,save:t,mine:!!mine},quick);if(!me||me.id!==id)return{ok:false};if(!r.e){sent=t;again=0;note(id,{rev:r.rev,mark:sum(t),tried:[]});if(Number.isFinite(r.lx)){Account.lx=r.lx;tell('lx')}tell('ok');const n=disk.get(slot());if(n!==t)later();return{ok:true}}
+  note(id,{tried:[...new Set([...(Array.isArray(w.tried)?w.tried:[]),sum(t)])].slice(-6)});const r=await rpc('save',{s:me.s,rev:w.rev||0,save:t,mine:!!mine},quick);if(!me||me.id!==id)return{ok:false};if(!r.e){
+   sent=t;again=0;
+   if(Number.isSafeInteger(r.wallet)&&r.wallet>=0){
+    const submitted=JSON.parse(t).dia||0;
+    S.dia=Math.max(0,S.dia+r.wallet-submitted);
+    sent=JSON.stringify({...JSON.parse(t),dia:r.wallet});keep();paint();
+   }
+   note(id,{rev:r.rev,mark:sum(sent),tried:[]});if(Number.isFinite(r.lx)){Account.lx=r.lx;tell('lx')}tell('ok');const n=disk.get(slot());if(n!==t)later();return{ok:true}}
   return met(r,t)}
  // the answer was not a plain yes
  function met(r,t){if(r.e==='down'||r.e==='slow'){tell('away');later(Math.min(300000,30000*++again));return{ok:false,e:r.e}}if(r.e==='who'||r.e==='off'){note(me.id,{s:null});disk.del('cp_who');frozen=true;Account.reason=r.why?r.why+(r.till?`. It ends ${endsAt(r.till)}`:'. It has no end date'):'';tell(r.e==='off'?'off':'who');return{ok:false,e:r.e}}
@@ -2293,7 +2304,7 @@ const Account=(()=>{
   side:(k,v)=>!me?null:v===undefined?disk.get(slot()+':'+k):disk.set(slot()+':'+k,v),
   // a new account takes over the old save. It is copied and checked first, and a spare copy stays behind
   async signUp(n,p,save){if(Local.has(n))return{ok:false,taken:true};let r=await rpc('signup',{n,p:await pre(p),t:S.net&&S.net.t||null,save}),home=false;if(r.e==='down'){home=true;r=await Local.signUp(n,p);if(!r.ok)return r}else if(r.e)return says(r);
-   const had=disk.get('lobby'),was=me;me={id:r.id,name:r.n||r.name,...(home?{}:{s:r.s})};if(!disk.set(slot(),save)){me=was;return FULL}if(!home){note(r.id,{n:r.n,s:r.s,rev:r.rev,mark:sum(save)});sent=save}if(had){disk.set('cp_oldsave',had);disk.del('lobby')}disk.set('cp_who',r.id);return{ok:true,code:r.code,home}},
+   if(!home)save=JSON.stringify({...JSON.parse(save),dia:0});const had=disk.get('lobby'),was=me;me={id:r.id,name:r.n||r.name,...(home?{}:{s:r.s})};if(!disk.set(slot(),save)){me=was;return FULL}if(!home){note(r.id,{n:r.n,s:r.s,rev:r.rev,mark:sum(save)});sent=save}if(had){disk.set('cp_oldsave',had);disk.del('lobby')}disk.set('cp_who',r.id);return{ok:true,code:r.code,home}},
   async logIn(n,p){const h=await pre(p),r=await rpc('login',{n,p:h}),u=Local.has(n);
    if(!r.e){if(!r.save&&r.rev===0)r.save='';if(!seat(r))return FULL;
     // the same player also has an account on this device from before: if that save is another one, the player picks

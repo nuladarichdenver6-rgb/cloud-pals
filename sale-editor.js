@@ -18,16 +18,16 @@ const SaleEditor = (() => {
   function show({body,foot,form,gem,preview,title,category,fees,free,club,quote,submit,active}){
     const edit=!!form.edit;
     const id=k=>body.querySelector('#'+k);
-    const canSell=()=>form.w==='m'||!!club;
+    const canSell=()=>form.w==='c'&&!!club;
     function destination(k,label,caption){
-      return `<button type="button" data-place="${k}" aria-pressed="${form.w===k}" ${k==='c'&&!club?'disabled':''}>
+      return `<button type="button" data-place="${k}" aria-pressed="${form.w===k}" ${k!=='c'||!club?'disabled':''}>
         <strong>${label}</strong><span>${caption}</span><small>${free?'No fee':gem+' '+fees[k]+' listing fee'}</small></button>`
     }
     body.innerHTML=`<section class="sell-editor">
       <div class="sell-summary"><div class="sell-thumbs">${preview}</div><div><strong>${title}</strong><small>${category}</small></div></div>
       <div class="sell-places" role="group" aria-label="Where to sell">
       ${edit?'<strong>'+(form.w==='c'?'Club shop':'The Market')+' · No fee to edit</strong>':
-        destination('m','The Market','Everyone')+destination('c','Club shop',club?'Club members':'Join a club first')}</div>
+        destination('c','Club shop',club?'Club members':'Join a club first')+'<strong>Personal sales paused</strong>'}</div>
       <div class="sell-controls">
         <label for="sell-price">Diamonds per item</label>
         <div class="sell-amount"><button type="button" id="sell-down" aria-label="Subtract one Diamond">−</button>
