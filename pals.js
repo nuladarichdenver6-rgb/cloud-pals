@@ -874,7 +874,7 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   const parts=[];
   g.traverseVisible(x=>{if(x.isMesh&&!(x.material.transparent&&x.material.opacity<.35))parts.push(x)});
   const geo=joined(g,parts);free(g);
-  const mesh=new T.Mesh(geo,m);mesh.castShadow=true;g.add(mesh)
+  const mesh=new T.Mesh(geo,m);mesh.castShadow=true;g.add(mesh);return mesh
  }
  // Only batch matte, static siblings on a single rigid bone. Glass, highlights,
  // animated props, eyelids and any user-made parts keep their own materials.
@@ -983,7 +983,7 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   o.pet=pet(L.pet,L.petw);if(o.pet){delete o.pet.wings;delete o.pet.fin;delete o.pet.bonnet;delete o.pet.petEyes;bakeJoint(o.pet,m);if(o.pet.baby)o.pet.position.set(-1.35,o.pet.foot*1.25,.15);o.pet.scale.multiplyScalar(1.25);o.root.add(o.pet)}o.repaint=q=>o.root.traverse(x=>{if(x.isMesh&&x.material.keep)x.material=q});return o}
  // small: build something with fewer triangles. pack: joins everything that never moves by itself into one piece
  const small=f=>{const o=low;low=true;try{return f()}finally{low=o}},pack=(g,skip=[],m)=>{g.updateMatrixWorld(true);const l=[],walk=o=>{if(skip.includes(o)||!o.visible)return;if(o.isMesh){const M=o.material;if(!M.transparent&&M.isMeshStandardMaterial&&!(M.emissive&&M.emissive.getHex())&&!M.vertexColors)l.push(o)}o.children.slice().forEach(walk)};walk(g);if(l.length<2)return g;const q=new T.Group();g.add(q);q.updateMatrixWorld(true);for(const o of l){if(o===g)continue;const kids=o.children.slice();for(const k of kids)o.parent.attach(k);q.attach(o)}bake(q,m||paint);return g};
- return{petMotion,round:Rig.round,palMove:Rig.play,moveName:Rig.moveName,bunnyBound:Rig.bound,wave:Rig.wave,bunnyHop:Rig.hop,raw(f){make.raw=true;try{return f()}finally{make.raw=false}},small,pack,seg,arc,topAt:(x,z)=>cloudTop(x,z)-centreHeight+.01,make,pet,cloud,racer,bake,free,paint,quick,sway,KIN,mat,col,add,ball,orb,bit,group,shape,petal,tube};
+ return{petMotion,round:Rig.round,palMove:Rig.play,moveName:Rig.moveName,bunnyBound:Rig.bound,wave:Rig.wave,bunnyHop:Rig.hop,raw(f){make.raw=true;try{return f()}finally{make.raw=false}},small,pack,seg,arc,topAt:(x,z)=>cloudTop(x,z)-centreHeight+.01,make,pet,cloud,racer,bake,joined,bakeIndexed:bakeJoint,isStockOrb:geo=>geo===XS||geo===LO||geo===MID||geo===HI,free,paint,quick,sway,KIN,mat,col,add,ball,orb,bit,group,shape,petal,tube};
 })();
 // ==== Gear: the models for hats, glasses, back items, outfits, shoes, held items, pets and clouds that came with version 2 ====
 // Each function gets X: the pal's sizes and the building tools, so every item is shaped to the pal wearing it.
