@@ -2318,6 +2318,10 @@ const Account=(()=>{
    return r.e==='none'?{ok:false,why:'There is no account with that username',field:'name'}:says(r,'That password is not right')},
   // the official account is set up once, with a code that only works one time
 seal1:p=>pre(p),async claim(c,p){const r=await rpc('claim',{c,p:await pre(p)});return r.e?says(r,'That code is not right, or it is too old'):seat(r)?{ok:true,code:r.code}:FULL},
+  async recoverVerified(n,ticket,p){const h=await pre(p),r=await rpc('safety',{s:null,act:'finish',x:{...ticket,p:h}});
+   if(!r.e){if(r.save&&!disk.set('lobby@'+r.id,r.save))return FULL;note(r.id,{rev:r.rev,mark:r.save?sum(r.save):''});return seat(r)?{ok:true,code:r.code}:FULL}
+   if(r.e==='wrong'&&ticket.code&&Local.has(n)){const u=Local.has(n),l=await Local.reset(n,ticket.code,p);if(l.ok)return move(u,h)}
+   return {ok:false,e:r.e}},
   async reset(n,c,p){const h=await pre(p),r=await rpc('reset',{n,c,p:h}),u=Local.has(n);if(!r.e)return seat(r)?{ok:true,code:r.code}:FULL;if(u){const l=await Local.reset(n,c,p);if(l.ok){if(r.e==='down'||r.e==='slow'){disk.set('cp_who',u.id);return l}return move(u,h)}if(r.e!=='wait')return l}return r.e==='none'?{ok:false,why:'There is no account with that username',field:'name'}:says(r,'That recovery code is not right')},
   // the player who is already in with a device account types the password once, and it moves online
   async lift(p){const u=me&&!me.s&&Local.has(me.name);if(!u)return{ok:false,why:WHY.bad};const l=await Local.logIn(u.name,p);return l.ok?move(u,await pre(p)):l},
