@@ -220,7 +220,14 @@ const Game=(()=>{
   if(c.ax===undefined||Math.hypot(c.x-c.ax,c.z-c.az)>.55){c.ax=c.x;c.az=c.z;c.at0=0;c.aw=0}else{c.at0+=dt;if(c.wt>0)c.aw+=dt;if(c.at0>.8&&c.aw>.35||c.at0>1.2&&c.aw>.05){const s=c.ws;(c.bad=c.bad||[]).push({x:c.x,z:c.z,t:W.time});if(c.bad.length>6)c.bad.shift();c.turns=(c.turns||0)+1;let q=-(c.avs||(c.lane<0?1:-1));if(!floorOk(c,-dz*q,dx*q,1.4))q=-q;c.avs=q;c.avt=1.6+RNG();c.esc={t:.72+RNG()*.25,b:.5,x:dx,z:dz,sx:-dz*q*.92+dx*.3,sz:dx*q*.92+dz*.3,j:s&&s.top-c.y<1.4||c.turns%3===0};if(W.time-(c.escT||-9)<4){let b=null,bd=-1;const a0=RNG()*6.28;for(let i=0;i<12;i++){const a=a0+i*.524,x=Math.sin(a),z=Math.cos(a);if(!floorOk(c,x,z,1.3))continue;const h=seeWall(c,x,z,2.6),d=(h?h.d:3)+(x*dx+z*dz)*.4;if(d>bd){bd=d;b=[x,z]}}if(b)c.esc={t:1,b:2,sx:b[0],sz:b[1],x:0,z:0,j:false}}c.escT=W.time;c.lane=clamp(-c.lane+(RNG()-.5)*.6,-1,1);if(c.pick!==null&&c.pick!==undefined&&W.way.length)c.pick=(c.pick+2+Math.floor(RNG()*2))%3-1;c.ax=undefined;return}}
   if(G.push1||G.fix)return;
   // look ahead
-  c.avt=(c.avt||0)-dt;const see=.7+c.skill*c.skill*1.9,h=seeWall(c,dx,dz,see);if(!h){return}
+  c.avt=(c.avt||0)-dt;
+  // A clear path need only be checked every few frames. Recheck immediately
+  // after turning, bumping a wall, or entering a close approach.
+  const p=c.pilot;
+  if(!c.wt&&W.time<p.wallAt&&dx*p.wx+dz*p.wz>.96)return;
+  const see=.7+c.skill*c.skill*1.9,h=seeWall(c,dx,dz,see);
+  if(!h){p.wallAt=W.time+.053;p.wx=dx;p.wz=dz;return}
+  p.wallAt=0;
   const s=h.s;if(s.hit||c.gx!==undefined&&c.gt===W.clock&&(Math.hypot(c.gx-c.x,c.gz-c.z)<h.d+.3||wallAt(c.gx,c.gz,c.y,s,RAD*.6)))return;
   if(s.top-c.y<1.3&&!G.nojump&&mod!=='nojump'){if(h.d<.95&&c.on)o.jump=true;return}
   // which way round: the shorter one, but not past a spot where it got stuck before
@@ -228,11 +235,26 @@ const Game=(()=>{
   const q=c.avs,k=clamp(1.25-h.d/see*.7,.4,1);let nx=dx*(1-k)-dz*q*k,nz=dz*(1-k)+dx*q*k;if(!floorOk(c,nx,nz,.9)){c.avs=-q;c.avt=.9;nx=dx*.2+dz*q;nz=dz*.2-dx*q;if(!floorOk(c,nx,nz,.9))return}const m=Math.hypot(nx,nz)||1;o.x=nx/m*l;o.z=nz/m*l}
  // for the tests: how long a bot really stood still while it wanted to go somewhere
  const still3=(c,dt,o)=>{W.stuckAll=(W.stuckAll||0)+dt;if(c.wt>0&&Math.hypot(o.x,o.z)>.4&&Math.hypot(c.vx,c.vz)>1&&Math.hypot(c.x-(c.lx||0),c.z-(c.lz||0))<.02)W.stuckPush=(W.stuckPush||0)+dt;c.lx=c.x;c.lz=c.z;if(Math.hypot(o.x,o.z)<.4||c.stun>0||W.phase!=='run'){c.q0=undefined;return}if(c.q0===undefined||Math.hypot(c.x-c.q0,c.z-c.q1)>.5){c.q0=c.x;c.q1=c.z;c.qt=0;c.qw=0}else{c.qt+=dt;if(c.wt>0)c.qw+=dt;if(c.qt>2&&c.qw>.6&&!(G.pace&&G.pace(c,W)<.05))W.stuckLog.push([W.players.indexOf(c),+c.x.toFixed(1),+c.y.toFixed(1),+c.z.toFixed(1),+c.qt.toFixed(1)])}};
- function think(c,dt){let o={x:0,z:0,jump:false,dive:false};c.think-=dt;c.daze=(c.daze||0)-dt;if(c.daze<-1&&RNG()<dt*.1*(1.1-c.skill))c.daze=rnd(.25,.7);if(c.lag>0){c.lag-=dt;return o}G.bot(c,dt,o,W);if(!window.noWalls)walls(c,dt,o);if(W.stuckLog)still3(c,dt,o);if(c.daze>0&&c.on)o.x=o.z=0;const m=Math.max(1,Math.hypot(o.x,o.z)),p=c.pace*(c.daze>0?.3:1);o.x*=p/m;o.z*=p/m;if(RNG()<dt*.012)emote(c,any(EMO));if(!fast&&!demo&&Math.random()<dt*.012)honk(c);return o}
+ function think(c,dt,o){
+  // A disconnected player can be replaced during a team round.
+  const p=c.pilot||BotPlay.begin(c,W,roll.indexOf(c));
+  c.think-=dt;
+  if(c.lag>0){c.lag-=dt;return o}
+  G.bot(c,dt,o,W);
+  if(!window.noWalls)walls(c,dt,o);
+  if(W.stuckLog)still3(c,dt,o);
+  BotPlay.steer(c,p,W,o,dt,floorOk);
+  if(!fast&&!demo&&!c.stun&&c.on&&W.time>=p.social){
+   p.social=W.time+(p.chatty?12:24)+Math.random()*20;
+   if(Math.random()<(p.chatty?.65:.25))emote(c,any(EMO));
+   else if(Math.random()<.16)honk(c)
+  }
+  return o
+ }
  W.go=(c,o,x,z,stop=.15)=>{c.gx=x;c.gz=z;c.gt=W.clock;const dx=x-c.x,dz=z-c.z,l=Math.hypot(dx,dz);if(l>stop){const k=Math.min(1,l/.7);o.x+=dx/l*k;o.z+=dz/l*k}return l};
  // follows a course of waypoints, hopping gaps and bars, waiting for swings and gates
  W.follow=(c,dt,o)=>{if(rev){followBack(c,dt,o);return}const way=W.way;let w=way[c.wp];while(w&&c.z<w.z+(w.far||.6)&&c.wp<way.length-1){c.wp++;w=way[c.wp];if(w.lane)c.pick=null}
-  let tx=w.ride?w.ride.x:w.lane?(c.pick===null||c.pick===undefined?(c.pick=c.laneSeg===w.seg?c.lastLane:Math.floor(rnd(0,3))-1):c.pick)*w.lane:c.lane*(w.spread||2);if(w.lane){c.lastLane=c.pick;c.laneSeg=w.seg}
+  let tx=w.ride?w.ride.x:w.lane?(c.pick===null||c.pick===undefined?(c.pick=c.laneSeg===w.seg?c.lastLane:BotPlay.lane(c,W,w.lane)):c.pick)*w.lane:c.lane*(w.spread||2);if(w.lane){c.lastLane=c.pick;c.laneSeg=w.seg}
   const dx=tx-c.x,dz=w.z-c.z,l=Math.hypot(dx,dz)||1;o.x=dx/l;o.z=dz/l;c.bold=Math.max(0,(c.bold||0)-dt);
   if(!c.bold)for(const s of W.haz)if(s.r){const ax=s.x-c.x,az=s.z-c.z;if(az<0&&az>-2.8&&Math.abs(ax)<s.r+.75)o.x+=(ax>0?-1:1)*(s.kind==='post'?.9:1.1)}
   if(w.through||w.far===.7){const g=W.solids.find(s=>s.gate&&Math.abs(s.x-tx)<1&&s.z<c.z&&s.z>c.z-3.1);if(g&&g.top>g.floorY+.25&&c.z-g.z<1.9)o.z=0}
@@ -257,7 +279,7 @@ const Game=(()=>{
   for(const s of W.solids){if(s.amp){const n=s.base+Math.sin(W.clock*s.w+s.ph)*s.amp;s.vx=(n-s.x)/dt;s.x=n;s.g.position.x=n}else if(s.gate){s.top=s.floorY+Math.max(-.02,Math.min(1,Math.sin(W.clock*s.w+s.ph)*1.8+.35))*2;s.g.position.y=s.top}else if(s.bob!==undefined){s.top=s.baseTop+Math.sin(W.clock*1.4+s.bob)*.12;s.g.position.y=s.top}}
   for(const h of W.haz)if(h.step)h.step(dt);if(G.step)G.step(dt,W,W.phase==='run');if(W.s.tx14)Lands.hint(W);Rules.step(dt,W,G,mod,demo||fast);Power.step(dt,W.phase==='run');Puffs.step(W.phase==='run');if(!demo&&!fast)Magic.step(dt);if(mod==='speed'&&!demo)Modes.tick(W);if(mod==='hunt')Modes.hunt(W,dt,W.phase==='run');if(!NET)RNG=Math.random;
   for(let pi=0;pi<W.players.length;pi++){const c=W.players[pi];c.px=c.x;c.py=c.y;c.pz=c.z;if(c.out)continue;if(afar(c)){if(!(G.ride&&G.ride(c,dt,null,W)))friend(c,dt);continue}if(NET)netSeed(W.seed,nk,pi+1);let i={x:0,z:0,jump:false,dive:false};
-   if(go&&!c.done){if(c.you&&!c.auto){const s=Math.sin(yaw),k=Math.cos(yaw);{const ix=mir?-input.x:input.x;i={x:ix*k+input.z*s,z:input.z*k-ix*s,jump:input.jump,dive:input.dive}}if(Magic.free)i={x:0,z:0,jump:false,dive:false};if(!W.n.act&&(input.jump||input.dive||input.use||Math.hypot(input.x,input.z)>.15))W.n.act=1;if(G.press&&input.jump)G.press(c,W);if(input.use)Power.use(c)}else i=think(c,dt);if(mod==='nojump')i.jump=false}
+   if(go&&!c.done){if(c.you&&!c.auto){const s=Math.sin(yaw),k=Math.cos(yaw);{const ix=mir?-input.x:input.x;i={x:ix*k+input.z*s,z:input.z*k-ix*s,jump:input.jump,dive:input.dive}}if(Magic.free)i={x:0,z:0,jump:false,dive:false};if(!W.n.act&&(input.jump||input.dive||input.use||Math.hypot(input.x,input.z)>.15))W.n.act=1;if(G.press&&input.jump)G.press(c,W);if(input.use)Power.use(c)}else i=think(c,dt,i);if(mod==='nojump')i.jump=false}
    else if(c.done&&rev){if(c.z<HOMEZ+1+(c.place%5)*.55)i={x:0,z:.6}}else if(c.done&&c.z>W.finishZ-2-(c.place%5)*1.1)i={x:0,z:-.6};
    if(c.tw){Coop.wait(c,dt,W);continue}if(G.ride&&G.ride(c,dt,i,W))continue;if(!Powers.move(c,i,dt))move(c,i,dt);
    if(go&&G.type==='race'&&!c.done&&!c.out&&(G.deep?c.y<W.finishY+.3:rev?c.z>HOMEZ:c.z<W.finishZ)&&c.on){c.done=W.time||.01;W.order.push(c);c.place=W.order.length-(c.buddy?0:bud());puff(c.x,c.y+1,c.z,10,true);if(c===W.me&&!demo&&!fast){call('tick');Snd.play('win');talk(c,'win');slowmo(.9);mod==='speed'?big(`${c.done.toFixed(1)} s`,Modes.timeWord(c.done),1900):big(nth(c.place)+'!',c.place===1?'First across the line':'You made it',1600)}}}
@@ -266,7 +288,7 @@ const Game=(()=>{
  let mod0='',rev=false;const HOMEZ=.6,TPT=[10,8,7,6,5,4,3,2,1],tpts=()=>{if(W.tp)return W.tp;const t=[0,0];W.order.forEach((c,i)=>t[c.team]+=TPT[i]||0);return t},tlead=()=>{const t=tpts();return t[0]!==t[1]?t[0]>t[1]?0:1:W.order[0]?W.order[0].team:0},TC=['#ff8a75','#4fd3b4'],TN=['Coral','Mint'];
  // the way back over the course: the same waypoints from the last to the first
  function followBack(c,dt,o){const way=W.way;if(c.wr===undefined){c.wr=way.length-1;while(c.wr>0&&way[c.wr].z<c.z+.3)c.wr--}let w=way[c.wr];while(w&&c.z>w.z-(w.far||.6)&&c.wr>0){c.wr--;w=way[c.wr];if(w.lane)c.pick=null}
-  const last=c.wr===0&&c.z>w.z-.6,tx=last?c.lane*3:w.ride?w.ride.x:w.lane?(c.pick===null||c.pick===undefined?(c.pick=c.laneSeg===w.seg?c.lastLane:Math.floor(rnd(0,3))-1):c.pick)*w.lane:c.lane*(w.spread||2);if(!last&&w.lane){c.lastLane=c.pick;c.laneSeg=w.seg}
+  const last=c.wr===0&&c.z>w.z-.6,tx=last?c.lane*3:w.ride?w.ride.x:w.lane?(c.pick===null||c.pick===undefined?(c.pick=c.laneSeg===w.seg?c.lastLane:BotPlay.lane(c,W,w.lane)):c.pick)*w.lane:c.lane*(w.spread||2);if(!last&&w.lane){c.lastLane=c.pick;c.laneSeg=w.seg}
   const dx=tx-c.x,dz=(last?6:w.z)-c.z,l=Math.hypot(dx,dz)||1;o.x=dx/l;o.z=dz/l;c.bold=Math.max(0,(c.bold||0)-dt);
   if(!c.bold)for(const s of W.haz)if(s.r){const ax=s.x-c.x,az=s.z-c.z;if(az>0&&az<2.8&&Math.abs(ax)<s.r+.75)o.x+=(ax>0?-1:1)*(s.kind==='post'?.9:1.1)}
   {const g=W.solids.find(s=>s.gate&&Math.abs(s.x-c.x)<1.7&&s.z>c.z&&s.z<c.z+3.1);if(g){o.x=clamp(g.x-c.x,-1,1);if(g.top>g.floorY+.25&&g.z-c.z<1.9)o.z=0}}
@@ -306,7 +328,10 @@ const Game=(()=>{
  const pickMap=(id,def)=>{const i=pickMap1(id,def);if(!OFF.size||mapOn(id,i))return i;const l=def.maps.map((_,j)=>j).filter(j=>mapOn(id,j));return l.length?l[Math.floor(RNG()*l.length)]:i},pickMap1=(id,def)=>{const n=def.maps.length;if(fixMap>=0&&fixMap<n)return fixMap;if(window.forceMap>=0)return window.forceMap%n;{const l=Modes.maps(mod,id);if(l)return l[Math.floor(RNG()*l.length)]}if(demo||fast)return Math.floor(RNG()*n);if(mode!=='solo')return Math.min(round+(RNG()<.45?1:0),n-1);const p=S.modes[id]&&S.modes[id].plays||0;return p<n?p:Math.floor(RNG()*n)};
  const PIPE=()=>({tagUp:0,vx:0,vy:0,vz:0,on:null,stun:0,safe:0,dive:0,cool:0,coy:0,buf:0,seg:0,tw:null,seat:0,wp:0,lane:rnd(-1,1),run:rnd(0,6),done:0,out:false,think:rnd(0,.4),stuck:0,best:99,roll:0,land:0,score:0,at:0,luck:RNG(),lives:G.lives?mod==='heart'?1:G.lives:0,team:0,daze:0,lag:rnd(.02,.55),pick:null,laneSeg:-1,nerve:null,bold:0,ft:0,place:0,s:{},auto:false,grow:1,tagOn:false});
  function place(){const n=W.players.length,a0=rnd(0,6.28);W.players.forEach((c,i)=>{Object.assign(c,PIPE());let p;if(G.spawn)p=G.spawn(i,n,c,W);else if(rev)p=[(i%4-1.5)*2.2,W.segs[W.segs.length-1].y,W.finishZ-1.8-Math.floor(i/4)*1.8];else if(G.type==='race')p=[(i%4-1.5)*(G.line4||2.2),0,4-Math.floor(i/4)*1.9];else{const a=a0+i/n*6.283,R=G.ring||6;p=[Math.sin(a)*R,0,Math.cos(a)*R]}[c.x,c.y,c.z]=p;if(!W.segs.length&&!G.spawn&&!under(c.x,c.z,c.y+.3,.14,c)){const f=under(c.x,c.z,c.y+2.6,.14,c);if(f)c.y=p[1]=f.top}c.px=c.x;c.py=c.y;c.pz=c.z;c.home=[...p];c.face=rev?Math.PI:G.type==='race'||G.fix?0:Math.atan2(c.x,c.z);if(rev){c.seg=W.segs.length-1;c.best=-999;c.wr=undefined}if(mod==='obstacle')c.team=i%2;scene.add(c.o.root);c.o.root.visible=true;if(c.nim)scene.add(c.nim);if(c.o.pet)c.o.pet.visible=true;if(c.tag)scene.add(c.tag);
-   const L=G.level==='easy'?-.08:G.level==='hard'?.04:0;c.sk=clamp((c.grade||.5)+(mode==='solo'?L:round*.07),0,1);c.skill=.55+c.sk*.4+rnd(-.05,.05);if(mod==='heart'&&G.type==='race')c.skill=Math.min(.97,c.skill+.2);c.pace=.76+c.sk*.2+rnd(-.03,.03)});
+   const L=G.level==='easy'?-.08:G.level==='hard'?.04:0;c.sk=clamp((c.grade||.5)+(mode==='solo'?L:round*.07),0,1);c.skill=.55+c.sk*.4+rnd(-.05,.05);if(mod==='heart'&&G.type==='race')c.skill=Math.min(.97,c.skill+.2);c.pace=.76+c.sk*.2+rnd(-.03,.03);
+   c.pilot=null;
+   if(!c.you&&!c.net)BotPlay.begin(c,W,roll.indexOf(c))
+  });
   if(tm()){W.players.forEach(c=>c.team=c.side);const g=new T.InstancedMesh(new T.TorusGeometry(.62,.1,8,26).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0xffffff}),18);g.frustumCulled=false;W.players.forEach((c,i)=>g.setColorAt(i,CC.set(Coop.colors[c.team])));g.rec=1;scene.add(g);rings=g}else if(G.type==='team'){const ids=mix(W.players);ids.forEach((c,i)=>c.team=i%(G.nteam||2));if(!G.norings){const mk=g=>{const r=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:0xffffff}),18);r.frustumCulled=false;W.players.forEach((c,i)=>r.setColorAt(i,CC.set(G.colors[c.team])));r.rec=1;scene.add(r);return r};if(S.cb&&!demo){rings=mk(Comfort.ring(0));rings.more=Array.from({length:(G.nteam||2)-1},(_,i)=>mk(Comfort.ring(i+1)))}else rings=mk(new T.TorusGeometry(.62,.1,8,26).rotateX(Math.PI/2))}if(S.cb&&!demo){const X={soccer:15.5,gifts:11,eggs:11,jigsaw:9.9,forts:10}[G.id];if(X)W.signs=[0,1].map(t=>{const g=Comfort.sign(t,G.colors[t]);g.position.set(t?X:-X,5,0);scene.add(g);return g})}}
   if(mod==='obstacle'&&!demo){W.need=Math.ceil(n/2);const g=new T.InstancedMesh(new T.TorusGeometry(.62,.1,8,26).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0xffffff}),18);g.frustumCulled=false;W.players.forEach((c,i)=>g.setColorAt(i,CC.set(TC[c.team])));g.rec=1;scene.add(g);rings=g}
   if(G.start)G.start(W);Rules.start(W,mod);if(mod==='tiny'||mod==='big')for(const c of W.players)c.grow*=mod==='tiny'?.58:1.5;W.sz=demo||fast?1:Fest.size(mode,mod0);const m=W.me;yaw=rev?Math.PI:G.yaw?G.yaw(m):G.type==='race'||G.line||G.fix||G.front?0:Math.atan2(m.x,m.z);rest=ty=yaw;introT=closeN=0;soft=slowK=1;eyeW=null;fovS=0;pitch=tp=vy=vp=0;held=9;W.pick=null;pull=1;camP=null;wide=0;slow=shake=0;acc=0;result=null}
