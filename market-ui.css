@@ -1,0 +1,82 @@
+/* Sale forms use the panel's scrolling body. Its footer stays outside the scroll area. */
+#panel:is([data-p=gsell],[data-p=cfunds],[data-p=cfpal],[data-p=gsales],[data-p=admin]) #body{
+ min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding:12px
+}
+#panel[data-p=gsell] #foot{flex:none;background:var(--cream)}
+.sell-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);
+ grid-template-areas:"item controls" "places controls" "places rules";gap:12px;align-content:center;
+ font-size:calc(16px * var(--tx,1));line-height:1.18}
+.sell-editor>*{min-width:0}
+.sell-summary{grid-area:item;display:flex;gap:10px;align-items:center;overflow-wrap:anywhere}
+.sell-summary strong{font-size:1.22em}
+.sell-editor small,.sell-places span{display:block;font-size:.86em}
+.sell-summary small,.sell-places span{margin-top:3px}
+.sell-thumbs{background:#fffaf0;border-radius:24px;display:flex;justify-content:center;max-width:49%;flex-shrink:0}
+.sell-thumbs img{width:32%;height:auto;object-fit:contain}
+.sell-thumbs img:only-child{width:82px;max-width:100%}
+.sell-places{grid-area:places;display:flex;flex-wrap:wrap;align-content:start;gap:8px}
+.sell-places button{flex:1 1 116px;padding:12px 6px;min-height:48px;border:3px solid transparent;
+ background:#fffaf0;border-radius:20px;font:inherit;color:inherit;line-height:1.16}
+.sell-places button[aria-pressed=true]{background:#bcf1df;border-color:#3b9a82;color:#204f49}
+.sell-places button:disabled{opacity:.63}
+.sell-places small{font-weight:700;margin-top:6px}
+.sell-editor svg,.fund-summary svg{width:19px;height:19px;vertical-align:-4px}
+.sell-controls{grid-area:controls;border-radius:23px;padding:14px;background:#fffaf0}
+.sell-controls label,.sell-net b{font-weight:700}
+.sell-amount{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px;align-items:center;margin:8px 0}
+.sell-amount button{border-radius:50%;height:44px;background:#ffe391;color:#623447;box-shadow:inset 0 -4px #e6b663;font-weight:700;line-height:1;font-size:28px}
+.sell-amount button:disabled{opacity:.45}
+.sell-amount span{display:flex;align-items:center;gap:2px;padding:0 6px;border-radius:14px;background:#e5f5ff;border:2px solid #a7d6ee}
+.sell-amount span:focus-within{border-color:#277eb8}
+.sell-amount svg{flex:none}
+#sell-price{width:100%;min-width:0;min-height:44px;border:0;background:transparent;padding:0;color:inherit;text-align:center;
+ font:inherit;font-weight:700;font-size:clamp(16px,calc(3.4 * var(--uw, 1vw)),24px);font-variant-numeric:tabular-nums;outline:0}
+#sell-price-m,#sell-note{font-size:.86em}
+#sell-price-m.sale-warning,#sell-price-m.sale-error{border-radius:9px;padding:5px 8px;background:#ffe3ba;color:#874319;font-weight:700}
+#sell-price-m.sale-error{background:#ffdddd;color:#92273b}
+.sell-net,.fund-summary>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.sell-net{margin-top:8px;font-size:.94em;color:#216854}
+.sell-rules{grid-area:rules}
+#panel[data-p=gsell] #sell-limited{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;margin:0 0 5px;padding:5px 12px}
+#sell-limited[aria-checked=true] .sw{background:#46b794}
+#sell-go{width:100%;min-height:46px;margin:0}
+#sell-retry[hidden]{display:none}
+.sell-editor button:focus-visible,.fund-links button:focus-visible,.listing-tools button:focus-visible{outline:3px solid #236a9e;outline-offset:1px}
+.listing-tools,.fund-links,#panel[data-p=cshop] .gbar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.listing-tools button,.fund-links button,#panel[data-p=cshop] .gbar button{min-height:44px;flex:1 0 auto}
+.gsr{flex-wrap:wrap}.gsr>b{min-width:100px;overflow-wrap:anywhere}
+.fund-summary{padding:14px 16px;border-radius:22px;background:#dcf8ed;color:#255749;overflow-wrap:anywhere}
+.fund-summary b{font-size:1.4em}.fund-summary p{margin:6px 0 0;font-size:.95em}
+.fund-links{margin:12px 0}
+#panel[data-p=cfpal] .fpick{flex-wrap:wrap}#panel[data-p=cfpal] .fpick button{min-height:44px}
+#panel[data-p=cfpal] [aria-pressed=true]{box-shadow:inset 0 0 0 3px #277f70;background:#c3f0df}
+#panel[data-p=admin] .adcards{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:10px}
+.adcards button span,#staff-label{overflow-wrap:anywhere}#staff-label{font-size:clamp(12px,2vw,17px)}
+.ccard .ctop .cbad,.ccard .ctop .clogo{width:clamp(68px,10vw,90px);height:clamp(68px,10vw,90px);object-fit:contain}
+.cmake .cbad{width:90px;height:90px}.cline .cbad{width:62px;height:62px}
+#mearrow{width:32px;height:22px;margin:-20px 0 0 -16px;transform-origin:16px 20px;filter:drop-shadow(0 1.5px 1px #60354a80)}
+@media(max-height:480px){
+ .sell-editor{gap:7px 12px;font-size:calc(15px * var(--tx,1))}
+ .sell-thumbs img:only-child{width:60px}.sell-controls{padding:8px 10px}
+ .sell-places button{padding:7px 2px}.sell-net{margin-top:4px}.sell-amount{margin:4px 0}
+ #panel[data-p=admin] .adcards button{min-height:88px;padding:7px 5px 10px}
+ #panel[data-p=admin] .adcards .ic{width:34px;height:34px}
+ #panel[data-p=admin] .adcards b{font-size:20px}
+}
+@media(max-width:570px){
+ .sell-editor{grid-template-columns:minmax(0,1fr);grid-template-areas:"item" "places" "controls" "rules"}
+ .sell-thumbs img:only-child{width:58px}.sell-places button{padding:8px 2px}
+ .listing-tools{width:100%}.sell-controls{padding:10px}
+}
+@media(max-width:365px),(min-width:571px) and (max-width:675px){
+ #sell-price{font-size:16px}.sell-amount svg{display:none}.sell-amount span{padding:0 2px}
+}
+#panel[data-p=gsell] .sell-submit{display:block;width:100%}
+#panel[data-p=gsell] #sell-limited .sw{flex:none}
+#panel[data-p=gsell] #sell-go,#gbuy{height:auto;white-space:normal;overflow-wrap:anywhere;line-height:1.14}
+#gbuy[data-s]{font-size:clamp(15px,2.8vw,21px)}
+#panel[data-p=cfpal] .fpals button{min-height:64px}
+#panel[data-p=cfunds] .fund-links button{min-width:0}
+#panel[data-p=gsales] .wkp b{overflow-wrap:anywhere}
+#panel[data-p=gsales] .wkp>div{min-width:0}
+#panel[data-p=cshop] .gbar button{margin:0}
