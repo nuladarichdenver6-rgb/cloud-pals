@@ -1,0 +1,40 @@
+/* Keep the play area open, below Friends and inside the safe edges. */
+body[data-view=home] #evb,body[data-view=home] #news{
+ left:auto;right:var(--er);translate:none;top:calc(var(--et) + 148px);
+ width:max-content;min-width:0;max-width:min(28vw,225px);min-height:46px;
+ padding:7px 12px;gap:6px;text-align:left;border-radius:19px;
+}
+body[data-view=home] #news img,body #evb .ic{width:30px;height:30px}
+body #evb>span{min-width:0}
+body #evb :is(b,small),body #news p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media(orientation:portrait){
+ body[data-view=home] :is(#evb,#news){top:calc(var(--et) + 188px);max-width:30vw;display:flex;flex-direction:column;text-align:center}
+ body[data-view=home] :is(#evb,#news)[hidden]{display:none}
+}
+@media(max-height:480px){
+ body[data-view=home] :is(#evb,#news){top:calc(var(--et) + 119px);max-width:min(23vw,182px);padding:6px 9px}
+ body #evb b,body #news p{font-size:14px}
+ body #evb small{font-size:12px;-webkit-line-clamp:1}
+}
+body[data-view=home] #gems{cursor:pointer;pointer-events:auto;box-shadow:inset 0 -3px #91d8eb}
+body #mktabs{display:flex!important;gap:3px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:thin}
+body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:clamp(12px,1.55vw,15px)}
+#mktabs svg{width:30px;height:30px}
+#packregion{max-width:49%;min-height:42px;border:0;background:#fffbeb;color:inherit;padding:6px;border-radius:14px;font:inherit}
+.packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pack{display:grid;justify-items:center;padding:10px 4px 13px;border-radius:22px;background:linear-gradient(#f6ffff,#c9effa);box-shadow:inset 0 -4px #96d4e8}
+.pack:nth-child(n+3){background:linear-gradient(#fff8ee,#ffe1ae);box-shadow:inset 0 -4px #f2bf70}
+.pack b{font-size:24px}.pack strong{padding:4px 10px;margin-top:7px;background:#ffffffb5;border-radius:99px}
+.pack svg{width:44px;height:44px}.packnotice{font-size:15px;line-height:1.32}
+.earnline{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#fff8dc;padding:10px;margin:5px;border-radius:18px}
+.earnline small{display:block}.earnline b{display:flex;gap:4px;align-items:center}.earnline svg{width:25px}
+.keylock img,.keylock svg,#keybuy svg{width:21px;height:21px;vertical-align:middle}
+#dpay .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#dpay .two button{min-height:44px;padding-inline:6px;font-size:16px}
+#dpay:has(#keybuy) p{font-size:15px;line-height:1.18;margin:4px}
+#panel .set:has(#u-0){display:block}
+#panel .tabs[aria-label="Menu song"]{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:5px;border-radius:18px}
+#panel .tabs[aria-label="Menu song"] button{min-height:42px;border-radius:15px;white-space:normal;font-size:15px}
+#lvw{display:flex;gap:6px;flex-wrap:wrap}
+#panel[data-p=panels] [data-extra]{font-size:16px;margin:5px 0;min-height:44px}
+

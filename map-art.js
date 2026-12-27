@@ -180,7 +180,7 @@ const MapArt=(()=>{
      }
    }
    const face=color(base),warm=color(art.glaze),body=color(art.edge);
-   const milk=color('#fff7df'),rim=face.clone().lerp(milk,.54),shade=face.clone().multiplyScalar(.76);
+   const milk=color('#fff7df'),rim=face.clone().lerp(milk,.68),shade=face.clone().lerp(body,.16).multiplyScalar(.82);
    const under=body.clone().multiplyScalar(.62),p=[],c=[],f=[],norm=[];
    function point(x,y,z,t,nx,ny,nz){
      p.push(x+dx,y,z+dz);c.push(t.r,t.g,t.b);norm.push(nx,ny,nz);
@@ -228,18 +228,18 @@ const MapArt=(()=>{
    const line=ring(edge,0,o.trim?warm:rim,0,false);
    ring(step*1.35,0,o.trim?milk:rim,0,true,mark);
    ring(step,0,face,0);
-   ring(step*.27,-step*.26,face,.76);
+   ring(step*.27,-step*.26,face.clone().lerp(milk,.36),.76);
    ring(0,-step,face,Math.PI/2);
    ring(0,-.26,shade,Math.PI/2);
    ring(step*.68,-.35,shade,2.2);
    ring(step*.68,-.35,milk,1.57,false);
    ring(step*.68,-.43,milk,1.57);
-   ring(step*.68,-.43,body,1.57,false);
+   ring(step*.68,-.43,body.clone().lerp(warm,.26),1.57,false);
    ring(step*1.65,thin?-.72:-.89,body,1.68);
    if(!thin){
      ring(step*1.65,-.89,warm,1.6,false);
      ring(step*1.85,-1.04,warm,1.6);
-     ring(step*1.85,-1.04,body,1.6,false);
+     ring(step*1.85,-1.04,body.clone().multiplyScalar(.88),1.6,false);
      ring(step*2.15,-1.36,under,1.7);
    }
    const bottom=thin?-.88:-1.5;
@@ -266,7 +266,7 @@ const MapArt=(()=>{
    }
    rows.sort((a,b)=>a-b);
    const bounds=v=>[Math.max(-w/2,end(islands[0],v,1)-.05),Math.min(w/2,end(islands[1],v,-1)+.05)];
-   const planks=6;
+   const planks=6,grain=[wood,wood.clone().lerp(color('#ffdf9a'),.36),wood.clone().lerp(side,.17)];
    for(let i=1;i<rows.length;i++){
      const v=rows[i-1],u=rows[i];
      if(u-v<.00001)continue;
@@ -274,7 +274,7 @@ const MapArt=(()=>{
      for(let k=0;k<planks;k++){
        const j=p.length/3;
        for(const t of [k/planks,(k+1)/planks]){
-         const tone=t===k/planks?side:wood;
+         const tone=t===k/planks?side:grain[k%3];
          vertex(a+(b-a)*t,0,v,tone,0,1,0);vertex(l+(r-l)*t,0,u,tone,0,1,0);
        }
        f.push(j,j+1,j+2,j+2,j+1,j+3);
@@ -311,7 +311,9 @@ const MapArt=(()=>{
      for(const [u,v] of [[x,z],[X,Z]]){
        const key=u+','+v;
        if(posts.has(key))continue;
-       posts.add(key);Pals.orb(.204,Pals.mat('#fff8e7'),u,.15,zOffset+v,parent);
+       posts.add(key);
+       const cap=Pals.add(new T.SphereGeometry(.221,10,6),Pals.mat('#fff8e7'),u,.15,zOffset+v,parent);
+       cap.scale.y=1.14;
      }
    }
    for(const x of X)for(let i=1;i<Z.length;i++){
@@ -352,7 +354,9 @@ const MapArt=(()=>{
    for(const side of [-1,1]){
      const post=Pals.add(new T.CylinderGeometry(.43,.58,.38,16),Pals.mat(edge),side*5.2,.19,0,g);
      post.castShadow=false;
-     const pennant=new T.ConeGeometry(.28,.93,3);
+     // The stripe follows the arch feet, just outside the running lane.
+     for(const y of [.48,.74])Pals.add(new T.CylinderGeometry(.385,.396,.09,14),Pals.mat(glaze),side*5.2,y,0,g);
+     const pennant=new T.ConeGeometry(.36,1.03,3);
      Pals.add(pennant,Pals.mat(glaze),side*6,4.1,0,g).rotation.z=-side*Math.PI/2;
    }
    Pals.add(Pals.shape('star',.25),Pals.mat('#ffb232'),0,6.22,.31,g).scale.setScalar(.94);
