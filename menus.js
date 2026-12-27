@@ -3552,7 +3552,7 @@ const Market=(()=>{
   if(x){s.hold.add(o.root);if(s.pet)s.hold.add(s.pet);if(x.kind==='stage'){s.cloud=X.cloud(x.id);s.hold.add(s.cloud)}if(x.kind==='tag'||x.kind==='frame'){s.tag=Game.tagOf({name:S.name,you:true,look:L});s.tag.scale.set(2.5,.53,1);s.hold.add(s.tag)}}
   else{o.root.position.set(0,.6,-2.2);s.sc.add(o.root);if(s.pet)s.sc.add(s.pet)}s.t0=t;yaw=x&&x.kind==='back'?2.7:0}
  // ---- what the shopkeeper says ----
- const LINE={feat:['Look at this set. I sewed it myself.','Best of the week, right here.'],boxes:['Something is moving in there.','Eight boxes! Three of them change every week.'],acc:['Fresh stock this morning.','That hat would look great on you.'],pals:['They can’t wait to meet you.','Pick a friend, any friend.'],made:['Good day. I am Sir Facet. Every item here was made by a player.','You get 65 of every 100 diamonds. I keep 35 to run the shop.','Fair prices sell faster. Trust a fox.','A limited item sells 50 times. Then never again.','My bot looks at every item first. I only frown at bad ones.'],tokens:['Trade your Paw Tokens here.','Doubles are never wasted.'],buy:['Lovely choice!','Wear it in good health!','I knew you would like it.'],poor:['Not enough coins yet. I’ll keep it warm.','Play a match and come back.'],hi:['Mind the snow, it’s slippery.','Hot cocoa after work. That’s the plan.','Boop! That tickles.']};
+ const LINE={feat:['Look at this set. I sewed it myself.','Best of the week, right here.'],boxes:['Something is moving in there.','Eight boxes! Three of them change every week.'],acc:['Fresh stock this morning.','That hat would look great on you.'],pals:['They can’t wait to meet you.','Pick a friend, any friend.'],made:['Look what other pals made!','Try one on!','Found a favorite?'],tokens:['Trade your Paw Tokens here.','Doubles are never wasted.'],buy:['Lovely choice!','Wear it in good health!','I knew you would like it.'],poor:['Not enough coins yet. I’ll keep it warm.','Play a match and come back.'],hi:['Mind the snow, it’s slippery.','Hot cocoa after work. That’s the plan.','Boop! That tickles.']};
  function say(k){$('mksay').textContent=any(LINE[k]);$('mksay').classList.add('on');sayT=4.2}
  // ---- the sheet with the goods ----
  const tile=(x,o={})=>{const own=has(x);return`<button class="good rar-${Items.rar(x)}${own?' sold':''}" data-x="${x.id}">${pic(x.hair?byId(Hair.of(x.id,previewColor)):x)}<b>${x.name}</b><span>${own?'Sold':x.cost?`${coin}${Live.was(x)}${x.cost.toLocaleString()}`:x.how&&x.how.key==='dia'?`${gem}${Live.was(x)}${x.how.n}`:'Earn it'}</span>${Deals.tag(x)}</button>`};
@@ -6386,6 +6386,81 @@ const Hand=(()=>{
  function wire(){$('hnx').onclick=()=>leave();$('hnu').onclick=()=>undo(old,next);$('hnr').onclick=()=>undo(next,old);$('hntry').onclick=()=>{tryOn=!tryOn;Snd.play('pop');show();draw1()};$('hnv').querySelectorAll('button').forEach(b=>b.onclick=()=>{Snd.play('tap');view1(b.dataset.v)});addEventListener('keydown',e=>{if(!R||!$('hnask').hidden)return;const k=e.key.toLowerCase();if(k==='escape'){e.stopPropagation();e.preventDefault();cut?$('hnc0').click():leave();return}if(cut||pub)return;if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();undo(e.shiftKey?next:old,e.shiftKey?old:next);return}if(sel<0||mode==='color')return;const m={arrowleft:[1,-5],arrowright:[1,5],arrowdown:[2,-5],arrowup:[2,5]}[k];if(m){e.preventDefault();mark();step(...m)}else if(k==='delete'||k==='backspace')tool('del')},true)}
  return{start,peek,shut:shut1,wire,NAMES,SLOT,redraw:draw1,get pub(){return pub},get on(){return!!R},get z(){return z},get sel(){return sel},set sel(v){sel=v;ring();draw1()},add,tool,get R(){return R},get job(){return job},FIN,XN,MOVN}})();
 // ==== Things the official account puts in the Market. The server keeps the list, the prices, the times and who paid ====
+// The Market owner edits the beneficiary's share. The shop gets the remainder.
+const DiamondSplits=(()=>{
+ const validRate=n=>Number.isInteger(n)&&n>=0&&n<=100;
+ const valid=r=>r&&!r.e&&validRate(r.market)&&validRate(r.club)&&Number.isSafeInteger(r.rev)&&r.rev>0;
+ const stores=[['market','Market','Maker'],['club','Club shop','Club funds']];
+ const inputs=stores.map(([key,title,who])=>
+  `<div class="split-row">
+   <label for="rate-${key}">${title}</label>
+   <div class="split-numbers"><span>${who} <output for="rate-${key}" data-share="${key}"></output></span>
+    <span>Shop <output for="rate-${key}" data-rest="${key}"></output></span></div>
+   <input type="range" min="0" max="100" step="1" id="rate-${key}">
+  </div>`).join('');
+ function mount(host,sure){
+  if(!official())return;
+  host.innerHTML=`<details class="split-box">
+   <summary>Diamond splits</summary>
+   <p class="hint">Applies to future sales, including items already listed.</p>
+   <div data-fields hidden>${inputs}
+    <div class="two"><button type="button" class="puff" data-reset>Reset to 65%</button>
+     <button type="button" class="puff mint" data-apply disabled>Save splits</button></div>
+   </div>
+   <p role="status" class="hint" data-status></p>
+   <button type="button" class="puff" data-reload hidden>Reload splits</button>
+  </details>`;
+  const el=q=>host.querySelector(q),box=el('details'),fields=el('[data-fields]');
+  const apply=el('[data-apply]'),reset=el('[data-reset]'),reload=el('[data-reload]'),status=el('[data-status]');
+  const rows=stores.map(([key,,who])=>({key,who,input:el('#rate-'+key),left:el('[data-share="'+key+'"]'),right:el('[data-rest="'+key+'"]')}));
+  const session=Account.session;
+  const active=()=>box.isConnected&&official()&&session===Account.session;
+  let current=null,pending=false;
+  const read=()=>({market:+rows[0].input.value,club:+rows[1].input.value});
+  function paint(source){
+   for(const {key,who,input,left,right} of rows){
+    if(source)input.value=source[key];
+    input.disabled=pending;
+    left.textContent=input.value+'%';right.textContent=(100-input.value)+'%';
+    input.setAttribute('aria-valuetext',who+' '+left.textContent+', shop '+right.textContent)
+   }
+   const x=read();
+   reset.disabled=pending;
+   apply.disabled=pending||!current||!validRate(x.market)||!validRate(x.club)||
+    (x.market===current.market&&x.club===current.club)
+  }
+  async function sync(change){
+   if(pending||!active())return;
+   pending=true;reload.hidden=true;
+   status.textContent=change?'Saving…':'Loading…';paint();
+   const result=await Account.rpc('admin',{s:session,act:change?'set_splits':'get_splits',x:change||{}});
+   if(!active())return;
+   pending=false;
+   if(!valid(result)||change&&(result.rev!==change.rev+1||result.market!==change.market||result.club!==change.club)){
+    current=null;
+    status.textContent=result?.e==='conflict'?'The split changed elsewhere. Reload before editing.':
+     change?'Save unconfirmed. Reload to check the current splits.':'Couldn’t load splits. Tap Reload splits to try again.';
+    reload.hidden=false;fields.hidden=true;return
+   }else{
+    current=result;paint(current);
+    status.textContent=change?'Saved for future sales.':'';
+    if(change)Snd.play('win')
+   }
+   fields.hidden=false
+  }
+  box.ontoggle=()=>{if(box.open&&!current)sync()};
+  reload.onclick=()=>sync();
+  for(const {input} of rows)input.oninput=()=>{if(current)status.textContent='';paint()};
+  reset.onclick=()=>{if(current)status.textContent='';paint({market:65,club:65})};
+  apply.onclick=()=>{
+   if(apply.disabled||!current||!active())return;
+   const change={...read(),rev:current.rev};
+   sure(`Makers will get ${change.market}% of Market sales. Club funds will get ${change.club}% of club sales. Apply to future sales?`,
+    ()=>sync(change))
+  }
+ }
+ return {mount}
+})();
 const Stall=(()=>{
  const esc=s=>Net.esc(String(s)),WHY={sold:'Sold out. Somebody was faster',low:'You don\u2019t have enough for this',gone:'This is not for sale any more',price:'The price just changed. Look again',slow:'Too fast. Wait a minute',down:'Can\u2019t reach the game server. Try again in a moment',off:'That didn\u2019t work',no:'Only the official account can do that',twice:'It is in the Market already. Change it there',full:'The Market is full. Take something out first',words:'Please pick another name',time:'Please check the times'},SL={hat:'Hat',specs:'Glasses',back:'Back',shoes:'Shoes',held:'In hand',suit:'Outfit',pet:'Pet',pal:'Skin',tag:'Name tag',trail:'Trail',stage:'Cloud',pose:'Dance'},no=r=>{Snd.play('no');toast(WHY[r.e]||'That didn\u2019t work. Try again')};
  const rpc=(act,x,q)=>Account.rpc('market',{s:Account.session,act,x:x||{}},q),money=(c,p)=>`${c==='d'?gem:coin}${(+p).toLocaleString()}`,left=o=>o.en?Math.max(0,o.en-Account.now()):0,live=o=>!o.en||left(o)>0;
@@ -6406,7 +6481,8 @@ const Stall=(()=>{
  const HS=[1,3,6,12,24,48,72,168,336,720],IS=[0,30,60,180,360,720,1440,2880,4320,10080],hw1=h=>h<1?`${h*60} minutes`:h<24?`${h} ${h===1?'hour':'hours'}`:`${h/24} ${h===24?'day':'days'}`,when=t=>new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
  let F=null,A=[],D=null;
  async function page(E,T){const r=await rpc('all');if(r.e||!E.isConnected){if(r.e)no(r);return}A=r.l.map(clean).filter(Boolean);D=T;const n=Account.now(),on=A.filter(o=>!o.off&&live(o)),out=A.filter(o=>o.off||!live(o)),say=o=>o.off?'Taken out':!live(o)?'Time is over':o.st>n?`Starts ${when(o.st)}`:o.en?`Ends ${when(o.en)}`:'Always here',row=o=>`<div class="fline2 adl"><img alt="" src="${thumb(o.x.id)}"><b>${esc(o.x.name)}<small>${o.p.toLocaleString()} ${o.c==='d'?'diamonds':'coins'}. ${say(o)}. ${o.sold} sold</small></b><button class="puff" data-e="${o.id}">Change</button><button class="puff ${o.off?'mint':'coral'}" data-${o.off?'b':'t'}="${o.id}"${o.off||live(o)?'':' hidden'}>${o.off?'Put back':'Take out'}</button></div>`;
-  E.innerHTML=`<div class="adcards two2"><button id="sthand" style="--k:var(--c2)">${Icons.img('style')}<span>Make by hand</span></button><button id="stmine" style="--k:var(--c4)">${Icons.img('acc')}<span>Pick a made thing</span></button></div><button class="puff big" id="stgood">Things players sell</button><h3>In the Market</h3>${on.map(row).join('')||'<p class="lead">Nothing yet. Make something, then publish it.</p>'}${out.length?`<h3>Not in the Market now</h3>${out.map(row).join('')}`:''}<p class="hint">Players keep everything they bought, also when you change it or take it out.</p>`;Icons.fill();
+  E.innerHTML=`<div class="adcards two2"><button id="sthand" style="--k:var(--c2)">${Icons.img('style')}<span>Make by hand</span></button><button id="stmine" style="--k:var(--c4)">${Icons.img('acc')}<span>Pick a made thing</span></button></div><button class="puff big" id="stgood">Things players sell</button>${official()?'<div id="stsplit"></div>':''}<h3>In the Market</h3>${on.map(row).join('')||'<p class="lead">Nothing yet. Make something, then publish it.</p>'}${out.length?`<h3>Not in the Market now</h3>${out.map(row).join('')}`:''}<p class="hint">Players keep everything they bought, also when you change it or take it out.</p>`;Icons.fill();
+  if($('stsplit'))DiamondSplits.mount($('stsplit'),T.sure);
   $('stgood').onclick=()=>{Snd.play('tap');E.innerHTML='<p class="lead">One moment\u2026</p>';Goods.boss(E,T)};$('sthand').onclick=()=>Hand.start();$('stmine').onclick=()=>{Snd.play('open');F={pick:1};into('mkpub')};const g=i=>A.find(o=>o.id===+i);
   E.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const o=g(b.dataset.e);Snd.play('open');F={o,m:o.m,n:o.x.name,c:o.c,p:o.p,lim:!!o.en,keep:!o.off&&live(o),hi:4,ii:0};into('mkpub')});
   E.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const o=g(b.dataset.t);T.sure(`Take ${o.x.name} out of the Market? Players who bought it keep it.`,async()=>{T.did(await rpc('pull',{id:o.id}),'Taken out');load(true)},thumb(o.x.id))});
@@ -6442,14 +6518,14 @@ const Goods=(()=>{
  function shelf(w){const l=L[w],have=l?KINDS.filter(k=>l.some(g=>g.k===k)):[],V=l?view1(w):[];return`${l&&l.length>3?`<div class="hnsl gso">${[['new','New'],['love','Most loved'],['low','Lowest price']].map(([k,n])=>`<button data-so="${k}" aria-pressed="${k===sort}">${n}</button>`).join('')}</div>${have.length>1?`<div class="hnsl gso"><button data-ki="" aria-pressed="${!kind}">All</button>${have.map(k=>`<button data-ki="${k}" aria-pressed="${k===kind}">${KN(k)}</button>`).join('')}</div>`:''}`:''}${!l?'<p>One moment\u2026</p>':V.length?`<div class="goods">${V.map(tile).join('')}</div>`:`<p class="lead">${w==='c'?'The club shop is empty. Make something and be the first!':'Nothing here yet. Make something and be the first!'}</p>`}`}
  function wire(B,w,re){B.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>item(L[w].find(g=>g.id===+b.dataset.g),w));B.querySelectorAll('[data-so]').forEach(b=>b.onclick=()=>{sort=b.dataset.so;Snd.play('tap');re()});B.querySelectorAll('[data-ki]').forEach(b=>b.onclick=()=>{kind=b.dataset.ki;Snd.play('tap');re()})}
  // ---- in the Market ----
- const market=()=>`<div class="mkh"><div><h2>Made by players</h2><p>New things every week. Every item was checked by our bot.</p></div><span class="tick">Change on Monday</span></div><div class="gbar"><button class="puff mint" id="gdnew">Sell something</button><button class="puff" id="gdmy">My sales${due?` ${gem}${num(due)}`:''}</button></div><button class="puff big" id="gdsir">How selling works</button>${shelf('m')}${top.length?`<div class="mkh"><h2>Best makers of the week</h2></div><ol class="gtop">${top.map(t=>`<li><b>${esc(t.n)}</b><span>${+t.c} sold</span></li>`).join('')}</ol>`:''}`;
- function mwire(B,re){wire(B,'m',re);if($('gdnew'))$('gdnew').onclick=()=>pick('m');if($('gdsir'))$('gdsir').onclick=()=>{Snd.play('open');panel('gsir')};if($('gdmy'))$('gdmy').onclick=()=>{Snd.play('open');panel('gsales')};if(Account.online&&(!L.m||Date.now()-AT.m>45000)){load('m').then(r=>{if(r.e){L.m=L.m||[];}re()})}}
+ const market=()=>`<div class="mkh"><div><h2>Made by players</h2><p>New finds every week.</p></div><span class="tick">Change on Monday</span></div><div class="gbar"><button class="puff mint" id="gdnew">Sell something</button><button class="puff" id="gdmy">My sales${due?` ${gem}${num(due)}`:''}</button></div>${shelf('m')}${top.length?`<div class="mkh"><h2>Best makers of the week</h2></div><ol class="gtop">${top.map(t=>`<li><b>${esc(t.n)}</b><span>${+t.c} sold</span></li>`).join('')}</ol>`:''}`;
+ function mwire(B,re){wire(B,'m',re);if($('gdnew'))$('gdnew').onclick=()=>pick('m');if($('gdmy'))$('gdmy').onclick=()=>{Snd.play('open');panel('gsales')};if(Account.online&&(!L.m||Date.now()-AT.m>45000)){load('m').then(r=>{if(r.e){L.m=L.m||[];}re()})}}
  // a panel over the Market: we go home first, and Back leads home
  let street=false;const closed=()=>{if(street){street=false;if(view==='home'&&!Game.on)Market.open('made')}};function panel(p){if(view==='market'){Market.leave(true);street=true}view==='home'&&!open?show(p):into(p)}
  function item(g,w){if(!g)return;cur=g;from=w;Snd.play('open');panel('gitem')}
  const draw0=p=>{if(open===p){const y=$('body').scrollTop;draw();$('body').scrollTop=y}};
  PANEL.gitem=(B,FT,title)=>{const g=cur;title(g?g.n:'Item');if(!g){B.innerHTML='';return}const short=!official()&&S.dia<g.p,out=g.l===0,ok=!g.own&&!g.me&&!out;
-  B.innerHTML=`<div class="gview"><canvas id="gcv" aria-label="${esc(g.n)}"></canvas><div class="ginf"><p class="gby">Made by <b>${esc(g.by)}</b></p><p><span class="pill" style="--r:#d98a1f">${KN(g.k)}</span>${g.l>=0?`<span class="pill" style="--r:#c2553f">${g.l?`Only ${g.l} of 50 left`:'Sold out'}</span>`:''}</p><p class="gpr">${g.own?'You have this one.':g.me?'You made this.':gem+num(g.p)}</p>${g.me?'':`<div class="gacts"><button class="puff" id="ghe" aria-pressed="${g.hd}">${HEART}${g.h}</button>${g.own?'':`<button class="puff" id="gwi" aria-pressed="${g.wd}">${g.wd?'On your wish list':'Wish for this'}</button>`}</div>`}</div></div>${g.own?'<button class="puff mint big" id="gwear">Wear it</button>':''}${g.me||out?'':`<button class="puff big" id="ggift">Buy it for a friend</button>`}${g.w==='c'&&!g.me&&(Crew.boss()||Crew.can(32))?'<button class="puff big" id="gout">Take it out of the club shop</button>':''}${g.me?'<button class="puff big" id="gsale">My sales</button>':'<button class="puff big" id="grep">Report this item</button><div id="grv" class="hchips" hidden></div>'}<p class="hint">${g.w==='c'?'65 of every 100 diamonds go to your Club Funds and 35 to Sir Facet.':'65 of every 100 diamonds go to the maker and 35 to Sir Facet.'}</p>`;
+  B.innerHTML=`<div class="gview"><canvas id="gcv" aria-label="${esc(g.n)}"></canvas><div class="ginf"><p class="gby">Made by <b>${esc(g.by)}</b></p><p><span class="pill" style="--r:#d98a1f">${KN(g.k)}</span>${g.l>=0?`<span class="pill" style="--r:#c2553f">${g.l?`Only ${g.l} of 50 left`:'Sold out'}</span>`:''}</p><p class="gpr">${g.own?'You have this one.':g.me?'You made this.':gem+num(g.p)}</p>${g.me?'':`<div class="gacts"><button class="puff" id="ghe" aria-pressed="${g.hd}">${HEART}${g.h}</button>${g.own?'':`<button class="puff" id="gwi" aria-pressed="${g.wd}">${g.wd?'On your wish list':'Wish for this'}</button>`}</div>`}</div></div>${g.own?'<button class="puff mint big" id="gwear">Wear it</button>':''}${g.me||out?'':`<button class="puff big" id="ggift">Buy it for a friend</button>`}${g.w==='c'&&!g.me&&(Crew.boss()||Crew.can(32))?'<button class="puff big" id="gout">Take it out of the club shop</button>':''}${g.me?'<button class="puff big" id="gsale">My sales</button>':'<button class="puff big" id="grep">Report this item</button><div id="grv" class="hchips" hidden></div>'}`;
   FT.innerHTML=ok?`<button class="puff ${short?'':'mint'} big" id="gbuy">${official()?'Get it':`Buy it for ${gem}${num(g.p)}`}</button>`:'';spin(g);
   if($('gbuy'))$('gbuy').onclick=()=>buy(g,null,$('gbuy'));if($('gwear'))$('gwear').onclick=()=>{wearAll(g);Snd.play('win');toast('Looking good!')};if($('gsale'))$('gsale').onclick=()=>into('gsales');
   const like=(b,act,k,n)=>{if(b)b.onclick=async()=>{b.disabled=true;const on=!g[k],r=await rpc(act,{id:g.id,on});if(r.e)no(r);else{g[k]=on;if(n)g.h=Math.max(0,g.h+(on?1:-1));Snd.play(on?'win':'tap');if(act==='wish'&&on)toast('Your friends can see your wish')}draw0('gitem')}};like($('ghe'),'heart','hd',1);like($('gwi'),'wish','wd');
@@ -6470,13 +6546,47 @@ const Goods=(()=>{
  const base=m=>m.g?Craft.mine.filter(q=>q.me&&q.g===m.g):[m],setOf=m=>{const l=base(m);return l.length===3?l:[m]},sname=n=>n.replace(/ (Hat|Shoes|Outfit)$/,'')+' Set',lo=k=>Math.floor(Work.PRICE[k]/5),hi=(k,l)=>Work.PRICE[k]*(l?4:2);
  PANEL.gpick=(B,FT,title)=>{title('What do you want to sell?');const seen=new Set(),l=[...Craft.mine].reverse().filter(m=>m.me&&Work.PRICE[m.s.k]&&byId('mk'+m.id)).filter(m=>{if(!m.g||setOf(m).length<3)return true;if(seen.has(m.g))return false;seen.add(m.g);return true});B.innerHTML=l.length?`<div class="grid mkg">${l.map(m=>`<button class="item rar-l" data-m="${m.id}"><img alt="" src="${thumb('mk'+m.id)}">${esc(setOf(m).length>1?sname(m.n):m.n)}<small>${setOf(m).length>1?'Matching set':KN(m.s.k)}</small></button>`).join('')}</div>`:'<p class="lead">You have no made things yet. Build your first one!</p><button class="puff mint big" id="gmk">Go to the Workshop</button>';if($('gmk'))$('gmk').onclick=()=>{street=false;Work.open()};B.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=l.find(m=>+m.id===+b.dataset.m);Snd.play('tap');sell(m,F&&F.w)})};
  function sell(m,w){const s=setOf(m),k=s.length>1?'set':m.s.k;F={m,s,k,w:w||'m',lim:false,p:Work.PRICE[k]};into('gsell')}
- PANEL.gsell=(B,FT,title)=>{title('Sell it');if(!F||!F.m){B.innerHTML='';back();return}const a=lo(F.k),z=hi(F.k,F.lim),C=Club.C,fee=FEE[F.w],mk=Math.floor(F.p*65/100);F.p=Math.max(a,Math.min(z,F.p));const st=F.k==='set'||Work.PRICE[F.k]>=400?25:10;
-  B.innerHTML=`<div class="gsl"><div class="mk1 gs3">${F.s.map(m=>`<img alt="" src="${thumb('mk'+m.id)}">`).join('')}<b>${esc(F.s.length>1?sname(F.m.n):F.m.n)}</b><small>${KN(F.k)}</small></div><div><div class="wkg g2"><button data-w="m" aria-pressed="${F.w==='m'}"><b>The Market</b><small>For everyone</small><small>${gem}950</small></button><button data-w="c" aria-pressed="${F.w==='c'}"${C?'':' disabled'}><b>Club shop</b><small>${C?'For your club':'You have no club'}</small><small>${gem}750</small></button></div></div></div><h3>Price for one</h3><div class="gprc"><button class="puff" id="gm" aria-label="Less">\u2212</button><b>${gem}${num(F.p)}</b><button class="puff" id="gp" aria-label="More">+</button></div><input type="range" id="gr" min="${a}" max="${z}" step="1" value="${F.p}" aria-label="Price"><p class="hint">From ${num(a)} to ${num(z)} diamonds. For each one you sell, ${F.w==='c'?'your Club Funds get':'you get'} ${num(Math.floor(F.p*65/100))} and Sir Facet gets ${num(F.p-Math.floor(F.p*65/100))}.</p><button class="setrow hsw" id="gl" role="switch" aria-checked="${F.lim}"><b>Limited item<span>Only 50 are sold, then never again</span></b><i class="sw"></i></button><p class="hint">Our bot looks at the name, size and shapes first. If it says no, you pay nothing. ${F.w==='m'?'It stays in the Market until a Monday, one or two weeks from now.':'It stays in the club shop until you take it out.'} People keep what they bought.</p>`;void mk;
-  FT.innerHTML=`<button class="puff mint big" id="gok">${official()?'Publish it':`Pay ${num(fee)} and publish`}</button>`;const re=()=>draw0('gsell');B.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{F.w=b.dataset.w;Snd.play('tap');re()});$('gm').onclick=()=>{F.p-=st;Snd.play('tap');re()};$('gp').onclick=()=>{F.p+=st;Snd.play('tap');re()};$('gr').oninput=()=>{F.p=+$('gr').value;B.querySelector('.gprc b').innerHTML=gem+num(F.p)};$('gr').onchange=re;$('gl').onclick=()=>{F.lim=!F.lim;Snd.play('tap');re()};
-  $('gok').onclick=async()=>{const f=F,r=await Wallet.spend(official()?0:fee,()=>rpc('pub',{make:+f.m.id,w:f.w,p:f.p,lim:f.lim}),$('gok'));if(r.e==='bot'){Snd.play('no');F.bot=r.why;into('gbot');return}if(r.e){no(r);re();return}AT.m=AT.c=0;Snd.play('win');if(!S.calm)burst('conf',18);toast('It is for sale now!');stack=[];show('gsales')}};
+ // A quote only returns net diamonds. A legacy server returns its regular
+ // item list instead, in which case its fixed 65% rule still applies.
+ function quoteSale(form){
+  const output=$('gsnet'),publish=$('gok'),price=form.p,w=form.w;
+  clearTimeout(form.timer);
+  form.revision=null;
+  $('gsretry').hidden=true;
+  if(form.legacy){output.textContent=num(Math.floor(price*65/100));return}
+  publish.disabled=true;
+  output.textContent='…';
+  const generation=form.sequence=(form.sequence||0)+1;
+  const current=()=>form===F&&generation===form.sequence&&output.isConnected;
+  form.timer=setTimeout(async()=>{
+   if(!current())return;
+   const r=await rpc('list',{w,quote:price},true);
+   if(!current())return;
+   if(!r.e&&Number.isSafeInteger(r.rev)&&r.rev>0&&Number.isInteger(r.net)&&r.net>=0&&r.net<=price){
+    form.revision=r.rev;output.textContent=num(r.net)
+   }else if(!r.e&&Array.isArray(r.l)&&r.rev===undefined){
+    form.legacy=true;output.textContent=num(Math.floor(price*65/100))
+   }else{
+    output.textContent='Unavailable';$('gsretry').hidden=false;return
+   }
+   publish.disabled=false
+  },180)
+ }
+ PANEL.gsell=(B,FT,title)=>{title('Sell it');if(!F||!F.m){B.innerHTML='';back();return}const a=lo(F.k),z=hi(F.k,F.lim),C=Club.C,fee=FEE[F.w];F.p=Math.max(a,Math.min(z,F.p));const st=F.k==='set'||Work.PRICE[F.k]>=400?25:10;
+  B.innerHTML=`<div class="gsl"><div class="mk1 gs3">${F.s.map(m=>`<img alt="" src="${thumb('mk'+m.id)}">`).join('')}<b>${esc(F.s.length>1?sname(F.m.n):F.m.n)}</b><small>${KN(F.k)}</small></div><div><div class="wkg g2"><button data-w="m" aria-pressed="${F.w==='m'}"><b>The Market</b><small>For everyone</small><small>${gem}950</small></button><button data-w="c" aria-pressed="${F.w==='c'}"${C?'':' disabled'}><b>Club shop</b><small>${C?'For your club':'You have no club'}</small><small>${gem}750</small></button></div></div></div><h3>Price for one</h3><div class="gprc"><button class="puff" id="gm" aria-label="Less">\u2212</button><b>${gem}${num(F.p)}</b><button class="puff" id="gp" aria-label="More">+</button></div><input type="range" id="gr" min="${a}" max="${z}" step="1" value="${F.p}" aria-label="Price"><p class="hint">${F.w==='c'?'Club earnings':'Your earnings'} per sale · ${gem}<b id="gsnet" aria-live="polite">…</b> <button type="button" class="puff" id="gsretry" hidden>Retry</button></p><button class="setrow hsw" id="gl" role="switch" aria-checked="${F.lim}"><b>Limited item<span>Only 50 are sold, then never again</span></b><i class="sw"></i></button><p class="hint">${F.w==='m'?'Listed for 1–2 weeks, ending on a Monday.':'Listed until you remove it.'} You only pay if approved.</p>`;
+  FT.innerHTML=`<button class="puff mint big" id="gok">${official()?'Publish it':`Pay ${num(fee)} and publish`}</button>`;const re=()=>draw0('gsell');B.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{F.w=b.dataset.w;Snd.play('tap');re()});$('gm').onclick=()=>{F.p-=st;Snd.play('tap');re()};$('gp').onclick=()=>{F.p+=st;Snd.play('tap');re()};$('gr').oninput=()=>{F.p=+$('gr').value;B.querySelector('.gprc b').innerHTML=gem+num(F.p);quoteSale(F)};$('gr').onchange=re;$('gl').onclick=()=>{F.lim=!F.lim;Snd.play('tap');re()};
+  $('gsretry').onclick=()=>{$('gsretry').hidden=true;quoteSale(F)};
+  quoteSale(F);
+  $('gok').onclick=async()=>{
+   const f=F;
+   if(!f.legacy&&!f.revision)return;
+   const request={make:+f.m.id,w:f.w,p:f.p,lim:f.lim};
+   if(f.revision)request.rev=f.revision;
+   const r=await Wallet.spend(official()?0:fee,()=>rpc('pub',request),$('gok'));
+   if(r.e==='split_changed'){toast('Earnings changed. Check the new amount before publishing.');f.legacy=false;re();return}
+   if(r.e==='bot'){Snd.play('no');F.bot=r.why;into('gbot');return}if(r.e){no(r);re();return}AT.m=AT.c=0;Snd.play('win');if(!S.calm)burst('conf',18);toast('It is for sale now!');stack=[];show('gsales')}};
  PANEL.gbot=(B,FT,title)=>{title('Not this time');B.innerHTML=`<p class="lead">${esc(BOT[F&&F.bot]||'The bot was not sure about this one.')}</p><p class="hint">You paid nothing. Make a copy in the Workshop, change it a little, and try again.</p><button class="puff mint big" id="gb1">Okay</button>`;$('gb1').onclick=()=>back()};
  const face=()=>{try{return Lobby.portrait({...Boxes.plain('s2'),...SIRSET})}catch(e){return''}};
- PANEL.gsir=(B,FT,title)=>{title('Sir Facet');B.innerHTML=`<div class="gsir"><img alt="Sir Facet" src="${face()}"><div><b>Sir Facet</b><span class="ofb">Official</span><p>Selling is simple. Listen closely, I say it only once. Fine, maybe twice.</p></div></div><ol class="austeps"><li>Build something in the Workshop.</li><li>Pick a fair price. I show you the lowest and the highest.</li><li>Pay once to publish: 950 diamonds for the Market, 750 for your club shop.</li><li>My bot looks at it first. If it says no, you pay nothing.</li><li>In the Market you get 65 of every 100 diamonds. I get 35.</li><li>In the club shop the 65 go to your Club Funds.</li><li>Make it limited and only 50 are ever sold.</li></ol><p class="hint">I never ask for your password, and I never send you to another place.</p><button class="puff mint big" id="gne2">Sell something</button>`;$('gne2').onclick=()=>pick('m')};
  // Sir Facet sees his own diamonds in his Profile
  async function sirPage(W){const r=await Account.rpc('facet',{s:Account.session,act:'see',x:{}});if(r.e||!W.isConnected||W.querySelector('.gsir'))return;W.querySelector('.official').insertAdjacentHTML('afterend',`<div class="gsir"><img alt="" src="${face()}"><div><b>Your diamonds</b><p class="gpr">${gem}${num(r.have)}</p></div></div><p class="hint">${num(r.due)} more wait for you. This week you got ${num(r.week)}.</p><button class="puff mint big" id="sfcol">Collect and see sales</button>`);$('sfcol').onclick=()=>{Snd.play('open');into('gsales')}}
  let M=null;PANEL.gsales=(B,FT,title)=>{title('My sales');if(!Account.online){B.innerHTML=empty('style',WHY.who,'Close');emptyDo(()=>close());return}
@@ -6486,7 +6596,7 @@ const Goods=(()=>{
   $('gne').onclick=()=>pick('m');$('gca').onclick=async()=>{const b=$('gca');b.disabled=true;const p=await Account.push();if(p&&p.ok===false){b.disabled=false;return no({e:'down'})}const r=await rpc('cash');if(r.e){b.disabled=false;return no(r)}S.dia+=Math.max(0,Math.floor(+r.n)||0);keep();paint();Account.push();due=0;M.due=0;Snd.play('buy');if(!S.calm)burst('conf',12);toast(`${num(r.n)} diamonds for you!`);draw0('gsales')};
   B.querySelectorAll('[data-tk]').forEach(b=>b.onclick=async()=>{if(!b.dataset.s){b.dataset.s=1;b.textContent='Sure?';return}const r=await rpc('take',{id:+b.dataset.tk});if(r.e)return no(r);AT.m=AT.c=0;Snd.play('pop');draw0('gsales')})};
  // ---- the club shop ----
- PANEL.cshop=(B,FT,title)=>{title('Club shop');if(!Club.C){back();return}B.innerHTML=`<p class="hint">Things made by your club. 65 of every 100 diamonds go to your Club Funds.</p><div class="gbar"><button class="puff mint" id="gdnew">Sell something</button><button class="puff" id="gdmy">My sales</button></div>${shelf('c')}`;wire(B,'c',()=>draw0('cshop'));$('gdnew').onclick=()=>pick('c');$('gdmy').onclick=()=>into('gsales');for(const i of B.querySelectorAll('img[data-id]'))i.src=thumb(i.dataset.id)||NOPIC;if(!L.c||Date.now()-AT.c>45000)load('c').then(r=>{if(r.e){L.c=L.c||[];AT.c=Date.now()}draw0('cshop')})};
+ PANEL.cshop=(B,FT,title)=>{title('Club shop');if(!Club.C){back();return}B.innerHTML=`<div class="gbar"><button class="puff mint" id="gdnew">Sell something</button><button class="puff" id="gdmy">My sales</button></div>${shelf('c')}`;wire(B,'c',()=>draw0('cshop'));$('gdnew').onclick=()=>pick('c');$('gdmy').onclick=()=>into('gsales');for(const i of B.querySelectorAll('img[data-id]'))i.src=thumb(i.dataset.id)||NOPIC;if(!L.c||Date.now()-AT.c>45000)load('c').then(r=>{if(r.e){L.c=L.c||[];AT.c=Date.now()}draw0('cshop')})};
  // ---- the bot's list, for the admin panel ----
  async function boss(E,T){const r=await rpc('bot');if(!E.isConnected)return;if(r.e){no(r);return}const l=(r.l||[]).map(clean).filter(Boolean);E.innerHTML=`<p class="hint">${+r.n||0} things from players are for sale. The bot checks each one. Here you see what it refused and what players reported.</p>${l.map(g=>`<div class="fline2 adl"><img alt="" src="${thumb(g.xs[0].id)}"><b>${esc(g.n)}<small>by ${esc(g.by)}. ${g.st==='no'?`Refused: ${esc(BOT[g.why]||g.why||'')}`:g.st==='on'?'For sale.':'Not for sale.'}${g.r?` ${g.r} ${g.r===1?'report':'reports'}`:''}</small></b>${g.st==='no'?`<button class="puff mint" data-al="${g.id}">Allow it</button>`:g.st==='on'?`<button class="puff coral" data-ou="${g.id}">Take out</button>`:''}</div>`).join('')||'<p class="lead">Nothing to look at. All good!</p>'}`;E.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>T.sure('Allow this item again?',async()=>{T.did(await rpc('allow',{id:+b.dataset.al}),'Allowed')}));E.querySelectorAll('[data-ou]').forEach(b=>b.onclick=()=>T.sure('Take this item out? Players who bought it keep it.',async()=>{T.did(await rpc('out',{id:+b.dataset.ou}),'Taken out')}))}
  return{closed,stay:()=>{street=false},load,market,mwire,sell,pick,boss,sirPage,get due(){return due},get L(){return L}}})();
@@ -8064,7 +8174,7 @@ addEventListener('resize',()=>setTimeout(fitName,60));if(document.fonts&&documen
 const paint=()=>{const nm=nameHTML(S.name)+Marks.html(Marks.me);if($('name').dataset.n!==nm){$('name').dataset.n=nm;$('name').innerHTML=nm}setTimeout(fitName);$('coins').textContent=S.coins.toLocaleString();$('dia').textContent=Diamonds.total().toLocaleString();{const k=S.lx+'';if($('lv').dataset.k!==k){$('lv').dataset.k=k;$('lv').innerHTML=Level.badge(Level.shown(),official()?1:Level.part())}}dots()};
 function earn(c,xp,msg){const was=level();S.coins+=c;const lr=Level.add(xp);if(c)Quest.note('earn',{},c);if(level()>was)Quest.note('level',{},level()-was);Items.check();keep();paint();burst('conf',18);const up=level()>was;up?Snd.play('level'):Snd.play('win');if(up||msg||lr.half)toast(up?`${Level.upText(lr)}${msg?'. '+msg:''}`:lr.half?`${msg?msg+'. ':''}${Level.halfText(lr)}`:msg)}
 // one colour for each area: Style blue, Quests orange, Rewards coral, Profile and Settings deep blue, the mailbox green
-const HUE=(()=>{const fr=['#e2a86c','#cf8f52'],st=['#7ed3ee','#5fc1e2'],q=['#ffbe5c','#f9a83a'],r=['#ff9d8c','#fa8272'],me=['#69b7ec','#4fa3de'],bd=['#ff9db2','#f7859e'],g=['#6fd9b4','#4fc59c'],d=['#6fd3ea','#52c0dc'];return{chat:fr,cpet:fr,cmem:fr,cman:fr,cjoin:fr,chome:fr,clubed:fr,crew:fr,crole:fr,cready:fr,cpal:fr,cinvite:fr,clogo:fr,cnews:fr,cties:fr,cfunds:fr,gitem:st,gsir:st,ggift:st,gpick:st,gsell:st,gbot:st,gsales:st,cshop:fr,work:st,aumin:st,aumin1:st,auminh:st,workn:st,workp:st,workd:st,cfpal:fr,clubtop:fr,fcode:fr,parent:me,fmodes:fr,board:q,friends:fr,fprof:fr,frep:fr,fset:fr,notes:bd,bday:bd,mybday:bd,potw:st,style:st,item:st,set:st,rolls:st,photo:st,quest:q,qinfo:q,mail:q,done:q,play:q,inside:q,reward:r,gift:r,relics:r,logout:r,who:me,gear:me,pass:me,recover:me,wait:me,name:g,post:g,gems:d,lift:me,two:me,admin:g,events:q,poll:r,gifts:r,panels:g,makes:st,bot:g,botmk:g,mkpub:st,make1:st,jarvis:g,pgift:g,pend:d}})(),SIDE=['style','item','set'],PICON={fcode:'friends',clubtop:'crown',parent:'care',chat:"mail",clubed:"flag",crew:"feat",crole:"feat",cready:"feat",cpal:"friends",cinvite:"mail",clogo:"style",cnews:"horn",cpet:"care",cmem:"friends",cman:"gear",cjoin:"lock",chome:"house",cties:"flag",cfunds:"gem",gitem:"acc",gsir:"gem",ggift:"reward",gpick:"style",gsell:"acc",gbot:"style",gsales:"gem",cshop:"market",work:"style",aumin:"style",aumin1:"style",auminh:"style",workn:"style",workp:"style",workd:"style",cfpal:"friends",fmodes:"friends",board:'crown',makes:'style',bot:'crown',botmk:'style',mkpub:'acc',make1:'style',jarvis:"sound",friends:'friends',fprof:'friends',frep:'shield',fset:'gear',notes:'care',bday:'cake',mybday:'cake',potw:'pals',style:'style',item:'style',set:'looks',rolls:'box',photo:'photo',quest:'quest',qinfo:'quest',mail:'mail',inside:'box',reward:'reward',gift:'day',relics:'dig',who:'badge',gear:'gear',pass:'lock',recover:'acct',logout:'acct',lift:'acct',two:'acct',admin:'shield',events:'feat',poll:'heart',panels:'crown',gifts:'reward',wait:'clock',post:'mail',gems:'gem',name:'acct',pgift:'pass',pend:'pass'};
+const HUE=(()=>{const fr=['#e2a86c','#cf8f52'],st=['#7ed3ee','#5fc1e2'],q=['#ffbe5c','#f9a83a'],r=['#ff9d8c','#fa8272'],me=['#69b7ec','#4fa3de'],bd=['#ff9db2','#f7859e'],g=['#6fd9b4','#4fc59c'],d=['#6fd3ea','#52c0dc'];return{chat:fr,cpet:fr,cmem:fr,cman:fr,cjoin:fr,chome:fr,clubed:fr,crew:fr,crole:fr,cready:fr,cpal:fr,cinvite:fr,clogo:fr,cnews:fr,cties:fr,cfunds:fr,gitem:st,ggift:st,gpick:st,gsell:st,gbot:st,gsales:st,cshop:fr,work:st,aumin:st,aumin1:st,auminh:st,workn:st,workp:st,workd:st,cfpal:fr,clubtop:fr,fcode:fr,parent:me,fmodes:fr,board:q,friends:fr,fprof:fr,frep:fr,fset:fr,notes:bd,bday:bd,mybday:bd,potw:st,style:st,item:st,set:st,rolls:st,photo:st,quest:q,qinfo:q,mail:q,done:q,play:q,inside:q,reward:r,gift:r,relics:r,logout:r,who:me,gear:me,pass:me,recover:me,wait:me,name:g,post:g,gems:d,lift:me,two:me,admin:g,events:q,poll:r,gifts:r,panels:g,makes:st,bot:g,botmk:g,mkpub:st,make1:st,jarvis:g,pgift:g,pend:d}})(),SIDE=['style','item','set'],PICON={fcode:'friends',clubtop:'crown',parent:'care',chat:"mail",clubed:"flag",crew:"feat",crole:"feat",cready:"feat",cpal:"friends",cinvite:"mail",clogo:"style",cnews:"horn",cpet:"care",cmem:"friends",cman:"gear",cjoin:"lock",chome:"house",cties:"flag",cfunds:"gem",gitem:"acc",ggift:"reward",gpick:"style",gsell:"acc",gbot:"style",gsales:"gem",cshop:"market",work:"style",aumin:"style",aumin1:"style",auminh:"style",workn:"style",workp:"style",workd:"style",cfpal:"friends",fmodes:"friends",board:'crown',makes:'style',bot:'crown',botmk:'style',mkpub:'acc',make1:'style',jarvis:"sound",friends:'friends',fprof:'friends',frep:'shield',fset:'gear',notes:'care',bday:'cake',mybday:'cake',potw:'pals',style:'style',item:'style',set:'looks',rolls:'box',photo:'photo',quest:'quest',qinfo:'quest',mail:'mail',inside:'box',reward:'reward',gift:'day',relics:'dig',who:'badge',gear:'gear',pass:'lock',recover:'acct',logout:'acct',lift:'acct',two:'acct',admin:'shield',events:'feat',poll:'heart',panels:'crown',gifts:'reward',wait:'clock',post:'mail',gems:'gem',name:'acct',pgift:'pass',pend:'pass'};
 // the next key you press is the new key. If another move has it, the two swap
 window.myKeys=()=>S&&S.keys||{};let keyWait='';const esc1=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 addEventListener('keydown',e=>{if(!keyWait)return;if(open!=='gear'){keyWait='';return}e.preventDefault();e.stopImmediatePropagation();const id=keyWait,k=e.key.toLowerCase();if(k!=='escape'){if(/^(arrow|f\d|p$|m$|h$|tab|meta|\d$|dead|unidentified)/.test(k)){toast('That key is taken');return}const was=keyNow(id),o=KEYS0.find(x=>x[0]!==id&&keyNow(x[0])===k);S.keys={...S.keys,[id]:k};if(o)S.keys[o[0]]=was;for(const x of KEYS0)if(S.keys[x[0]]===x[1])delete S.keys[x[0]];keep()}keyWait='';Snd.play('tap');draw();keyMarks()},true);

@@ -806,7 +806,7 @@ label.adsl input[type=range]{width:100%}
 @media(max-height:480px){#gcv{height:170px!important}.gp{height:58px}.gp img{width:58px;height:58px}.gp.n3 img{height:44px}}
 @media(max-height:480px) and (max-width:760px){.mlg{display:none}.msm{display:inline}#mktabs{grid-template-columns:1.2fr .8fr .9fr .65fr .95fr 1fr!important;gap:1px;padding:5px 3px!important}#mktabs button{font-size:calc(12px*var(--tx,1))!important}}
 .gbar svg,#gbuy svg{width:24px;height:24px;flex:none}#gbuy{display:flex;align-items:center;justify-content:center;gap:5px}.gview~.puff.big,#gne{min-height:48px;margin:0 0 9px}#panel[data-p=gsell] .gs3{gap:2px;padding:4px}#panel[data-p=gsell] .gs3 img{width:84px;height:84px;max-width:32%}#panel[data-p=gsell] .gs3{display:flex;flex-wrap:wrap;justify-content:center}#panel[data-p=gsell] .gs3 b,#panel[data-p=gsell] .gs3 small{width:100%;text-align:center}#panel[data-p=gsell] .gs3 img:only-of-type{max-width:none}#panel[data-p=gsell] .setrow{margin:8px 0}#panel[data-p=ggift] [data-to]{display:flex;align-items:center;gap:4px;min-height:46px}#panel[data-p=ggift] [data-to] svg{width:18px;height:18px}
-.gsir{display:flex;gap:14px;align-items:center}.gsir img{width:116px;height:116px;object-fit:contain;background:#d9f1f6;border-radius:24px;flex:none}.gsir>div>b{font-size:calc(22px*var(--tx,1))}.gsir p{margin:6px 0 0;font-size:calc(16px*var(--tx,1))}.ofb{background:#ffcf4d;color:#5a3412;border-radius:12px;padding:3px 10px;margin-left:8px;font-weight:700;font-size:calc(14px*var(--tx,1))}#sfp,#sfp2{display:block;width:100%;margin:0 0 8px}#gdsir{margin:0 0 8px;min-height:44px}
+.gsir{display:flex;gap:14px;align-items:center}.gsir img{width:116px;height:116px;object-fit:contain;background:#d9f1f6;border-radius:24px;flex:none}.gsir>div>b{font-size:calc(22px*var(--tx,1))}.gsir p{margin:6px 0 0;font-size:calc(16px*var(--tx,1))}.ofb{background:#ffcf4d;color:#5a3412;border-radius:12px;padding:3px 10px;margin-left:8px;font-weight:700;font-size:calc(14px*var(--tx,1))}#sfp,#sfp2{display:block;width:100%;margin:0 0 8px}
 #sfp,#sfp2{min-height:48px;border-radius:16px;border:2px solid #e8c878;background:#fffdf4;padding:0 14px;font:inherit;color:#6b3f1d}
 
 /* games of the week, over the three ways to play, and the first screen with three buttons */
@@ -856,3 +856,14 @@ body.pz #big{left:4px;right:auto;top:calc(var(--et) + 100px);width:max(calc(var(
 /* hair: its own part in Hats, and the row of colors */
 .hsec{display:flex;align-items:center;gap:12px;margin:14px 2px 8px}.hsec h3{margin:0;flex:1}.hsec .puff{min-height:44px;padding:8px 16px;font-size:calc(15px*var(--tx,1))}
 .hair-colors{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:332px;margin:auto;padding:4px 0 8px}.hair-colors button{flex:0 0 44px;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:50%}.hair-colors button::before{content:'';width:32px;height:32px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #fff3cf,0 2px 6px rgba(107,63,29,.35)}.hair-colors button[aria-pressed=true]::before{box-shadow:0 0 0 3px #fff3cf,0 0 0 6px #6b3f1d}
+
+/* Owner controls for player-made diamond sales */
+#adb .split-box{margin:12px 0;padding:0 14px;border-radius:19px;background:#fff1d3}
+#adb .split-box summary{font-weight:700;line-height:1.25;padding:14px 0;cursor:pointer}
+#adb .split-row{margin:8px 0;padding:12px 12px 2px;background:#fffaf1;border-radius:14px}
+#adb .split-row label{font-weight:700}
+#adb .split-numbers{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:calc(15px*var(--tx,1))}
+#adb .split-numbers output{font-weight:700;font-variant-numeric:tabular-nums}
+#adb .split-row input[type=range]{width:100%;min-height:44px;padding:0;margin:0;border:0;background:transparent;accent-color:#188774}
+#adb .split-box[open]{padding-bottom:8px}
+#adb .split-box [data-status]:empty{display:none}
