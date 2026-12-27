@@ -69,8 +69,49 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
  .moneyList button{border-radius:18px}
  .moneyList b{font-size:15px}
 }
-@media(max-height:480px){#mktabs .currencyIcon{height:29px}}
-@media(max-height:350px){.moneyList{max-width:222px}.moneyList b{font-size:15px}.packPrice{font-size:15px;padding:4px}}
+/* Size packs against the landscape game height, even when the phone turns. */
+@media(max-height:480px){
+ #mktabs .currencyIcon{height:29px}
+ #mkbody:has(>.currencyShop){padding:4px 8px 14px;overscroll-behavior-y:contain}
+ .currencyHead{min-height:34px}
+ #packtotal{font-size:clamp(14px,4.1cqw,16px)}
+ .currencyHead small{font-size:13px}
+ .moneyRow{margin-top:0}
+ .coinRow{margin-top:12px}
+ .moneyList{
+  max-width:clamp(258px,calc(var(--uh)*86),420px);
+  gap:14px 10px;padding-bottom:22px
+ }
+ .moneyList button{
+  aspect-ratio:5/6;padding:4% 4% 7%;scroll-margin-block:42px 18px;
+  -webkit-tap-highlight-color:transparent
+ }
+ .packName{font-size:clamp(14px,calc(var(--uh)*4.1),18px)}
+ .moneyArt{width:84%}
+ .moneyList b{font-size:clamp(19px,calc(var(--uh)*6.25),29px);gap:4px;letter-spacing:-.015em}
+ .packPrice{
+  min-width:76%;font-size:clamp(17px,calc(var(--uh)*4.95),23px);
+  padding:4px 7px;border-radius:18px;font-weight:700;font-variant-numeric:tabular-nums
+ }
+ .moneyList strong{bottom:-16px}
+}
+@media(max-height:350px){
+ .moneyList{max-width:262px;column-gap:8px}
+ .moneyList button{padding-block:3% 7%;gap:1px}
+ .moneyList b{font-size:19px}
+ .packPrice{font-size:17px}
+}
+/* Keep prices in the first row visible on shallow landscape screens. */
+@media(max-height:380px) and (min-width:761px){
+ .currencyHead{min-height:21px}
+ .currencyHead>span{display:flex;align-items:center;gap:2px 8px;flex-wrap:wrap}
+ .moneyList button{aspect-ratio:6/7;padding-block:3% 7%;gap:1px}
+}
+@media(max-height:330px) and (min-width:761px){
+ .moneyList{max-width:254px}
+ .moneyList button{padding-top:2%;gap:0}
+ .moneyArt{width:82%}
+}
 @media(prefers-reduced-motion:no-preference){
  body:not(.calm) .moneyList [aria-pressed=true] .moneyArt i{animation:moneyLift .56s ease-out}
  body:not(.calm) .moneyList [aria-pressed=true] .moneyArt:after{animation:packSparkle .5s ease-out}
