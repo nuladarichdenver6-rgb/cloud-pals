@@ -638,25 +638,41 @@ Object.assign(Ends.A,Ends.more(({up,ei,eo,sm,at,gone,sz,spin,poof,prop,once,R,TA
 // ==== The three modes with a course of their own: Hide and Seek, Giant vs. Tiny and Relay Teams ====
 const MGAMES=T?[
 // 9 pals turn into props, 3 look for them with a limited number of guesses
-{id:'hide',name:'Hide and Seek',cat:'Team',level:'medium',n:12,type:'team',time:75,goal:'Hide as a prop and sneak out for 5 stars, or find 5 hidden pals',tip:'Hiders: stay still, or change when a seeker comes near.',set:'village',song:'m_hide',norings:1,notape:1,teams:['Seekers','Hiders'],says:['The seekers win','The hiders win'],colors:['#ffb54a','#4fd3b4'],box:[14.4,10.6],zoom:1.16,far:24,surf:'tile',NEED:6,HIDE:10,GUESS:7,STARS:5,
- maps:[{n:'Snowy Market',set:'village',rad:18,c:'#f3d3a2',look:0},{n:'Pumpkin Farm',set:'farm',c:'#a5d68a',look:1},{n:'Toy Shop',set:'toys',c:'#b7dcec',look:2}],
+{id:'hide',name:'Hide and Seek',cat:'Team',level:'medium',n:12,type:'team',time:75,goal:'Hide as a prop and sneak out for 5 stars, or find 5 hidden pals',tip:'Hiders can change. Bonk empty space to scan nearby props twice.',set:'village',song:'m_hide',norings:1,notape:1,teams:['Seekers','Hiders'],says:['The seekers win','The hiders win'],colors:['#ffb54a','#4fd3b4'],box:[14.4,10.6],zoom:1.16,far:24,surf:'tile',NEED:6,HIDE:10,GUESS:7,STARS:5,
+ maps:[{n:'Snowy Market',set:'village',rad:18,c:'#f3d3a2',look:0},{n:'Pumpkin Farm',set:'farm',c:'#a5d68a',look:1},{n:'Toy Shop',set:'toys',c:'#b7dcec',look:2},{n:'Honey Café',set:'village',c:'#ffe0bb',look:3},{n:'Daisy Nursery',set:'farm',c:'#bfe9ae',look:4}],
  get press1(){return'Jump'},get dive1n(){const m=Game.W.me;return m&&m.s.hd?'Change':'Bonk'},
  build(W){const s=W.s,M=W.M,Q=Scenery.P,rows=[];s.t0=this.HIDE;s.found=0;s.w=0;
-  W.floor(0,0,0,30,22.4,{r:2.4,c:M.c,surf:M.look===1?'grass':'tile',art:g=>{const tone=['#e8bf85','#8fc676','#9fcde2'][M.look];for(let i=0;i<9;i++)for(let j=0;j<7;j++)if((i+j)%2){const q=gAdd(W.slab(2.9,2.7,.03,.5),gMat(tone),(i-4)*3.2,-.005,(j-3)*3,g);void q}for(let i=0;i<46;i++){const a=i/46*6.2832,x=clamp(Math.sin(a)*22,-14.8,14.8),z=clamp(Math.cos(a)*15.5,-11,11);gBall(.34,gMat(CANDY[i%6]),x,.1,z,g)}}});
+  W.floor(0,0,0,30,22.4,{r:2.4,c:M.c,surf:M.look===1?'grass':'tile',art:g=>{const tone=['#e8bf85','#8fc676','#9fcde2','#ffcbac','#a7d599'][M.look];for(let i=0;i<9;i++)for(let j=0;j<7;j++)if((i+j)%2){const q=gAdd(W.slab(2.9,2.7,.03,.5),gMat(tone),(i-4)*3.2,-.005,(j-3)*3,g);void q}for(let i=0;i<46;i++){const a=i/46*6.2832,x=clamp(Math.sin(a)*22,-14.8,14.8),z=clamp(Math.cos(a)*15.5,-11,11);gBall(.34,gMat(CANDY[i%6]),x,.1,z,g)}}});
   // every kind of prop is one mesh, shared by the real ones and the pals pretending to be one
-  const K=[[g=>Q.barrel(0,0,0,g,.8),g=>Q.crate(0,0,0,g,.85),g=>Q.gift(0,0,0,g,.72,'#ff8f7a','#fff0c4'),g=>Q.mug(0,0,0,g,.55),g=>Q.jar(0,0,0,g,.62)],[g=>Q.pumpkin(0,0,0,g,.72),g=>Q.hay(0,0,0,g,.62),g=>Q.bush(0,0,0,g,.75,'#5fb86a'),g=>Q.barrel(0,0,0,g,.8),g=>Q.carrot(0,0,0,g,.6)],[g=>Q.block(0,0,0,g,.72,0),g=>Q.duck(0,0,0,g,.75),g=>Q.gift(0,0,0,g,.72,'#5cc8ea','#ffd45e'),g=>Q.jar(0,0,0,g,.62),g=>Q.can(0,0,0,g,.7)]][M.look];
-  s.k=K.map((f,i)=>{const g=new T.Group();f(g);const b=new T.Box3().setFromObject(g),h=b.max.y-b.min.y,w=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),k=Math.min(1.5/h,1.45/w);const q=new T.Group();g.scale.setScalar(k);g.position.y=-b.min.y*k;q.add(g);const o=W.crowdGeo(W.geo(q),24);o.castShadow=true;return{o,n:0,h:h*k,r:Math.min(.62,w*k/2)}});
+  // Shared prop geometry means a disguised pal casts exactly the same silhouette.
+  const stool=g=>{
+   for(const x of [-.35,.35])for(const z of [-.35,.35])gCyl(.08,.11,.72,'#bf825b',x,.36,z,g,8);
+   gCyl(.73,.68,.19,'#ff877f',0,.83,0,g,16);gCyl(.67,.69,.08,'#fff2cb',0,.71,0,g,16)
+  };
+  const plant=(g,flower)=>{
+   gCyl(.48,.33,.62,'#ef906c',0,.32,0,g,12);gCyl(.53,.52,.14,'#ffcc82',0,.61,0,g,12);
+   gCyl(.06,.07,.78,'#56a767',0,.99,0,g,8);
+   for(const q of [-1,1])gBall(.22,gMat('#68c887'),.22*q,1,0,g).scale.set(1.3,.68,1);
+   if(flower){
+    for(let j=0;j<5;j++)gBall(.23,gMat('#fff5e3'),Math.sin(j*1.257)*.31,1.57+Math.cos(j*1.257)*.31,0,g);
+    gBall(.24,gMat('#ffc740'),0,1.57,.09,g)
+   }else Q.bush(0,1.04,0,g,.63,'#50ae76')
+  };
+  const K=[[g=>Q.barrel(0,0,0,g,.8),g=>Q.crate(0,0,0,g,.85),g=>Q.gift(0,0,0,g,.72,'#ff8f7a','#fff0c4'),g=>Q.mug(0,0,0,g,.55),g=>Q.jar(0,0,0,g,.62)],[g=>Q.pumpkin(0,0,0,g,.72),g=>Q.hay(0,0,0,g,.62),g=>Q.bush(0,0,0,g,.75,'#5fb86a'),g=>Q.barrel(0,0,0,g,.8),g=>Q.carrot(0,0,0,g,.6)],[g=>Q.block(0,0,0,g,.72,0),g=>Q.duck(0,0,0,g,.75),g=>Q.gift(0,0,0,g,.72,'#5cc8ea','#ffd45e'),g=>Q.jar(0,0,0,g,.62),g=>Q.can(0,0,0,g,.7)],
+   [stool,g=>plant(g,false),g=>Q.mug(0,0,0,g,.6),g=>Q.jar(0,0,0,g,.72),g=>Q.crate(0,0,0,g,.74)],
+   [g=>plant(g,true),g=>plant(g,false),g=>Q.bush(0,0,0,g,.78,'#8ccc66'),g=>Q.can(0,0,0,g,.75),g=>Q.carrot(0,0,0,g,.56)]][M.look];
+  s.k=K.map((f,i)=>{const g=new T.Group();f(g);const b=new T.Box3().setFromObject(g),h=b.max.y-b.min.y,w=Math.max(b.max.x-b.min.x,b.max.z-b.min.z),k=Math.min(1.5/h,1.45/w);const q=new T.Group();g.scale.setScalar(k);g.position.y=-b.min.y*k;q.add(g);const o=W.crowdGeo(W.geo(q),43);o.castShadow=true;return{o,n:0,h:h*k,r:Math.min(.62,w*k/2)}});
   // the real ones stand in little groups, so one more never looks odd
   const at=[];for(let t=0;t<900&&at.length<34;t++){const near=at.length&&RNG()<.62?any(at):null,x=near?near.x+rnd(-2.6,2.6):rnd(-13,13),z=near?near.z+rnd(-2.6,2.6):rnd(-9.4,9.4);if(Math.abs(x)>13.2||Math.abs(z)>9.6||Math.hypot(x,z)<3.4||at.some(p=>Math.hypot(p.x-x,p.z-z)<1.75))continue;at.push({x,z,k:near&&RNG()<.45?near.k:Math.floor(rnd(0,5)),a:rnd(0,6.28)})}
-  s.p=at.map(p=>{const k=s.k[p.k],i=k.n++,q={...p,i,w:0};W.put(k.o,i,p.x,0,p.z,1,p.a);W.solids.push({x:p.x,z:p.z,r:k.r,hx:0,hz:0,top:k.h,h:k.h+.4,base:p.x,baseTop:k.h,vx:0,g:W.NIL});return q});for(const k of s.k){k.real=k.n;for(let i=k.n;i<24;i++)W.put(k.o,i,0,-60,0,.01)}
+  s.p=at.map(p=>{const k=s.k[p.k],i=k.n++,q={...p,i,w:0};W.put(k.o,i,p.x,0,p.z,1,p.a);W.solids.push({x:p.x,z:p.z,r:k.r,hx:0,hz:0,top:k.h,h:k.h+.4,base:p.x,baseTop:k.h,vx:0,g:W.NIL});return q});for(const k of s.k){k.real=k.n;k.o.count=k.n+9;for(let i=k.n;i<k.o.count;i++)W.put(k.o,i,0,-60,0,.01)}
   // toy hammers for the seekers
   const H=new T.Group();gCyl(.07,.08,1.1,'#fff0c4',0,.5,0,H,10);const h=gCyl(.3,.3,.8,'#ff7f73',0,1.1,0,H,22);h.rotation.z=Math.PI/2;for(const x of[-.42,.42])gCyl(.34,.34,.1,'#ffd45e',x,1.1,0,H,22).rotation.z=Math.PI/2;s.hm=W.crowdGeo(W.geo(H),3);const S1=new T.Group();gAdd(gShape('star',.18),gMat('#ffd45e'),0,0,0,S1).scale.setScalar(.6);s.so=W.crowdGeo(W.geo(S1),4);s.st=[0,1,2,3].map(i=>({on:0,t:i*.4,x:0,z:0,p:rnd(0,6)}));s.sn=0;for(let i=0;i<3;i++)W.put(s.hm,i,0,-60,0,.01)},
  spawn:(i,n)=>{const a=i/n*6.283;return[Math.sin(a)*2.4,0,Math.cos(a)*2.4]},
- start(W){W.s.sn=0;const l=mix(W.players.filter(c=>c!==W.me)),seek=RNG()<.38;const S3=seek?[W.me,...l.slice(0,2)]:l.slice(0,3);let i=0;W.players.forEach(c=>{const k=S3.includes(c);c.team=k?0:1;c.s={hd:!k,k:Math.floor(rnd(0,5)),g:this.GUESS,gi:rnd(13,20),w:0,hm:k?i++:-1,sus:new Map,bt:0,seen:0};const a=k?i/3*6.283:rnd(0,6.283);if(k){c.x=c.px=Math.sin(a)*1.6;c.z=c.pz=Math.cos(a)*1.6}c.tagOn=c===W.me});W.s.hs=W.players.some(c=>(c.you||c.net)&&!c.s.hd)},
+ start(W){W.s.sn=0;const l=mix(W.players.filter(c=>c!==W.me)),seek=RNG()<.38;const S3=seek?[W.me,...l.slice(0,2)]:l.slice(0,3);let i=0;W.players.forEach(c=>{const k=S3.includes(c);c.team=k?0:1;c.s={hd:!k,k:Math.floor(rnd(0,5)),scans:2,g:this.GUESS,gi:rnd(13,20),w:0,hm:k?i++:-1,sus:new Map,bt:0,seen:0};const a=k?i/3*6.283:rnd(0,6.283);if(k){c.x=c.px=Math.sin(a)*1.6;c.z=c.pz=Math.cos(a)*1.6}c.tagOn=c===W.me});W.s.hs=W.players.some(c=>(c.you||c.net)&&!c.s.hd)},
  lead:W=>W.s.found<5&&W.s.sn>=W.G.STARS?1:0,even:0,totals:W=>[W.s.found,W.s.sn],
  over:W=>W.s.found>=5||W.s.sn>=W.G.STARS||0,
  pace:(c,W)=>c.s.hd?.96:W.time<W.s.t0?0:1.04,
- hud(W){const m=W.me,s=W.s,t=Math.ceil(s.t0-W.time);return W.phase==='run'&&t>0?{big:m.s.hd?'Hide':'Count',small:`${t} ${t===1?'second':'seconds'} left`}:m.s.hd?{big:m.out?'Found':'Hidden',small:`${s.sn} of 5 stars, ${s.found} of 5 found`}:{big:`${m.s.g} ${m.s.g===1?'guess':'guesses'}`,small:`${s.found} of 5 found, ${s.sn} of 5 stars`}},
+ hud(W){const m=W.me,s=W.s,t=Math.ceil(s.t0-W.time);return W.phase==='run'&&t>0?{big:m.s.hd?'Hide':'Count',small:`${t} ${t===1?'second':'seconds'} left`}:m.s.hd?{big:m.out?'Found':'Hidden',small:`${s.sn} of 5 stars, ${s.found} of 5 found`}:{big:`${m.s.g} ${m.s.g===1?'guess':'guesses'}`,small:`${s.found}/5 found · ${m.s.scans} scans`}},
  // a seeker only sees what is in front
  sees:(e,c)=>(c.x-e.x)*Math.sin(e.face)+(c.z-e.z)*Math.cos(e.face)>.25*Math.hypot(c.x-e.x,c.z-e.z),
  swap(c,W){if(c.s.sw>W.time)return;c.s.sw=W.time+3;for(const e of W.players)if(e.s.sus)e.s.sus.delete(c);c.s.k=(c.s.k+1)%5;c.s.w=.5;W.puff(c.x,c.y+.6,c.z,6,false);W.say(c,'pop',{v:.6,k:1.2})},
@@ -664,7 +680,17 @@ const MGAMES=T?[
  dive1(c,W){const s=W.s;if(c.s.hd){this.swap(c,W);return}if(W.time<s.t0||c.s.g<=0)return;c.s.bt=.45;c.s.hit=0;c.cool=.7;W.say(c,'whoosh',{v:.7})},
  bonk(c,W){const s=W.s,x=c.x+Math.sin(c.face)*.95,z=c.z+Math.cos(c.face)*.95;let b=null,d=1.35;for(const e of W.players)if(e.s.hd&&!e.out){const q=Math.hypot(e.x-x,e.z-z);if(q<d){d=q;b=e}}let p=null;for(const q of s.p){const e=Math.hypot(q.x-x,q.z-z);if(e<d-.12){d=e;p=q;b=null}}
   if(b){s.found++;c.s.g++;if((c.you||c.net)&&s.sn)s.sn--;c.score++;c.at=W.time;W.puff(b.x,b.y+.8,b.z,14,true);W.say(c,'bonk');W.say(c,'pair');W.out(b);if(c===W.me){W.n.hit=(W.n.hit||0)+1;W.big('Found one!','',800)}else if(W.me.s.hd&&!W.me.out)W.say(W.me,'hurry',{v:.4})}
-  else if(p){p.w=.5;c.s.g--;W.say(c,'bonk',{k:.75});W.puff(p.x,1,p.z,4,false);if(c===W.me)W.big('Just a prop',c.s.g?`${c.s.g} ${c.s.g===1?'guess':'guesses'} left`:'No guesses left',800);c.s.sus.forEach((v,e)=>{if(Math.hypot(e.x-p.x,e.z-p.z)<2)c.s.sus.delete(e)})}},
+  else if(p){p.w=.5;c.s.g--;W.say(c,'bonk',{k:.75});W.puff(p.x,1,p.z,4,false);if(c===W.me)W.big('Just a prop',c.s.g?`${c.s.g} ${c.s.g===1?'guess':'guesses'} left`:'No guesses left',800);c.s.sus.forEach((v,e)=>{if(Math.hypot(e.x-p.x,e.z-p.z)<2)c.s.sus.delete(e)})}
+  else if(c.s.scans>0&&W.time>=(c.s.scanAt||0)){
+   c.s.scans--;c.s.scanAt=W.time+4;
+   const near=W.players.filter(e=>e.s.hd&&!e.out&&Math.hypot(e.x-c.x,e.z-c.z)<6);
+   if(c===W.me){
+    W.say(c,'ding');W.big(near.length?'Getting warmer!':'All clear',near.length+' hiding nearby · '+c.s.scans+' scans left',1050);
+    for(let j=0;j<10;j++)W.puff(c.x+Math.sin(j*.628)*6,.35,c.z+Math.cos(j*.628)*6,2,false,near.length?'#ffad79':'#83e3ff')
+   }
+   if(near.length)c.s.searchUntil=W.time+4
+  }},
+
  step(dt,W,run){const s=W.s;if(run&&!s.go&&W.time>=s.t0){s.go=1;W.big('Ready or not!',W.me.s.hd?'Sneak out for the stars':'Find 5 pals',1300);W.say(W.me,'go')}
   if(run&&W.time<s.t0){const t=Math.ceil(s.t0-W.time);if(t!==s.cd&&t<4){s.cd=t;W.say(W.me,'count',{v:.6})}}
   // stars for the hidden pals: five of them and the hiders win
@@ -685,15 +711,20 @@ const MGAMES=T?[
   const u=q.bt>0?1-q.bt/.45:0,a=q.bt>0?(u<.4?-2.7:-2.7+Math.min(1,(u-.4)*4)*2):-.9;if(!count)o.arms[1].rotation.set(a,0,.25)},
  // drawn once a frame for all hiders together
  draw(W){const s=W.s;for(const k of s.k)k.n=k.real;for(const c of W.players){const q=c.s;if(q.hm>=0){const p=c.o.root.position,f=c.o.root.rotation.y,u=q.bt>0?1-q.bt/.45:0,a=q.bt>0?u<.4?-.6:-.6+Math.min(1,(u-.4)*4)*2.2:.15;W.put(s.hm,q.hm,p.x+Math.sin(f)*.42-Math.cos(f)*-.5,p.y+.6,p.z+Math.cos(f)*.42-Math.sin(f)*.5,c.out||W.bye>.02||W.time<s.t0||q.g<=0&&q.bt<=0?.01:.8,f,a);continue}
-   if(c.out||!q.show)continue;const k=s.k[q.k],i=k.n++,p=c.o.root.position,m=Math.min(1,(q.mv||0)/4),t=W.clock*13+c.luck*6;if(i<24)W.put(k.o,i,p.x,p.y+Math.abs(Math.sin(t))*.22*m,p.z,1,c.face+Math.sin(q.w*38)*.25*q.w,Math.sin(t)*.1*m+Math.sin(q.w*30)*.16*q.w)}for(const k of s.k)for(let i=k.n;i<Math.min(24,(k.last||0));i++)W.put(k.o,i,0,-60,0,.01);for(const k of s.k)k.last=k.n},
+   if(c.out||!q.show)continue;const k=s.k[q.k],i=k.n++,p=c.o.root.position,m=Math.min(1,(q.mv||0)/4),t=W.clock*13+c.luck*6;if(i<k.o.count)W.put(k.o,i,p.x,p.y+Math.abs(Math.sin(t))*.22*m,p.z,1,c.face+Math.sin(q.w*38)*.25*q.w,Math.sin(t)*.1*m+Math.sin(q.w*30)*.16*q.w)}for(const k of s.k)for(let i=k.n;i<Math.min(k.o.count,(k.last||0));i++)W.put(k.o,i,0,-60,0,.01);for(const k of s.k)k.last=k.n},
  bot(c,dt,o,W){const s=W.s,q=c.s;
   // stars: a careful pal only goes when no seeker is near. The others go now and then
   if(q.hd&&W.time>s.t0){const k=s.st.filter(k=>k.on&&!(k===q.no&&W.time<q.nt)).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0],n=Math.min(...W.players.filter(e=>e.s.hm>=0).map(e=>Math.hypot(e.x-c.x,e.z-c.z)*(this.sees(e,c)?1:2.4)));if(k&&(q.go===k||(c.you||c.net||RNG()<dt*(s.hs?.075:.004)))&&n>4+c.skill){if(q.go!==k){q.go=k;q.gt=W.time}else if(W.time-q.gt>3.2){q.no=k;q.nt=W.time+5}W.go(c,o,k.x,k.z,.1);if(Math.hypot(k.x-c.x,k.z-c.z)>2.3&&W.time-q.gt<1.6)dodgeBox(c,o,W);q.to=null;return}if((c.you||c.net)&&n<5&&!(q.sw>W.time))o.dive=true;if(q.go||q.odd&&!q.to){const b=s.p.slice().sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0],l=Math.hypot(c.x-b.x,c.z-b.z)||1;q.to=[b.x+(c.x-b.x)/l*1.6,b.z+(c.z-b.z)/l*1.6];q.tt=W.time;q.k=b.k}q.go=null}
-  if(q.hd){if(!q.to){const p=RNG()<.75?any(s.p.filter(p=>Math.hypot(p.x,p.z)>5)):null,a=rnd(0,6.28);q.k=p?RNG()<.7?p.k:q.k:q.k;q.to=p?[clamp(p.x+Math.sin(a)*1.7,-13.6,13.6),clamp(p.z+Math.cos(a)*1.7,-10,10)]:[rnd(-13,13),rnd(-9.6,9.6)];q.tt=W.time}
+  if(q.hd){if(!q.to){const candidates=s.p.filter(p=>Math.hypot(p.x,p.z)>5&&!W.players.some(e=>e!==c&&e.s.hd&&e.s.to&&Math.hypot(e.s.to[0]-p.x,e.s.to[1]-p.z)<2));
+    const p=candidates.length&&RNG()<.87?any(candidates):null,a=rnd(0,6.28);q.k=p?RNG()<.7?p.k:q.k:q.k;q.to=p?[clamp(p.x+Math.sin(a)*1.7,-13.6,13.6),clamp(p.z+Math.cos(a)*1.7,-10,10)]:[rnd(-13,13),rnd(-9.6,9.6)];q.tt=W.time}
    const near=W.players.some(e=>e.s.hm>=0&&W.time>s.t0&&Math.hypot(e.x-c.x,e.z-c.z)<7),d=Math.hypot(q.to[0]-c.x,q.to[1]-c.z);if(d>.5&&W.time-q.tt<8&&!(near&&W.time>s.t0&&!q.odd)){W.go(c,o,q.to[0],q.to[1],.3);dodgeBox(c,o,W)}else if(W.time>s.t0&&!near&&RNG()<dt*.035)q.to=null;return}
   if(W.time<s.t0||q.g<=0)return;let b=null,v=c.you||c.net?.8-c.skill*.6:(s.hs?1.15:1)-c.skill*.3;q.sus.forEach((n,e)=>{if(e.out)q.sus.delete(e);else{const w=n-Math.hypot(e.x-c.x,e.z-c.z)*.03;if(w>v){v=w;b=e}}});
   // walks from group to group. Without a clue it guesses only now and then
-  if(!b){if(!q.pat||Math.hypot(q.pat.x-c.x,q.pat.z-c.z)<2.2||W.time-q.pt>6){if(q.pat&&q.g>1&&!c.you&&RNG()<(s.hs?.25:.1)+(W.time>50?.2:0))q.try=q.pat;q.pat=(c.you||c.net)&&any(s.st.filter(k=>k.on))||any(s.p);q.pt=W.time}b=q.try||q.pat;if(!q.try){W.go(c,o,b.x,b.z,1.9);dodgeBox(c,o,W);return}}
+  if(!b){if(!c.you&&!c.net&&q.scans&&!q.try&&W.time>s.t0+11+(2-q.scans)*19+c.luck*6&&c.think<=0&&!s.p.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<2.5)){
+    o.dive=true;c.think=.55;q.pat=null;return
+   }
+   if(!q.pat||Math.hypot(q.pat.x-c.x,q.pat.z-c.z)<2.2||W.time-q.pt>6){if(q.pat&&q.g>1&&!c.you&&RNG()<(s.hs?.25:.1)+(W.time>50?.2:0))q.try=q.pat;const pool=q.searchUntil>W.time?s.p.filter(p=>p!==q.pat&&Math.hypot(p.x-c.x,p.z-c.z)<6):[];
+    q.pat=pool.length?any(pool):(c.you||c.net||c.luck>.64)&&any(s.st.filter(k=>k.on))||any(s.p);q.pt=W.time}b=q.try||q.pat;if(!q.try){W.go(c,o,b.x,b.z,1.9);dodgeBox(c,o,W);return}}
   const d=Math.hypot(b.x-c.x,b.z-c.z);if(d>1.5){W.go(c,o,b.x,b.z,.2);dodgeBox(c,o,W);if(q.pat&&W.time-(q.bs||W.time)>7){q.sus.delete(b);q.try=null;q.bs=0}q.bs=q.bs||W.time}else{o.x=(b.x-c.x)*.5;o.z=(b.z-c.z)*.5;if(c.think<=0){c.think=.5;o.dive=true;q.bs=0;if(q.try)q.try=null;else if(q.last===b){q.sus.delete(b)}q.last=b}}},
  still(W){W.players.forEach((c,i)=>{c.s={hd:false,hm:i<3?i:-1,g:3,bt:0,w:0,sus:new Map};c.x=(i-1.5)*2.3;c.z=6.5})}},
 // one giant pal against eleven tiny ones

@@ -397,7 +397,7 @@ const Pals=(()=>{
   if(OFF.size&&!make.raw){L={...L};for(const k in L)if(isOff(L[k]))L[k]=START[k]||EMPTY[k]}
   low=!!opt.low;const NO={v:'none'},KD=byId(L.pal).v,WN=[L.hat,L.back,L.held,L.specs,L.shoes,L.suit].map(i=>byId(i)||NO),PT=WN.some(x=>x.mk&&(x.mk.y||x.mk.z))?Parts.plan(...WN):{H:WN[0],K:WN[1],HE:WN[2],G:WN[3],SH:WN[4],SU:WN[5],more:[],list:[]},CR=KD==='croaks',FX=KD==='facet',P=CR?'frog':FX?'fox':KD,KN=KIN[KD],C=byId(L.outfit)||{v:null},H=PT.H,EY=byId(L.eyes)||byId('e0'),E=FX?'big':EY.v,G=PT.G,K=PT.K,SU=PT.SU,SH=PT.SH,HE=PT.HE,h=H.v,Z=Zoo.def[P],long=Z?!!Z.long:P==='fox'||P==='kitty'||P==='lion';
   [HX,HY,HZ]=KN[4];const [bw,bh,bd]=KN[3],kx=HX/1.04,ky=HY/.88,dz=HZ-.93,big=!['none','bow','flower','sprout','phones',...Gear.tiny].includes(h)&&!(h==='halo'&&P!=='bunny')||P==='frog'&&!['none','phones'].includes(h)||P==='bunny'&&h==='sprout'||!!PT.cover,ph=h==='phones';
-  const KP=byId(L.pal),MK=KP&&KP.mk,furC=MK&&MK.c[0]||C.v||KN[0],fur=mat(furC),pale=mat(KN[2]),scarf=mat(MK&&MK.c[1]||(C.v?C.w:KN[1])),dark=mat('#3d2114',{roughness:.15}),white=new T.MeshBasicMaterial({color:0xffffff}),blush=mat('#ff8f9c',{roughness:1}),pink=mat('#ff9fb2'),orange=mat('#ff9f43'),brown=mat(P==='lion'?'#cf7f42':'#b5774a'),gold=mat('#ffc445',{roughness:.35});
+  const KP=byId(L.pal),MK=KP&&KP.mk,dye=PalStudio.get(L,3)?.tint,furC=dye?.[0]||MK&&MK.c[0]||C.v||KN[0],fur=mat(furC),pale=mat(KN[2]),scarf=mat(dye?.[1]||MK&&MK.c[1]||(C.v?C.w:KN[1])),dark=mat('#3d2114',{roughness:.15}),white=new T.MeshBasicMaterial({color:0xffffff}),blush=mat('#ff8f9c',{roughness:1}),pink=mat('#ff9fb2'),orange=mat('#ff9f43'),brown=mat(P==='lion'?'#cf7f42':'#b5774a'),gold=mat('#ffc445',{roughness:.35});
   // Tint cheeks, paw pads and lining from the chosen dyes, keeping species markings.
   if(C.v&&!MK){
    pale.color.lerp(fur.color,.085);pink.color.lerp(scarf.color,.12);
@@ -571,6 +571,7 @@ const Pals=(()=>{
   o.rig.armZ=o.arms[1].position.z;o.rig.armScale=o.arms[1].scale.y;
   equip(o,hat,h,HE.v);
   if(wear)batchWear(o,wear,hat);
+  SkyFX.decorate(X,L);
   if(!low&&!custom)batchBody(o);
   sway(o,0,0,0,true);
   low=false;if(!opt.low&&[KP,H,G,K,HE,SH].some(x=>x&&x.mk))Craft.halo(o,L);if(PL)PL();Craft.alive(o.root);return o;

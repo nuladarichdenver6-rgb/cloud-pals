@@ -1,0 +1,46 @@
+#towerUi{display:none}
+body[data-view=tower] #towerUi{display:block;position:fixed;inset:0;z-index:8;touch-action:manipulation;color:#63391f}
+body[data-view=tower] #hero{pointer-events:none}
+#towerUi .twSheet{position:absolute;inset:0;margin:auto;width:min(80%,720px);height:max-content;max-height:80%;display:grid;grid-template-columns:1fr 1fr;gap:18px;overflow:auto;background:#fff1c4;border:5px solid #fff8dc;box-shadow:0 7px #dab378,0 18px 38px #4645793b;border-radius:30px;padding:clamp(12px,calc(var(--uw)*2.6),26px);text-align:center}
+.twSheet h2,.twSheet h3,.twSheet p{margin:0 0 8px}
+.twSheet h2{font-size:clamp(21px,calc(var(--uw)*3.4),32px);line-height:1.1}
+.twSheet p{font-size:clamp(14px,calc(var(--uw)*1.96),20px)}
+.twSheet small{display:block;font-size:clamp(12px,calc(var(--uw)*1.65),16px)}
+.twSheet>div+div{padding:12px;background:#fffcdf;border-radius:21px}
+#towerBoard{font-size:clamp(13px,calc(var(--uw)*1.8),18px);max-height:calc(var(--uh)*36);overflow-y:auto;touch-action:pan-y}
+#towerBoard div{display:flex;justify-content:space-between;gap:8px;padding-block:4px;overflow-wrap:anywhere}
+#towerBoard b{white-space:nowrap;font-variant-numeric:tabular-nums}
+#twStart{display:block;margin:12px auto 6px;background:#70d8b1;box-shadow:0 5px #47ad8b;min-height:44px;padding:6px 16px}
+.twBar,.twKeys{position:absolute;left:var(--el,12px);right:var(--er,12px);display:flex;align-items:center;gap:10px}
+#twExit{font-size:16px;min-height:44px;padding:6px 12px;z-index:1}
+.twExit{position:absolute;left:var(--el,12px);top:var(--et,12px)}
+.twBar{top:var(--et,12px);justify-content:space-between}
+.twBar b{padding:6px 14px;border-radius:24px;background:#fff9dfed;font-size:clamp(15px,calc(var(--uw)*2.2),21px);font-variant-numeric:tabular-nums}
+.twKeys{bottom:calc(var(--eb,12px) + 6px)}
+.twKeys button{width:clamp(55px,calc(var(--uw)*8),86px);aspect-ratio:1;color:#693c21;border-radius:50%;font-size:26px;background:#fff4c5;box-shadow:0 5px #f2b860;touch-action:none;user-select:none}
+.twKeys button:last-child{margin-left:auto;background:#87ebc5;box-shadow:0 5px #42ae91;font-size:clamp(16px,calc(var(--uw)*2.25),24px)}
+.twKeys button:active{transform:translateY(4px);box-shadow:none}
+#mkbody .studio{color:#623919}
+.studioTop{position:sticky;top:0;z-index:2;border-radius:15px;background:#fff2c1;padding:4px;box-shadow:0 4px 8px #8d653e1c}
+.skyTabs,.skyBuy{display:flex;align-items:center;gap:3px}
+.skyTabs{overflow-x:auto;scrollbar-width:none}
+.skyTabs button,.skyBuy button,.skyTiles button{color:inherit;font-weight:800;white-space:nowrap}
+.skyTabs button{min-height:40px;padding:4px 8px;font-size:clamp(13px,calc(var(--uw)*1.65),17px);flex:1;background:#ffe196;border-radius:16px}
+.skyTabs [aria-pressed=true]{background:#84dbf2}
+.skyBuy{padding:4px 4px 0;justify-content:space-between;font-size:clamp(15px,calc(var(--uw)*2),21px)}
+.skyBuy button{background:#81dbb7;border-radius:18px;padding:6px 12px;min-height:44px}
+.skyTiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(108px,31%),1fr));gap:7px;padding-top:8px}
+.skyTiles strong{grid-column:1/-1;text-align:left}
+.skyTiles button{background:linear-gradient(var(--wash),var(--wash)),#fff9df;display:grid;justify-items:center;align-content:center;border-radius:18px;white-space:normal;line-height:1.12;font-size:clamp(13px,calc(var(--uw)*1.63),16px);padding:5px 2px 8px;gap:4px;min-height:104px}
+.skyTiles button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #37ac97}
+.skyTiles img{height:44px;width:44px;filter:drop-shadow(0 2px 1px #97571f45)}
+.skyTiles span{display:flex;align-items:center;gap:4px;font-size:.94em}
+.studio svg,.studio .ic{height:1.15em;width:1.15em;vertical-align:middle}
+@media(max-height:400px){#towerUi .twSheet{max-height:87%;padding:11px;width:76%;gap:10px}.twSheet>div+div{padding:7px}.skyTabs button{padding:3px 6px}.skyBuy{padding-top:2px}}
+
+
+body[data-view=tower] #top{display:none!important}
+#mkbody .toStudio{width:100%;padding:8px 14px;display:flex;align-items:center;gap:10px;border-radius:18px;background:#d5f3ff;font-size:23px}
+.toStudio span{text-align:left;flex:1;font-size:18px}
+.toStudio small{display:block;margin-top:3px;font-size:14px;font-weight:500}
+.toStudio .ic{width:36px;height:36px}
