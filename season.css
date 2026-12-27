@@ -22,49 +22,58 @@ body[data-view=home] #gems{box-shadow:inset 0 -3px #91d8eb}
 body[data-view=home] :is(#purse,#gems):active{filter:brightness(.95)}
 body #mktabs{display:flex!important;gap:3px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:thin}
 body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:clamp(12px,1.55vw,15px)}
-/* Currency uses the same cream sheet and mint tabs as the rest of the Market. */
+/* Currency stays inside the existing landscape sheet. */
 #mktabs .currencyIcon{width:49px;height:32px}
-.currencyShop{position:relative;container-type:inline-size;line-height:1.12;padding-bottom:3px}
-.currencyHead,.moneyTitle,.moneyTitle h3{display:flex;align-items:center}
-.currencyHead{justify-content:space-between;gap:6px;flex-wrap:wrap}
-.currencyHead>span{font-size:17px;font-weight:700}
-.currencyHead small{display:block;margin-top:1px;font-size:14px;font-weight:500}
-#packregion{width:49%;min-height:44px;border-radius:17px;background:#fffbee;border:0;padding:5px 9px;color:inherit;font:600 16px Fredoka,system-ui,sans-serif;text-overflow:ellipsis}
-.moneyRow{--paper:#c9edfd;--rim:#86cce8;--price:#f3fcff;margin-top:6px}
-.coinRow{--paper:#ffdf91;--rim:#f3b655;--price:#fff9e9}
-.moneyTitle h3{margin:0 auto 0 0;gap:5px;font-size:20px;min-width:0}
-.moneyTitle h3 svg{width:27px;height:27px}
+.currencyShop{position:relative;container-type:inline-size;line-height:1.1;padding-bottom:4px}
+.currencyHead,.moneyTitle,.moneyTitle h3,.moneyList b,#packtotal{display:flex;align-items:center}
+.currencyHead{position:sticky;top:0;z-index:2;justify-content:space-between;gap:5px;background:var(--cream);box-shadow:0 -12px var(--cream),0 3px var(--cream)}
+.currencyHead>span{flex:auto;overflow-wrap:anywhere}
+#packtotal{gap:2px;font-size:clamp(14px,4.35cqw,18px);flex-wrap:wrap}
+#packtotal svg{width:18px;height:18px}
+.currencyHead small{display:block;font-size:14px;margin-top:1px}
+#packregion{width:42%;max-width:218px;flex:none;min-height:44px;border-radius:17px;background:#fffbee;border:0;padding:4px 7px;color:inherit;font:600 16px Fredoka,system-ui,sans-serif;text-overflow:ellipsis}
+.moneyRow{--paper:#b6e9ff;--rim:#78c6eb;--light:#f0fcff;--bank:0%;margin-top:2px}
+.coinRow{--paper:#ffda83;--rim:#efaf4a;--light:#fff9df;--bank:100%;margin-top:14px}
 .moneyRow:focus{outline:none}
-.moneyRow:focus .moneyTitle h3{background:var(--paper);border-radius:16px;box-shadow:0 0 0 4px var(--paper);padding-right:6px}
-.moneyArrow{width:44px;height:44px;display:grid;place-items:center;flex:none}
-.moneyArrow svg{width:31px;height:31px;filter:drop-shadow(0 2px #ebc979)}
-.moneyArrow:disabled{opacity:.38;cursor:default}
-.moneyArrow:active:not(:disabled) svg{transform:translateY(2px)}
-.moneyList{--count:3;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none}
-.moneyList::-webkit-scrollbar{display:none}
-.moneyList button{scroll-snap-align:start;flex:0 0 calc((100% + 8px)/var(--count) - 8px);min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:space-between;padding:7px 4px 11px;border-radius:21px;background:var(--paper);box-shadow:inset 0 -5px var(--rim);line-height:1.1}
-.moneyList button[aria-pressed=true],.moneyList button:focus-visible{outline:3px solid #168777;outline-offset:-3px}
-.moneyList button:active{box-shadow:inset 0 -2px var(--rim)}
-.moneyArt{display:block;width:88px;max-width:96%;height:48px;pointer-events:none}
-.moneyList b{font-size:19px;font-weight:700}
-.moneyList span{display:block;padding:4px 9px;border-radius:16px;background:var(--price);font-size:16px;max-width:100%;overflow-wrap:anywhere}
-.moneyDetail{margin-top:6px;text-align:center;font-size:15px;padding:7px;border-radius:15px;background:#fffbe7;overflow-wrap:anywhere}
-@container (min-width:472px){.moneyList{--count:4}}
-@container (max-width:352px){.moneyList{--count:2}}
-@container (max-width:260px){.moneyList{--count:1}#packregion{width:100%}.moneyTitle h3{font-size:16px}.moneyTitle h3 svg{width:20px}}
-@media(max-height:480px){
- #mktabs .currencyIcon{height:29px}
- .moneyRow{margin-top:0}
- .moneyTitle h3{font-size:18px}
- .moneyTitle h3 svg{width:24px;height:24px}
- .moneyList button{padding:3px 3px 7px;gap:1px;border-radius:18px;box-shadow:inset 0 -4px var(--rim)}
- .moneyArt{width:64px;height:34px}
- .moneyList b{font-size:17px}
- .moneyList span{font-size:15px;padding:3px 8px}
+.moneyTitle{justify-content:space-between}
+.moneyTitle h3{font-size:clamp(18px,5.5cqw,23px);margin:0;gap:5px}
+.moneyTitle h3 svg{width:25px;height:25px}
+.moneyTitle button{padding:0 8px;font-size:16px;min-height:44px}
+.moneyTitle button:active{transform:translateY(2px)}
+.moneyList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px;max-width:clamp(218px,calc(var(--uh)*74),446px);margin:auto}
+.moneyList button{
+ grid-column:span 2;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+ width:100%;aspect-ratio:4/5;min-height:max-content;padding:6% 4% 7%;gap:3px;scroll-margin-block:54px 8px;
+ border-radius:24px;box-shadow:inset 0 3px #ffffff8a,inset 0 -5px var(--rim);
+ background:radial-gradient(ellipse at 50% 52%,var(--light),transparent 66%),var(--paper)
 }
+.moneyList button>*{flex-shrink:0}
+.moneyList button:last-child{grid-column:2/span 2}
+.moneyList button[aria-pressed=true],.moneyList button:focus-visible{outline:3px solid #137d6b;outline-offset:-3px}
+.moneyList button:active{box-shadow:inset 0 -2px var(--rim)}
+.moneyList b{font-weight:700;font-size:clamp(17px,min(5.9cqw,calc(var(--uh)*5.35)),27px);gap:3px;letter-spacing:-.025em}
+.moneyList b svg{width:1em;height:1em;flex:none}
+.moneyArt{position:relative;display:block;width:96%;aspect-ratio:5/4;pointer-events:none;flex:none}
+.moneyArt:before{content:"";position:absolute;left:13%;width:74%;bottom:0;height:14%;border-radius:100%;background:#73412420}
+.moneyArt i{position:absolute;inset:0;background:url("currency-packs.webp?v=90fa0455b961") var(--slot) var(--bank)/700% 200% no-repeat}
+.moneyArt:after,.moneyArt i:after{content:"";position:absolute;top:5%;right:3%;width:12%;aspect-ratio:1;background:white;clip-path:polygon(50% 0,64% 35%,100% 50%,64% 65%,50% 100%,36% 65%,0 50%,36% 35%)}
+.moneyArt i:after{width:8%;top:30%;left:2%}
+.packPrice{display:block;max-width:98%;min-width:67%;font-size:clamp(15px,4.6cqw,20px);background:var(--light);padding:5px 6px;border-radius:30px;overflow-wrap:anywhere;line-height:1.08}
+.moneyList strong{font-size:clamp(14px,4cqw,17px);color:#fff;background:#8152ad;line-height:1.1;border-radius:14px;padding:3px 11px;margin-top:-4px;position:relative}
+@container (max-width:280px){
+ .moneyList{gap:9px 6px}
+ .moneyList button{border-radius:18px}
+ .moneyList b{font-size:15px}
+ #packregion{width:39%}
+}
+@media(max-height:480px){#mktabs .currencyIcon{height:29px}}
+@media(max-height:350px){.moneyList{max-width:222px}.moneyList b{font-size:15px}.packPrice{font-size:15px;padding:4px}}
 @media(prefers-reduced-motion:no-preference){
- body:not(.calm) .moneyList [aria-pressed=true] .moneyArt{animation:moneyLift .32s ease-out}
- @keyframes moneyLift{50%{transform:translateY(-3px) rotate(-4deg)}}
+ body:not(.calm) .moneyList [aria-pressed=true] .moneyArt i{animation:moneyLift .56s ease-out}
+ body:not(.calm) .moneyList [aria-pressed=true] .moneyArt:after,
+ body:not(.calm) .moneyList [aria-pressed=true] .moneyArt i:after{animation:packSparkle .72s ease-in-out}
+ @keyframes moneyLift{35%{transform:translateY(-6%) rotate(-4deg)}68%{transform:translateY(1%)}85%{transform:translateY(-2%) rotate(2deg)}}
+ @keyframes packSparkle{25%{transform:scale(.45)}65%{transform:scale(1.6) rotate(90deg)}}
 }
 
 #keybuy svg{width:21px;height:21px;vertical-align:middle}

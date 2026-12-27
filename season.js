@@ -100,85 +100,70 @@ const CurrencyShop=(()=>{
   return options
  }
  function prices(tier){
-  if(!tier)return offers.map(()=>'—');
-  const [,currency,base]=tier;
-  const php=currency==='PHP';
+  if(!tier)return offers.map(()=>({label:'—',cost:0}));
+  const [,currency,base]=tier,php=currency==='PHP';
   const format=new Intl.NumberFormat(php?'en-PH':navigator.language,{
    style:'currency',currency,currencyDisplay:'narrowSymbol',minimumFractionDigits:0
   });
-  return offers.map(([pesos,step])=>format.format(php?pesos:base*step))
+  return offers.map(([pesos,step])=>{
+   const cost=php?pesos:base*step;
+   return {cost,label:format.format(cost)}
+  })
  }
- // Reuse the original heart coins and faceted gems. Larger packs have fuller piles.
- const piles=[
-  [[50,23,45,0]],
-  [[36,24,37,-16],[63,23,40,11]],
-  [[31,28,34,-18],[69,28,34,18],[50,19,38,0]],
-  [[39,18,31,-13],[61,18,31,14],[24,30,30,-21],[76,30,30,21],[50,29,38,0]],
-  [[50,14,30,0],[30,22,28,-21],[70,22,28,21],[17,33,23,-26],[83,33,23,26],[41,31,31,-9],[60,31,31,14]],
-  [[43,13,26,-9],[57,13,26,10],[22,23,29,-27],[78,23,29,27],[37,27,32,-8],[63,27,32,8],[14,34,21,-25],[86,34,21,25],[50,32,31,0]],
-  [[50,12,26,0],[33,17,27,-17],[67,17,27,17],[19,24,28,-20],[81,24,28,20],[49,25,33,0],[11,35,20,-29],[89,35,20,29],[29,33,26,-12],[71,33,26,12],[50,34,28,0]]
- ];
- function art(icon,i){
-  return `<svg class="moneyArt" viewBox="0 -2 100 54" aria-hidden="true">
-   <ellipse cx="50" cy="43" rx="${18+i*4}" ry="5" fill="#633419" opacity=".11"/>
-   ${piles[i].map(([x,y,w,a])=>`<use href="#${icon}" transform="translate(${x} ${y}) rotate(${a}) scale(${w/40}) translate(-20 -20)"/>`).join('')}
-  </svg>`
- }
- const arrow=(name,step)=>`<button type="button" class="moneyArrow" data-step="${step}" aria-label="${step<0?'Previous':'Next'} ${name} packs">
-  <svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#fffaf0"/><path d="${step<0?'M19 9l-7 7 7 7':'M13 9l7 7-7 7'}" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
- </button>`;
  function shelf(name,icon,col,price){
+  const rates=offers.map((p,i)=>price[i].cost?p[col]/price[i].cost:0);
+  const best=Math.max(...rates),isCoin=icon==='coin';
   return `<section class="moneyRow ${icon}Row" tabindex="-1" aria-label="${name} packs">
-   <div class="moneyTitle"><h3>${icon==='coin'?coin:gem}${name}</h3>${arrow(name,-1)}${arrow(name,1)}</div>
-   <div class="moneyList">${offers.map((p,i)=>`<button type="button" data-col="${col}" data-tier="${i}" aria-pressed="false" aria-label="Preview ${p[col].toLocaleString()} ${name}, ${price[i]}">
-     ${art(icon,i)}<b>${p[col].toLocaleString()}</b><span>${price[i]}</span>
-    </button>`).join('')}</div>
-   <div class="moneyDetail" role="status" hidden></div>
+   <div class="moneyTitle">
+    <h3>${isCoin?coin:gem}${name}</h3>
+    <button type="button" data-jump="${isCoin?'gem':'coin'}">${isCoin?'Diamonds ↑':'Coins ↓'}</button>
+   </div>
+   <div class="moneyList">${offers.map((p,i)=>{
+    const badge=best>0&&rates[i]===best,amount=p[col].toLocaleString();
+    return `<button type="button" data-col="${col}" data-tier="${i}" style="--slot:${i*100/6}%" aria-pressed="false" aria-label="Preview ${amount} ${name}, ${price[i].label}${badge?', best value':''}">
+     <b>${isCoin?coin:gem}${amount}</b>
+     <span class="moneyArt" aria-hidden="true"><i></i></span>
+     ${badge?'<strong>Best value</strong>':''}
+     <span class="packPrice">${price[i].label}</span>
+    </button>`
+   }).join('')}</div>
   </section>`
  }
-
- function bindRow(row){
-  const list=row.querySelector('.moneyList'),info=row.querySelector('.moneyDetail');
-  const arrows=row.querySelectorAll('[data-step]'),cards=list.querySelectorAll('[data-tier]');
-  const update=()=>{
-   arrows[0].disabled=list.scrollLeft<=1;
-   arrows[1].disabled=list.scrollLeft>=list.scrollWidth-list.clientWidth-1
+ function bindCards(B,react){
+  const cards=Array.from(B.querySelectorAll('[data-tier]')),total=$('packtotal');
+  let selected;
+  const reset=()=>{
+   if(selected)selected.setAttribute('aria-pressed','false');
+   selected=null;
+   total.removeAttribute('aria-label');total.textContent='Preview only'
   };
-  function move(step){
-   const stride=cards[1].offsetLeft-cards[0].offsetLeft;
-   if(!stride)return;
-   const page=Math.max(1,Math.floor((list.clientWidth+8)/stride));
-   list.scrollTo({left:(Math.round(list.scrollLeft/stride)+page*step)*stride,
-    behavior:S.calm||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
-  }
-  arrows.forEach(a=>a.onclick=()=>move(+a.dataset.step));
-  list.addEventListener('scroll',update,{passive:true});
-  row.addEventListener('keydown',e=>{
-   if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
-   e.preventDefault();e.stopPropagation();
-   const step=e.key==='ArrowRight'?1:-1;
-   if(e.target.dataset.tier!=null)cards[clamp(+e.target.dataset.tier+step,0,cards.length-1)].focus();
-   else move(step)
+  B.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{
+   reset();focusRow(b.dataset.jump)
   });
-  cards.forEach(b=>b.onclick=()=>{
-   const show=b.getAttribute('aria-pressed')!=='true';
-   cards.forEach(c=>c.setAttribute('aria-pressed',String(c===b&&show)));
-   info.hidden=!show;
-   if(!show)return;
-   const col=+b.dataset.col,amount=offers[+b.dataset.tier][col],isCoin=col===3;
-   const current=isCoin?S.coins:S.dia,name=isCoin?'Coins':'Diamonds';
-   info.textContent=`Preview: ${current.toLocaleString()} + ${amount.toLocaleString()} = ${(current+amount).toLocaleString()} ${name}`;
-   const holder=$('mkbody'),below=info.gbox().bottom-holder.gbox().bottom;
-   if(below>0)holder.scrollTop+=below+6
-  });
-  update();
-  if(typeof ResizeObserver==='function')new ResizeObserver(update).observe(list)
+  cards.forEach((b,index)=>{
+   b.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.stopPropagation();e.preventDefault();
+    cards[index+(e.key==='ArrowRight'?1:-1)]?.focus()
+   };
+   b.onclick=()=>{
+    const close=selected===b;
+    reset();
+    if(close)return;
+    selected=b;b.setAttribute('aria-pressed','true');
+    const col=+b.dataset.col,i=+b.dataset.tier,isCoin=col===3;
+    const balance=(isCoin?S.coins:S.dia)+offers[i][col];
+    total.innerHTML=`Preview ${isCoin?coin:gem}${balance.toLocaleString()}`;
+    total.setAttribute('aria-label',`Preview balance, ${balance.toLocaleString()} ${isCoin?'Coins':'Diamonds'}`);
+    react?.(isCoin?'coin':'gem',i)
+   }
+  })
  }
- function packs(B){
+ function packs(B,react){
   const auto=autoRegion(),active=regions.get(chosen||auto),price=prices(active);
   B.innerHTML=`<div class="currencyShop">
     <div class="currencyHead">
-     <span>Preview only<small>Purchases are off</small></span>
+     <span><b id="packtotal" role="status">Preview only</b><small>Purchases are off</small></span>
      <select id="packregion" aria-label="Price region">
       <option value="">${auto?'Auto · '+regions.get(auto)[1]:'Choose region'}</option>${regionOptions()}
      </select>
@@ -186,21 +171,22 @@ const CurrencyShop=(()=>{
     ${shelf('Diamonds','gem',2,price)}
     ${shelf('Coins','coin',3,price)}
    </div>`;
-  B.querySelectorAll('.moneyRow').forEach(bindRow);
+  bindCards(B,react);
   const picker=$('packregion');
   picker.value=chosen;
   picker.onchange=()=>{
+   const y=B.scrollTop;
    chosen=regions.has(picker.value)?picker.value:'';
-   packs(B);$('packregion').focus({preventScroll:true})
+   packs(B,react);B.scrollTop=y;
+   $('packregion').focus({preventScroll:true})
   }
  }
- // Only move the Market sheet, including when a phone rotates the game.
+ // Offset inside the Market only, even when the game is rotated.
  function focusRow(icon){
   const body=$('mkbody'),row=body.querySelector('.'+icon+'Row');
   if(!row)return;
   row.focus({preventScroll:true});
-  const fitsAtTop=row.offsetTop+row.offsetHeight<=body.clientHeight;
-  body.scrollTop=icon==='gem'&&fitsAtTop?0:row.offsetTop
+  body.scrollTop=icon==='gem'?0:Math.max(0,row.offsetTop-body.querySelector('.currencyHead').offsetHeight)
  }
  return {packs,focusRow}
 })();

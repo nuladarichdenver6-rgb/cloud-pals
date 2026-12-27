@@ -3710,18 +3710,41 @@ const Market=(()=>{
   const m=s.keeper=X.make({...Boxes.plain('s2'),hat:'h62',suit:'w64',specs:'g1',shoes:'f62'});m.root.scale.setScalar(.92);sc.add(m.root);m.x=null;
   const f=s.sir=X.make({...Boxes.plain('s2'),...SIRSET});f.root.scale.setScalar(.92);f.root.position.set(5*GAP-2.9,0,.15);f.root.rotation.y=.28;sc.add(f.root);
   s.ped=X.group(0,0,1.7,sc);X.add(new T.CylinderGeometry(1.35,1.5,.3,48),X.mat('#fff0c4'),0,.15,0,s.ped);s.ring=X.add(new T.TorusGeometry(1.36,.09,10,56),X.mat('#ffc94a'),0,.3,0,s.ped);s.ring.rotation.x=PI/2;s.hold=X.group(0,.3,0,s.ped);s.ped.visible=false;
-  setPal()}
+  setPal(null,TABS5[tabI][0]==='currency')}
  const setStar=()=>Boxes.sets().find(x=>!x.perm).star[0];
  // my own pal: on the big stage in the week's set, or on the stand in the thing I tapped
- function setPal(x){Demo.end();if(s.me){X.free(s.me.root);s.me.root.parent&&s.me.root.parent.remove(s.me.root);s.me=null}for(const k of['pet','cloud','tag'])if(s[k]){if(k==='tag'){s.tag.material.map.dispose();s.tag.material.dispose()}else X.free(s[k]);s[k].parent&&s[k].parent.remove(s[k]);s[k]=null}
-  const L=look();if(x)L[x.kind]=Hair.of(x.id,previewColor);else for(const i of setNow().ids)L[byId(i).kind]=i;
+ function setPal(x,currency=false){s.currency=currency;s.cheer=null;Demo.end();if(s.me){X.free(s.me.root);s.me.root.parent&&s.me.root.parent.remove(s.me.root);s.me=null}for(const k of['pet','cloud','tag'])if(s[k]){if(k==='tag'){s.tag.material.map.dispose();s.tag.material.dispose()}else X.free(s[k]);s[k].parent&&s[k].parent.remove(s[k]);s[k]=null}
+  const L=look();if(x)L[x.kind]=Hair.of(x.id,previewColor);else if(!currency)for(const i of setNow().ids)L[byId(i).kind]=i;
   // Preview the garment even if the player has no pet equipped. This is a local look.
   if(x?.kind==='petw'&&(!L.pet||L.pet==='p0'))L.pet='p62';
   const o=s.me=X.make(L);if(L.pet&&L.pet!=='p0'){s.pet=X.pet(L.pet,L.petw)}
-  if(x){s.hold.add(o.root);if(s.pet)s.hold.add(s.pet);if(x.kind==='stage'){s.cloud=X.cloud(x.id);s.hold.add(s.cloud)}if(x.kind==='tag'||x.kind==='frame'){s.tag=Game.tagOf({name:S.name,you:true,look:L});s.tag.scale.set(2.5,.53,1);s.hold.add(s.tag)}}
+  if(x||currency){s.hold.add(o.root);if(s.pet)s.hold.add(s.pet);if(x?.kind==='stage'){s.cloud=X.cloud(x.id);s.hold.add(s.cloud)}if(x?.kind==='tag'||x?.kind==='frame'){s.tag=Game.tagOf({name:S.name,you:true,look:L});s.tag.scale.set(2.5,.53,1);s.hold.add(s.tag)}}
   else{o.root.position.set(0,.6,-2.2);s.sc.add(o.root);if(s.pet)s.sc.add(s.pet)}s.t0=t;yaw=x&&x.kind==='back'?2.7:0}
+ // The Currency stall uses the equipped Pal on the existing preview stand.
+ function previewPack(icon,i){
+  if(!s?.currency)return;
+  $('mksay').classList.remove('on');
+  Snd.play(icon==='coin'?'coin':'ding',{v:.55});
+  s.cheer=S.calm||matchMedia('(prefers-reduced-motion: reduce)').matches?null:
+   {start:t,height:.25+i*.045,side:icon==='coin'?1:-1}
+ }
+ function posePack(o,live){
+  let y=0;
+  if(s.cheer){
+   const {start,height,side}=s.cheer,u=(t-start)/.66;
+   if(!live||u>=1)s.cheer=null;
+   else{
+    const p=u<.7?u/.7:(u-.7)/.3,lift=Math.sin(PI*u);
+    y=height*4*p*(1-p)*(u<.7?1:.18);
+    o.arms[0].rotation.z-=lift*2;o.arms[1].rotation.z+=lift*2;
+    o.head.rotation.z+=lift*side*.18;
+    if(lift>.5)glad(o)
+   }
+  }
+  o.root.position.set(0,y,0);o.root.rotation.y=Math.sin(t*.85)*.16*live
+ }
  // ---- what the shopkeeper says ----
- const LINE={currency:['Swipe to see the bigger packs.','Tap a pack to see how much you’d have.'],feat:['Look at this set. I sewed it myself.','Best of the week, right here.'],boxes:['Something is moving in there.','Five boxes on the shelf this week!'],acc:['Fresh stock this morning.','That hat would look great on you.'],pals:['They can’t wait to meet you.','Pick a friend, any friend.'],made:['Look what other pals made!','Try one on!','Found a favorite?'],tokens:['Trade your Paw Tokens here.','Doubles are never wasted.'],buy:['Lovely choice!','Wear it in good health!','I knew you would like it.'],poor:['Not enough coins yet. I’ll keep it warm.','Play a match and come back.'],hi:['Mind the snow, it’s slippery.','Hot cocoa after work. That’s the plan.','Boop! That tickles.']};
+ const LINE={currency:['Treasure chests down below!','Tap a pack to preview your balance.'],feat:['Look at this set. I sewed it myself.','Best of the week, right here.'],boxes:['Something is moving in there.','Five boxes on the shelf this week!'],acc:['Fresh stock this morning.','That hat would look great on you.'],pals:['They can’t wait to meet you.','Pick a friend, any friend.'],made:['Look what other pals made!','Try one on!','Found a favorite?'],tokens:['Trade your Paw Tokens here.','Doubles are never wasted.'],buy:['Lovely choice!','Wear it in good health!','I knew you would like it.'],poor:['Not enough coins yet. I’ll keep it warm.','Play a match and come back.'],hi:['Mind the snow, it’s slippery.','Hot cocoa after work. That’s the plan.','Boop! That tickles.']};
  function say(k){$('mksay').textContent=any(LINE[k]);$('mksay').classList.add('on');sayT=4.2}
  // ---- the sheet with the goods ----
  const tile=(x,o={})=>{const own=has(x);return`<button class="good rar-${Items.rar(x)}${own?' sold':''}" data-x="${x.id}">${pic(x.hair?byId(Hair.of(x.id,previewColor)):x)}<b>${x.name}</b><span>${own?'Sold':x.cost?`${coin}${Live.was(x)}${x.cost.toLocaleString()}`:x.how&&x.how.key==='dia'?`${gem}${Live.was(x)}${x.how.n}`:'Earn it'}</span>${Deals.tag(x)}</button>`};
@@ -3740,11 +3763,16 @@ const Market=(()=>{
  }
  function open1(k,x){if(!gl||view!=='home')return;if(k==='diamonds')k='currency';if(open)close(true);if(x?.arrival)arrivalKind=x.kind;Alive.clear();go('market');$('hero').style.zIndex=2;if(k){const i=TABS5.findIndex(q=>q[0]===k);if(i>=0)tabI=i}Snd.song('pick');Snd.play('open');t=0;near=0;busy=false;st='row';cur=null;previewColor=S.hairc;shelfY=0;Boutique.start();build();cx=tabI*GAP;s.keeper.x=cx-2;S.mk.dot=String(dayN());day0=dayN()+'/'+Boxes.week()+'/'+Boutique.live();Stall.seen();keep();dots();list();News.look();Stall.load().then(l=>{if(l.length)again()});say(TABS5[tabI][0]);if(x)pick1(x);$('mkback').focus({preventScroll:true})}
  function tabTo(i){i=Math.max(0,Math.min(TABS5.length-1,i));if(i===tabI&&st==='row')return;tabI=i;Snd.play('flick');list();say(TABS5[i][0])}
- function list(){st='row';cur=null;if(s.ped.visible){s.ped.visible=false;setPal()}$('mkcard').hidden=true;$('mksheet').hidden=false;const k=TABS5[tabI][0];
+ function list(){
+  st='row';cur=null;
+  const k=TABS5[tabI][0],currency=k==='currency';
+  if(s.currency!==currency||(!currency&&s.ped.visible))setPal(null,currency);
+  s.ped.visible=currency;
+  $('mkcard').hidden=true;$('mksheet').hidden=false;
   $('mktabs').innerHTML=TABS5.map(([q,n,i],j)=>`<button data-m="${j}" aria-pressed="${j===tabI}">${q==='currency'?'<svg aria-hidden="true" class="currencyIcon" viewBox="0 0 62 40"><use href="#coin"/><use href="#gem" transform="translate(24 4) scale(.92)"/></svg>':Icons.img(i)}${q==='acc'?'<span class="mlg">Accessories</span><span class="msm">Hats</span>':`<span>${n}</span>`}</button>`).join('');$('mktabs').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>tabTo(+b.dataset.m));
   const tabs=$('mktabs'),selected=tabs.querySelector('[aria-pressed=true]');
   if(selected)tabs.scrollLeft=Math.max(0,selected.offsetLeft-(tabs.clientWidth-selected.offsetWidth)/2);
-  const B=$('mkbody');if(k==='currency')Boutique.packs(B);else if(k==='feat'){const q=setNow();B.innerHTML=`<div class="mkh"><div><h2>${q.name} set</h2><p>${S.setsGot.includes(q.id)?`You finished it. Dance: ${q.dance}`:`Get all 5 to learn the dance ${q.dance}`}</p></div><span class="tick">New set in <b data-cd="w"></b></span></div><div class="goods five5">${q.ids.filter(i=>!Deals.hid(i)).map(i=>tile(byId(i))).join('')}</div>`;B.insertAdjacentHTML('afterbegin',Deals.shelf(tile)+Stall.shelf())}
+  const B=$('mkbody');if(k==='currency')Boutique.packs(B,previewPack);else if(k==='feat'){const q=setNow();B.innerHTML=`<div class="mkh"><div><h2>${q.name} set</h2><p>${S.setsGot.includes(q.id)?`You finished it. Dance: ${q.dance}`:`Get all 5 to learn the dance ${q.dance}`}</p></div><span class="tick">New set in <b data-cd="w"></b></span></div><div class="goods five5">${q.ids.filter(i=>!Deals.hid(i)).map(i=>tile(byId(i))).join('')}</div>`;B.insertAdjacentHTML('afterbegin',Deals.shelf(tile)+Stall.shelf())}
   else if(k==='boxes')B.innerHTML=`<div class="mkh"><div><h2>Animal Boxes</h2><p>${Offers.price('box',15000).toLocaleString()} coins or ${Offers.price('box',15)} Diamonds each.</p></div><span class="tick">Weekly boxes change in <b data-cd="b"></b></span></div><div class="goods three">${Boxes.sets().map((x,i)=>`<button class="good box" data-b="${i}"><img alt="" src="${NOPIC}" data-id="box:${x.k}"><b>${x.name}</b><span>${x.ids.filter(z=>S.own.includes(z)).length} of ${x.ids.length} found</span>${x.perm?'':'<small>This week</small>'}</button>`).join('')}</div><button class="puff" id="mkodds">Chances</button>`;
   else if(k==='acc'){const d=stock('d'),w=stock('w');B.innerHTML=newShelf()+`<div class="mkh"><h2>Today</h2><span class="tick">New stock in <b data-cd="d"></b></span></div>${d.length?`<div class="goods">${d.map(x=>tile(x)).join('')}</div>`:'<p>You own everything from this shelf.</p>'}<div class="mkh"><h2>This week</h2><span class="tick">New in <b data-cd="b"></b></span></div>${w.length?`<div class="goods two2">${w.map(x=>tile(x)).join('')}</div>`:'<p>You own every special item.</p>'}${Boutique.live()?`<div class="mkh" id="mkhair"><div><h2>Hair</h2><span class="tick">Leaves in <b data-cd="a"></b></span><p>Wear it like a hat. Try a color. Tap Wear it to keep it.</p></div></div>${Hair.row(previewColor)}<div class="goods">${Hair.items.filter(x=>available(x)&&!Deals.hid(x.id)).sort((a,b)=>has(a)-has(b)||a.cost-b.cost).map(x=>tile(x)).join('')}</div>`:''}<div class="mkh"><div><h2>${Season.N[Season.now()]} outfits</h2><p>They come back every year.</p></div><span class="tick">Here for ${Season.ends()} more ${Season.ends()===1?'day':'days'}</span></div><div class="goods three">${Season.items.filter(x=>Season.open(x)&&!Deals.hid(x.id)).map(x=>tile(x)).join('')}</div><button class="puff big" id="mkearn">Things you can earn</button>`}
   else if(k==='pals')B.innerHTML=`<div class="mkh"><h2>Pals</h2><span class="tick">Always here</span></div><div class="goods">${ALL.filter(x=>x.kind==='pal'&&!x.skin&&x.cost&&!Deals.hid(x.id)).sort((a,b)=>has(a)-has(b)||a.cost-b.cost).map(x=>tile(x)).join('')}</div><div class="mkh"><div><h2>Baby pals</h2><p>They run after you everywhere.</p></div></div><div class="goods">${ALL.filter(x=>x.v==='baby'&&!Deals.hid(x.id)).sort((a,b)=>has(a)-has(b)).map(x=>tile(x)).join('')}</div>`;
@@ -3792,8 +3820,8 @@ const Market=(()=>{
   {const m=s.keeper,side=tall?-2.05:-2.35,tx=Math.min(X0,4*GAP)+(tabI===0?-3.1:side-.55),d=tx-m.x,go1=Math.abs(d)>.12;m.x+=Math.sign(d)*Math.min(Math.abs(d),dt*(Math.abs(d)>3?13:5));idle(m,t);const w=go1?t*13:0,z=tabI===0?.3:.15;m.root.position.set(m.x,go1?Math.abs(Math.sin(w))*.14*live:joy?Math.abs(Math.sin(t*8))*.35*live:0,z);m.root.rotation.y=go1?Math.sign(d)*1.2:.28;if(go1){m.legs[0].rotation.x=Math.sin(w)*.8;m.legs[1].rotation.x=-Math.sin(w)*.8}else{m.legs[0].rotation.x=m.legs[1].rotation.x=0}
    if(joy){m.arms[0].rotation.z=-2.4;m.arms[1].rotation.z=2.4;glad(m)}else if(s.shrug){m.arms[0].rotation.z=-1.3;m.arms[1].rotation.z=1.3;m.head.rotation.z=.2}else if(!go1&&t%7<1.7)m.arms[1].rotation.z=2.2+Math.sin(t*11)*.35*live;m.root.scale.setScalar(.92);Pals.sway(m,t,go1?.5:.1,0)}
   // my pal
-  {const o=s.me,x=cur,k=x&&x.kind;s.ped.position.x=X0+(tall?.35:.6);idle(o,t);if(!drag)yaw*=k==='back'?1:Math.exp(-dt*.5);const T0=t-s.t0,pop=Math.min(1,T0*3);let y=0,ry=yaw+Math.sin(t*.7)*.25*live;if(k!=='ko')Demo.end();if(k==='trail'){ry=yaw+.9;y=Demo.trail(o,x,t,dt,dust);if(dust)void 0}else if(k==='pose'||k==='lose'){const m=Motion.put(o,x.v,t%4.2);y=m.y;ry=yaw+m.ry}else if(k==='ko'){Demo.ride(o,x.id,t,s.hold,.62)}else if(live&&T0<1.1){y=Math.sin(Math.min(1,T0)*PI)*.7;ry=yaw+T0/1.1*PI*2*(k==='back'?0:1)}
-   if(x){if(k!=='ko'){o.root.position.set(0,y,0);o.root.rotation.y=ry;o.root.scale.setScalar(.7+.3*pop)}}else{o.root.position.set(0,.6+Math.abs(Math.sin(t*2.6))*.12*live,-2.2);o.root.rotation.y=Math.sin(t*.8)*.4+yaw}Pals.sway(o,t,.15,0);if(s.pet){const p=s.pet,b=x?{x:0,y:0,z:0}:{x:0,y:.6,z:-2.2};p.position.set(b.x+(p.baby?1.3:1.45),b.y+(p.baby?p.foot+Math.abs(Math.sin(t*3))*.09*live:1.5+Math.sin(t*2)*.12*live),b.z+(p.baby?.55:.3));Pals.petMotion(p,t,live)}if(s.tag)s.tag.position.set(0,(o.top||2.7)+.3,.2);if(s.cloud)s.cloud.position.y=-.1;s.ring.material.color.copy(Pals.col(x?RARE[Items.rar(x)][1]:'#ffc94a'))}
+  {const o=s.me,x=cur,k=x&&x.kind;s.ped.position.x=X0+(s.currency?(tall?0:-.75):tall?.35:.6);idle(o,t);if(!drag)yaw*=k==='back'?1:Math.exp(-dt*.5);const T0=t-s.t0,pop=Math.min(1,T0*3);let y=0,ry=yaw+Math.sin(t*.7)*.25*live;if(k!=='ko')Demo.end();if(k==='trail'){ry=yaw+.9;y=Demo.trail(o,x,t,dt,dust);if(dust)void 0}else if(k==='pose'||k==='lose'){const m=Motion.put(o,x.v,t%4.2);y=m.y;ry=yaw+m.ry}else if(k==='ko'){Demo.ride(o,x.id,t,s.hold,.62)}else if(live&&T0<1.1){y=Math.sin(Math.min(1,T0)*PI)*.7;ry=yaw+T0/1.1*PI*2*(k==='back'?0:1)}
+   if(s.currency)posePack(o,live);else if(x){if(k!=='ko'){o.root.position.set(0,y,0);o.root.rotation.y=ry;o.root.scale.setScalar(.7+.3*pop)}}else{o.root.position.set(0,.6+Math.abs(Math.sin(t*2.6))*.12*live,-2.2);o.root.rotation.y=Math.sin(t*.8)*.4+yaw}Pals.sway(o,t,.15,0);if(s.pet){const p=s.pet,b=x||s.currency?{x:0,y:0,z:0}:{x:0,y:.6,z:-2.2};p.position.set(b.x+(p.baby?1.3:1.45),b.y+(p.baby?p.foot+Math.abs(Math.sin(t*3))*.09*live:1.5+Math.sin(t*2)*.12*live),b.z+(p.baby?.55:.3));Pals.petMotion(p,t,live)}if(s.tag)s.tag.position.set(0,(o.top||2.7)+.3,.2);if(s.cloud)s.cloud.position.y=-.1;s.ring.material.color.copy(Pals.col(x?RARE[Items.rar(x)][1]:'#ffc94a'))}
   if(live&&Math.random()<dt*(S.less?4:12))dust.add('snow',cx+rnd(-6,6),7,rnd(-3,4),{size:rnd(.09,.19),life:9,vy:-.85,sway:.4,rot:rnd(0,6),spin:.5,a:.95});dust.step(dt,gl);
   cam.aspect=scW()/scH();const D=(tall?Math.max(13.5,8.6/(.268*cam.aspect)/2.05):low?13.5:14.5),d=D+(tall?9.5-D:8.6-D)*near*.62,yy=tall?3.4:3.3;const ox=tall?.0:-.75*(1-near);cam.position.set(cx+ox+near*.3,yy-near*.6,d);cam.lookAt(cx+ox+near*.3,2.15-near*.35,-1+near*2);cam.setViewOffset(scW(),scH(),tall?0:scW()*.215,tall?scH()*(.235-near*.06):0,scW(),scH());gl.setScissorTest(false);gl.render(s.sc,cam)}
  function wire(r){gl=r;cam=new T.PerspectiveCamera(30,1,.1,160);$('mkback').onclick=back1;let ray=new T.Raycaster();
