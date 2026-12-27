@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>Cloud Pals · Diamond splits</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#302843;font:17px/1.44 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:linear-gradient(#bfe9ff,#fff4df);min-height:100svh;padding:16px;display:grid;align-items:center}
+main{width:min(100%,460px);min-width:0;justify-self:center;padding:24px 19px;background:#fffdf7;border-radius:26px;box-shadow:0 5px #765e5433}
+h1{font-size:29px;letter-spacing:-.75px;margin:6px 0}
+p{margin:10px 0 18px}
+small{font-size:13px;font-weight:700;color:#644780;letter-spacing:1px}
+button,a{font:inherit;text-decoration:none;text-align:center;display:block;padding:15px 8px;min-height:50px;cursor:pointer;margin:12px 0 6px;width:100%;border:0;border-radius:18px;background:#71e1bf;color:#1e3741;font-weight:700;box-shadow:0 3px #3fb790}
+a{background:#5e4489;color:white;box-shadow:0 3px #3d2e61}
+[hidden]{display:none!important}
+summary{margin-top:18px;cursor:pointer;font-weight:600}
+textarea{width:100%;height:32svh;resize:vertical;font:16px/1.38 ui-monospace,monospace}
+#result{font-size:16px}strong{color:#4f3482}
+</style></head>
+<body><main><small>CLOUD PALS · OWNER SETUP</small>
+<h1>Diamond splits</h1>
+<p>This update adds separate Market and Club Shop settings. Both start at 65% for the maker or club and 35% for the shop.</p>
+<button id="copy">Copy SQL</button>
+<div id="result" role="status" aria-live="polite"></div>
+<section hidden id="next">
+<p>Choose <strong>cloud-pals</strong>. In a blank SQL Editor, press and hold, tap <strong>Paste</strong>, then tap the green <strong>Run</strong> button.</p>
+<a href="https://supabase.com/dashboard/project/_/sql/new" target="_blank" rel="noopener noreferrer">Open Supabase SQL Editor ↗</a>
+<p>Look for <strong>Diamond splits ready</strong> in the results.</p>
+</section>
+<details id="panel"><summary>Review SQL or copy manually</summary>
+<p>Only run this in your Cloud Pals project. It updates the two existing functions and adds a private settings table. It leaves past sales unchanged.</p>
+<textarea aria-label="Cloud Pals install script" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" readonly id="sql">-- Private helpers for the existing ca_admin and ca_goods transactions.
+-- Run as the role that owns those functions. No browser role receives access.
+begin;
+create schema if not exists cp_payout;
+revoke all on schema cp_payout from public, anon, authenticated;
+
+-- Append-only versions. Both shop rates change together, and concurrent
+-- updates to the same revision cannot overwrite one another.
+create table if not exists cp_payout.policy (
+  rev integer primary key check (rev &gt; 0),
+  market smallint not null check (market between 0 and 100),
+  club smallint not null check (club between 0 and 100),
+  changed_at timestamptz not null default clock_timestamp()
+);
+alter table cp_payout.policy enable row level security;
+revoke all on table cp_payout.policy from public, anon, authenticated;
+insert into cp_payout.policy(rev,market,club) values(1,65,65)
+on conflict (rev) do nothing;
+
+-- Call only inside ca_admin after verifying the session belongs to the owner.
+create or replace function cp_payout.manage(action text, data jsonb)
+returns jsonb language plpgsql security invoker set search_path=pg_catalog as $$
+declare
+  prev cp_payout.policy%rowtype;
+  next_policy cp_payout.policy%rowtype;
+begin
+  select * into strict prev from cp_payout.policy order by rev desc limit 1;
+  if action = 'get_splits' then
+    return to_jsonb(prev) - 'changed_at';
+  end if;
+  if action is distinct from 'set_splits' or
+     jsonb_typeof(data-&gt;'rev') is distinct from 'number' or
+     jsonb_typeof(data-&gt;'market') is distinct from 'number' or
+     jsonb_typeof(data-&gt;'club') is distinct from 'number' or
+     (data-&gt;&gt;'market') !~ '^([0-9]{1,2}|100)$' or
+     (data-&gt;&gt;'club') !~ '^([0-9]{1,2}|100)$' then
+    return '{"e":"bad"}'::jsonb;
+  end if;
+  if data-&gt;&gt;'rev' &lt;&gt; prev.rev::text then
+    return '{"e":"conflict"}'::jsonb;
+  end if;
+  insert into cp_payout.policy(rev,market,club)
+    values(prev.rev+1,(data-&gt;&gt;'market')::smallint,(data-&gt;&gt;'club')::smallint)
+    on conflict(rev) do nothing returning * into next_policy;
+  if not found then return '{"e":"conflict"}'::jsonb; end if;
+  return to_jsonb(next_policy) - 'changed_at';
+end;
+$$;
+
+-- Use the stored listing's shop and actual paid amount. Floor only the
+-- beneficiary share. The remainder always balances, even at an odd price.
+create or replace function cp_payout.amounts(shop text, paid integer)
+returns table (rev integer, net integer, retained integer)
+language plpgsql stable security invoker set search_path=pg_catalog as $$
+begin
+  if shop is null or shop not in ('m','c') or paid is null or paid&lt;0 then
+    raise exception 'Invalid shop or sale amount' using errcode='22023';
+  end if;
+  return query
+  select a.version, a.earnings, paid-a.earnings
+  from (
+    select p.rev as version,
+      (paid::bigint * (case shop when 'm' then p.market else p.club end) / 100)::integer as earnings
+    from cp_payout.policy p order by p.rev desc limit 1
+  ) a;
+end;
+$$;
+revoke all on function cp_payout.manage(text,jsonb) from public, anon, authenticated;
+revoke all on function cp_payout.amounts(text,integer) from public, anon, authenticated;
+
+-- This only updates the two exact
+-- function versions exported by the project owner. The original session
+-- checks, grants, listing fees, ledger, club deposits and gifts stay in place.
+do $install$
+declare
+  target regprocedure;
+  body_text text;
+  fingerprint text;
+  definition text;
+begin
+  if not exists(select 1 from cp_payout.policy) then
+    raise exception 'Missing payout settings';
+  end if;
+
+  target := 'public.ca_admin(text,text,jsonb)'::regprocedure;
+  select p.prosrc into strict body_text from pg_catalog.pg_proc p
+    where p.oid=target and p.prosecdef and p.proowner=current_user::regrole;
+  fingerprint := encode(sha256(convert_to(replace(body_text,E'\r\n',E'\n'),'UTF8')),'hex');
+  if fingerprint='59abe212d454674f3be1e39e0abe8beb5f21de54a961b727a24eb4c9ee9bf21e' then
+    definition := pg_catalog.pg_get_functiondef(target);
+    definition := replace(definition,$old$ if not ad and not(act='home'$old$,$new$ -- Owner only, after account, suspension, staff and request checks.
+ if act in ('get_splits','set_splits') then
+   if ad is not true then return '{"e":"no"}'; end if;
+   return cp_payout.manage(act,x);
+ end if;
+ if not ad and not(act='home'$new$);
+    execute definition;
+  end if;
+  select p.prosrc into strict body_text from pg_catalog.pg_proc p where p.oid=target;
+  if encode(sha256(convert_to(replace(body_text,E'\r\n',E'\n'),'UTF8')),'hex')&lt;&gt;'0f5cce5d30ef175dac1b6307993c435743727c994bac70802d2f7dfe6d5ab889' then
+    raise exception 'ca_admin differs from the supplied export. Get a fresh export before updating.';
+  end if;
+
+  target := 'public.ca_goods(text,text,jsonb)'::regprocedure;
+  select p.prosrc into strict body_text from pg_catalog.pg_proc p
+    where p.oid=target and p.prosecdef and p.proowner=current_user::regrole;
+  fingerprint := encode(sha256(convert_to(replace(body_text,E'\r\n',E'\n'),'UTF8')),'hex');
+  if fingerprint='45d7ece0f9d3839efa308b0b862a3dc626c13f2fc51740425010f925f4e9fa38' then
+    definition := pg_catalog.pg_get_functiondef(target);
+    definition := replace(definition,$old$ return jsonb_build_object('now',now(),'l',$old$,$new$ -- Net quote uses the same channel and rounding as settlement.
+ if x ? 'quote' then
+   if jsonb_typeof(x-&gt;'quote') is distinct from 'number'
+      or (x-&gt;&gt;'quote') !~ '^[0-9]{1,10}$' then return '{"e":"bad"}'; end if;
+   return (select jsonb_build_object('net',cp.net,'rev',cp.rev)
+           from cp_payout.amounts(w,(x-&gt;&gt;'quote')::integer) cp);
+ end if;
+ return jsonb_build_object('now',now(),'l',$new$);
+    definition := replace(definition,$old$ perform 1 from game.accounts z where z.id=i for update;select z.* into m$old$,$new$ -- Refuse an obsolete quote before any listing fee is taken.
+ -- Earlier clients only know the original 65% share.
+ if not exists (
+   select 1 from (select * from cp_payout.policy order by rev desc limit 1) cp
+   where case when x ? 'rev' then x-&gt;'rev'=to_jsonb(cp.rev)
+              else (case w when 'm' then cp.market else cp.club end)=65 end
+ ) then return '{"e":"split_changed"}'; end if;
+ perform 1 from game.accounts z where z.id=i for update;select z.* into m$new$);
+    definition := replace(definition,$old$sm:=(p*65)/100;$old$,$new$select cp.net into strict sm from cp_payout.amounts(g.place::text,p) cp;$new$);
+    execute definition;
+  end if;
+  select p.prosrc into strict body_text from pg_catalog.pg_proc p where p.oid=target;
+  if encode(sha256(convert_to(replace(body_text,E'\r\n',E'\n'),'UTF8')),'hex')&lt;&gt;'07ebda226e794574f3d59bc2988e0bc5fdbc97dc5cc7da9dfaf83d1e2d84ac10' then
+    raise exception 'ca_goods differs from the supplied export. Get a fresh export before updating.';
+  end if;
+
+end;
+$install$;
+commit;
+select 'Diamond splits ready' as status, market as maker_percent, club as club_percent
+from cp_payout.policy order by rev desc limit 1;
+</textarea></details>
+</main>
+<script>
+const get=id=>document.getElementById(id),copy=get('copy'),sql=get('sql');
+copy.onclick=async()=>{
+ let done=false;
+ try{await navigator.clipboard.writeText(sql.value);done=true}
+ catch{
+  get('panel').open=true;
+  sql.focus();sql.select();sql.setSelectionRange(0,sql.value.length);
+  try{done=document.execCommand('copy')}catch{}
+ }
+ get('next').hidden=false;
+ if(done){get('panel').open=false;copy.textContent='Copied ✓';get('result').textContent='The script is on your clipboard.'}
+ else{get('result').textContent='Hold the code below, tap Select All, then Copy.';sql.scrollIntoView({block:'center'})}
+};
+</script></body></html>
