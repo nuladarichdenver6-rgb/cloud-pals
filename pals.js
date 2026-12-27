@@ -8,20 +8,51 @@ const Pals=(()=>{
  const HI=new T.SphereGeometry(1,40,28),LO=new T.SphereGeometry(1,14,10),XS=new T.SphereGeometry(1,8,6),MID=new T.SphereGeometry(1,22,14);
  let low=false;const seg=n=>low?Math.max(6,n>>1):n;
  const add=(g,m,x,y,z,to)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;to.add(o);return o};
- const ball=(r,m,x,y,z,to,sx=1,sy=1,sz=1)=>{const o=add(low&&r<2.5?(r<.13?XS:LO):r*Math.max(sx,sy,sz)<.17?MID:HI,m,x,y,z,to);o.scale.set(r*sx,r*sy,r*sz);return o};
+ // Resolve size after stretching, so long features retain a smooth outline.
+ const ball=(r,m,x,y,z,to,sx,sy,sz)=>Rig.round(r,m,x,y,z,to,sx,sy,sz);
  const group=(x,y,z,to)=>{const g=new T.Group();g.position.set(x,y,z);to&&to.add(g);return g};
  const DOT=new T.SphereGeometry(1,8,5);DOT.keep=true;const bit=(r,m,x,y,z,to,sx=1,sy=1,sz=1)=>{const o=add(DOT,m,x,y,z,to);o.scale.set(r*sx,r*sy,r*sz);return o};
- // Keep the original segment counts on the zoo models' sculpted details.
+ // Keep the outline of large zoo features, even on stretched markings.
  const detail=(r,m,x,y,z,to,sx=1,sy=1,sz=1)=>{
-  const o=add(r<.1?XS:r<.55?LO:HI,m,x,y,z,to);
+  const o=add(r<.1?XS:r<.55?LO:r*Math.max(sx,sy,sz)<.88?MID:HI,m,x,y,z,to);
   o.scale.set(r*sx,r*sy,r*sz);return o
  };
  const orb=(r,m,x,y,z,to,sx=1,sy=1,sz=1)=>{const o=add(r<.2?XS:r<.55?LO:MID,m,x,y,z,to);o.scale.set(r*sx,r*sy,r*sz);return o};
-const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),seg(22),Math.PI),m,x,y,z,to);if(flip)o.rotation.z=Math.PI;for(const s of[-1,1])ball(w,m,s*r,0,0,o);o.castShadow=false;return o};
- const tube=(pts,r,m,to)=>{const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),o=add(new T.TubeGeometry(c,seg(28),r,seg(12)),m,0,0,0,to);ball(r,m,...pts[0],to);ball(r,m,...pts[pts.length-1],to);return o};
+ // Round caps scale with the stroke. Tiny whiskers and seams do not
+ // need a pair of head-resolution spheres at every end.
+ function cap(r,m,x,y,z,parent){
+  if(r>=.12)return Rig.round(r,m,x,y,z,parent);
+  const g=r<.046?DOT:r<.08||low?XS:LO;
+  const o=add(g,m,x,y,z,parent);o.scale.setScalar(r);return o
+ }
+ function arc(r,w,m,x,y,z,to,flip){
+  const o=add(new T.TorusGeometry(r,w,low?6:8,low?10:18,Math.PI),m,x,y,z,to);
+  if(flip)o.rotation.z=Math.PI;
+  for(const s of [-1,1])cap(w,m,s*r,0,0,o);
+  o.castShadow=false;return o
+ }
+ function tube(pts,r,m,to){
+  const path=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));
+  const rows=Math.min(seg(28),Math.max(low?7:12,(pts.length-1)*(low?3:5)));
+  const sides=r<.065?(low?6:8):seg(12);
+  const o=add(new T.TubeGeometry(path,rows,r,sides),m,0,0,0,to);
+  cap(r,m,...pts[0],to);cap(r,m,...pts[pts.length-1],to);return o
+ }
  // soft rounded triangle, used for ears and cones: wide base, round tip
- const petal=(r,h,tip=.3)=>{const p=[[0,-r*.35]],R=r*tip;for(let i=0;i<=4;i++)p.push([r*Math.sin((.55+i*.1125)*Math.PI/2)*1,-r*.3+i*r*.075]);for(let i=0;i<=8;i++){const a=i/8*Math.PI/2;p.push([Math.max(.0001,R*Math.cos(a)),h-R+R*Math.sin(a)])}return new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),seg(30))};
- const shape=(id,d=.12)=>{const s=new T.Shape();if(id==='star')for(let i=0;i<10;i++){const r=i%2?.58:1,a=i*Math.PI/5;s[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}else{s.moveTo(0,-.9);s.bezierCurveTo(-1.6,.2,-.7,1.2,0,.45);s.bezierCurveTo(.7,1.2,1.6,.2,0,-.9)}return new T.ExtrudeGeometry(s,{depth:d,curveSegments:seg(14),bevelEnabled:true,bevelSize:.18,bevelThickness:.18,bevelSegments:low?2:5})};
+ function petal(r,h,tip=.3){
+  const points=[new T.Vector2(0,-r*.35)],R=r*tip;
+  for(let i=0;i<=4;i++){
+   points.push(new T.Vector2(r*Math.sin((.55+i*.1125)*Math.PI/2),-r*.3+i*r*.075))
+  }
+  const small=r<.18;
+  const steps=small?(low?3:5):(low?5:8);
+  for(let i=0;i<=steps;i++){
+   const a=i/steps*Math.PI/2;
+   points.push(new T.Vector2(Math.max(.0001,R*Math.cos(a)),h-R+R*Math.sin(a)))
+  }
+  return new T.LatheGeometry(points,small?(low?9:16):seg(30))
+ }
+ const shape=(id,d=.12)=>{const s=new T.Shape();if(id==='star')for(let i=0;i<10;i++){const r=i%2?.58:1,a=i*Math.PI/5;s[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}else{s.moveTo(0,-.9);s.bezierCurveTo(-1.6,.2,-.7,1.2,0,.45);s.bezierCurveTo(.7,1.2,1.6,.2,0,-.9)}return new T.ExtrudeGeometry(s,{depth:d,curveSegments:seg(14),bevelEnabled:true,bevelSize:.18,bevelThickness:.18,bevelSegments:low?2:3})};
  // every pal's own colours, scarf, tummy, body (wide, tall, deep) and head shape
  const KIN={
   bunny:['#ffe7cd','#ff8a9a','#fff6dd',[.9,1.05,.92],[.98,.92,.92],.95],kitty:['#ffc08a','#48b9a0','#fff0c4',[.88,1,.9],[1.07,.84,.92],.9],bear:['#b98468','#ffd98a','#f3d3a4',[1.16,1.02,1.1],[1.07,.9,.95],1.15],
@@ -44,8 +75,8 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   function round(r,m,x,y,z,parent,sx=1,sy=1,sz=1){
    // Spend the segments on the silhouette, especially the tall ears and eyes.
    const size=r*Math.max(sx,sy,sz);
-   const g=low?(size<.06?DOT:size<.16?XS:size<.36?sphere(12,8):LO)
-    :size>.8?HI:size>.44?sphere(30,20):size>.2?MID:size>.09?sphere(18,12):size>.05?LO:sphere(10,7);
+   const g=low?(size<.068?DOT:size<.16?XS:size<.29?sphere(10,7):size<.36?sphere(12,8):LO)
+    :size>.8?HI:size>.44?sphere(28,18):size>.2?MID:size>.12?sphere(16,11):size>.07?LO:size>.04?sphere(10,7):XS;
    const mesh=add(g,m,x,y,z,parent);mesh.scale.set(r*sx,r*sy,r*sz);return mesh
   }
   // Collapse fixed, same-material details into one indexed mesh per joint.
@@ -330,12 +361,15 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   const bunny=L.pal==='s0',round=Rig.round;
   // body: one smooth bean with a tummy patch that sits flush
   round(.63,fur,0,.63*bh,0,me,bw,bh,.92*bd);round(.44,pale,0,.57*bh,.235*bd,me,bw,1.04*bh,.88*bd);
-  const X={low,seg,add,ball,round,detail,orb,bit,group,tube,arc,petal,shape,mat,col,on,o,me,P,HX,HY,HZ,kx,ky,dz,bw,bh,bd,armK:KN[5],furC,dark,gold,pink,fur,pale,scarf,K:K.v,noSuit:SU.v==='none',sw:SU.w||'#ff9f86',hw:HE.w||'#ff9f86'};
+  const X={low,seg,add,ball,round,detail,orb,bit,group,tube,arc,petal,shape,mat,col,on,o,me,P,shared:Rig.shared,HX,HY,HZ,kx,ky,dz,bw,bh,bd,armK:KN[5],furC,dark,gold,pink,fur,pale,scarf,K:K.v,noSuit:SU.v==='none',sw:SU.w||'#ff9f86',hw:HE.w||'#ff9f86'};
   if(Z){Zoo.start(X,Z);Zoo.limbs(o)}else{
   o.legs=[-1,1].map(s=>{const g=group(s*.3*bw,.24,.06,me);round(.24,P==='chick'?orange:fur,0,-.06,.08,g,1,.74,1.3);if(CR){if(SH.v==='none')for(const x of[-.14,0,.14])round(.085,fur,x,-.15,.35-Math.abs(x)*.4,g)}else if(P!=='chick'){round(.075,pink,0,-.1,.37,g,1.25,.8,.35);for(const x of[-.1,0,.1])round(.034,pink,x,-.005+(x?-.012:0),.372,g,1,1,.5)}if(bunny&&!low)Rig.join('pads',g,g.children.slice(1));return g});
   o.arms=[-1,1].map(s=>{const g=group(s*.46*bw,.88*bh,.05,me),q=KN[5];const a=round(.175*q,fur,s*.1,-.17,.05,g,P==='chick'?.75:.95,1.65,P==='chick'?1.35:1);a.rotation.z=s*.3;g.s=s;return g})}
   // scarf wraps the neck and hides the join
-  const ny=1.02*bh,sc=add(Rig.shared(low?'scarfL':'scarf',()=>new T.TorusGeometry(.46,.135,seg(12),seg(36))),scarf,0,ny,.02,me);sc.rotation.x=Math.PI/2;sc.scale.set(1.04*Math.sqrt(bw),.98*Math.sqrt(bd),.95);
+  const ny=1.02*bh;
+  const neckMat=scarf.clone();neckMat.vertexColors=true;
+  const sc=add(Rig.shared('fold'+low,()=>ModelArt.scarf(low)),neckMat,0,ny,.02,me);
+  sc.scale.set(1.04*Math.sqrt(bw),.95,.98*Math.sqrt(bd));
   const kn=group(.2,ny-.06,.5*Math.sqrt(bd),me);round(.12,scarf,0,0,0,kn,1,.9,.8);for(const [x,r] of[[-.06,-.22],[.07,.28]])round(.1,scarf,x,-.17,.02,kn,.85,1.75,.45).rotation.z=r;if(Z&&Z.bare&&SU.v==='none'||SU.v==='sircoat')sc.visible=kn.visible=false;
   Rig.init(o,kn,low);
   if(bunny)o.bunny=o.rig;
@@ -350,6 +384,7 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   };
   const bodyItems=wear&&[me,...o.arms,...o.legs].map(capture);
   X.socket=(node,type,side)=>socket(o,node,type,side);
+  if(custom)delete X.shared;
   X.ball=wardrobeDetail;
   // everything an item needs to fit this pal
   if(Gear.shoes[SH.v])o.legs.forEach((g,i)=>{const n=g.children.length;Gear.shoes[SH.v](X,g,mat(SH.w),i?1:-1);if(SH.mk)dressNew(g,n,SH)});
@@ -368,8 +403,17 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   else if(P==='puppy')tube([[0,0,.08],[.04,.1,-.14],[.08,.3,-.2]],.08,fur,tail);
   if(!long&&!(Z&&Z.keepTail)&&!['none','balloon','wings','candyw','butter','guitar'].includes(K.v))tail.visible=false;
   // head: big, wide and squishy, with full cheeks
-  const nk=Z&&Z.neck||0,head=o.head=group(0,ny+.74*ky+nk,0,me);if(nk){const q=add(new T.CylinderGeometry(.27,.36,nk+.7,seg(28)),fur,0,ny+.12+nk/2,0,me)}o.top=head.position.y+HY;round(1,fur,0,0,0,head,HX,HY,HZ);for(const s of[-1,1])round(.42,fur,s*.56*kx,-.3*ky,.22,head,1,.88,1);
-  if(bunny&&!low)Rig.join('head',head,head.children.slice());
+  const nk=Z&&Z.neck||0,head=o.head=group(0,ny+.74*ky+nk,0,me);if(nk){const q=add(new T.CylinderGeometry(.27,.36,nk+.7,seg(28)),fur,0,ny+.12+nk/2,0,me)}o.top=head.position.y+HY;
+  if(MK||WN.some(item=>item.mk)){
+   // Preserve the maker's original paint and projection surfaces.
+   round(1,fur,0,0,0,head,HX,HY,HZ);
+   for(const side of [-1,1])round(.42,fur,side*.56*kx,-.3*ky,.22,head,1,.88,1);
+   if(bunny&&!low)Rig.join('head',head,head.children.slice())
+  }else{
+   const skin=fur.clone();skin.vertexColors=true;
+   const skull=Rig.shared('face'+low,()=>ModelArt.face(low));
+   add(skull,skin,0,0,0,head).scale.set(HX,HY,HZ)
+  }
   // ears step aside for hats and headphones: [x, y, z, tilt] normally, with a hat, with headphones
   const EAR={bunny:[[.4,.6,-.05,.2],[.8,.34,-.14,2.5],[.4,.6,-.36,.2]],kitty:[[.6,.5,0,.44],[.88,.24,-.05,.95],[.6,.52,-.36,.44]],fox:[[.58,.5,0,.34],[.88,.22,-.05,.9],[.58,.52,-.36,.34]],bear:[[.64,.6,0,.3],[.9,.3,-.05,.7],[.64,.62,-.36,.3]],lion:[[.64,.6,.12,.3],[.93,.3,.14,.7],[.6,.62,-.2,.3]],
    koala:[[.86,.42,-.05,.5],[1.05,.1,-.05,.6],[.72,.62,-.42,.5]],pig:[[.52,.62,.12,.42],[.86,.28,.05,.9],[.52,.62,-.32,.42]],puppy:[[.72,.5,-.02,.1],[.86,.24,-.04,.16],[.74,.46,-.5,.1]],frog:CR?[[.49,.76,.17,0],[.6,.66,.42,0],[.53,.78,.32,0]]:[[.48,.76,.16,0],[.66,.62,.42,0],[.52,.76,.3,0]]}[P],EP=EAR&&EAR[big?1:ph?2:0];
@@ -413,7 +457,16 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   // hats are sunk into the head a little so no gap shows
   const hat=group(0,.7*ky,.04,head),m=mat(H.w||'#fff');hat.part='hat';if(P==='frog'&&!ph&&h!=='halo'){hat.position.set(0,.71*ky,h==='bow'||h==='flower'?-.02:-.13);hat.scale.setScalar(h==='wizard'?.7:.8);hat.rotation.x=-.06}else if(P==='lion'){hat.position.z=h==='sprout'?.24:.1;if(h==='halo')hat.position.set(0,.84,.22)}
   if(Gear.hat[h]){X.hat=hat;X.m=m;X.head=head;o.hatG=hat;o.hatV=h;if(P==='lion'&&Gear.tiny.includes(h))hat.position.z=.26;if(h==='antenna')o.wob=hat;Gear.hat[h](X)}
-  if(h==='beret'){wearable(.62,m,.05,.14,-.02,hat,1.08,.42,1.02).rotation.z=-.12;wearable(.06,m,.09,.42,0,hat,.7,1.6,.7)}
+  if(h==='beret'){
+   const profile=[[.001,-.07,.76],[.49,-.07,.82],[.53,-.045,.93],[.54,.013,.82],
+    [.63,.062,.96],[.666,.135,1.02],[.621,.235,1.05],[.44,.328,1.04],[.22,.37,1],[.001,.383,.97]];
+   const felt=m.clone();felt.vertexColors=true;
+   const dome=add(Rig.shared('beret'+low,()=>ModelArt.turned(profile,low?16:32)),felt,.05,.018,-.02,hat);
+   dome.rotation.z=-.12;dome.scale.z=.95;
+   wearable(.06,m,.09,.42,0,hat,.7,1.6,.7);
+   const pin=add(Rig.shared('beretPin'+low,()=>shape('star',.08)),gold,.29,.167,.559,hat);
+   pin.rotation.set(-.12,.39,-.17);pin.scale.set(.082,.082,.05)
+  }
   if(h==='cone'){add(petal(.42,.92,.16),m,0,.12,0,hat);wearable(.14,gold,0,1.02,0,hat);[[-.17,.35,.25],[.14,.48,.19],[.03,.22,.35],[.22,.24,.25]].forEach(([x,y,z])=>wearable(.05,gold,x,y,z,hat));for(let i=0;i<14;i++){const a=i/14*6.283;wearable(.075,gold,Math.sin(a)*.4,.1,Math.cos(a)*.4,hat)}}
   if(h==='bow'){const b=group(0,.12,.32,hat);b.scale.setScalar(.88);b.rotation.set(-.4,0,-.06);for(const s of[-1,1]){wearable(.23,m,s*.22,.02,0,b,1.1,.88,.55).rotation.z=s*.35;wearable(.11,m,s*.1,-.17,-.02,b,.8,1.6,.45).rotation.z=s*.4}wearable(.11,mat('#ffd98a'),0,0,.09,b)}
   if(h==='prop'){wearable(.56,m,0,.03,0,hat,1.06,.62,1.04);for(let i=0;i<4;i++){const a=i*1.5708;wearable(.17,i%2?gold:mat('#ff7f6e'),Math.sin(a)*.36,.16,Math.cos(a)*.36,hat,1.1,.7,1.1)}add(new T.CylinderGeometry(.035,.035,.22,10),gold,0,.44,0,hat);o.prop=group(0,.55,0,hat);wearable(.06,gold,0,0,0,o.prop);for(const s of[-1,1])wearable(.24,s>0?gold:mat('#ff7f6e'),s*.23,0,0,o.prop,1,.18,.42)}
@@ -675,29 +728,39 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   gearPose(o,t,sp,vy,still);
   if(o.flw){o.flw.visible=!!o.flw.at;o.flw.at=0}
  }
- function pet(id,pw,cl){if(OFF.size&&!make.raw){if(isOff(id))id='p0';if(isOff(pw))pw='pw0'}
-  const Q=byId(id),v=Q?Q.v:'none';if(v==='none')return null;if(v==='baby')return baby(Q,pw);low=false;
+ function pet(id,pw,cl,compact=false){
+  const previous=low;
+  try{
+   const q=byId(id);
+   low=compact&&!!q&&!q.mk;
+   return buildPet(id,pw,cl)
+  }finally{low=previous}
+ }
+ function buildPet(id,pw,cl){if(OFF.size&&!make.raw){if(isOff(id))id='p0';if(isOff(pw))pw='pw0'}
+  const Q=byId(id),v=Q?Q.v:'none';if(v==='none')return null;if(v==='baby')return baby(Q,pw);
   const ball=Rig.round;
   const g=group(0,0,0),m=mat(cl||Q.w),dark=mat('#3d2114',{roughness:.2}),blush=mat('#ff8f9c'),gold=mat('#ffd45e'),sky=mat('#a9e4fa',{transparent:true,opacity:.88});let z=.27,fx=0,fy=0;
   if(v==='star'){add(shape('star',.24),m,0,0,-.07,g).scale.setScalar(.31);z=.095}
   if(v==='cloud'){[[0,.06,.29],[-.27,-.04,.22],[.27,-.04,.22],[-.12,-.09,.2],[.12,-.09,.2]].forEach(([x,y,r])=>ball(r,m,x,y,0,g));z=.27}
-  if(v==='bee'){ball(.3,m,0,0,0,g,1.15,1,1);for(const x of[-.12,-.25]){const r=.3*Math.sqrt(1-(x/.345)**2),b=add(new T.TorusGeometry(r,.036,10,34),dark,x,0,0,g);b.rotation.y=Math.PI/2}add(petal(.06,.14,.3),dark,-.36,0,0,g).rotation.z=Math.PI/2;for(const s of[-1,1]){tube([[.12,.26,s*.07],[.17,.38,s*.09],[.25,.43,s*.1]],.014,dark,g);ball(.035,dark,.25,.43,s*.1,g)}g.wings=[-1,1].map(s=>{const w=group(-.05,.24,s*.07,g);ball(.19,sky,s*.1,.16,0,w,.75,1.2,.25);return w});fx=.1;z=.28}
+  if(v==='bee'){ball(.3,m,0,0,0,g,1.15,1,1);for(const x of[-.12,-.25]){const r=.3*Math.sqrt(1-(x/.345)**2),b=add(new T.TorusGeometry(r,.036,low?6:9,low?16:28),dark,x,0,0,g);b.rotation.y=Math.PI/2}add(petal(.06,.14,.3),dark,-.36,0,0,g).rotation.z=Math.PI/2;if(!pw||pw==='pw0'||!Extra.PW[byId(pw)?.v])for(const s of[-1,1]){tube([[.12,.26,s*.07],[.17,.38,s*.09],[.25,.43,s*.1]],.014,dark,g);ball(.035,dark,.25,.43,s*.1,g)}g.wings=[-1,1].map(s=>{const w=group(-.05,.24,s*.07,g);ball(.19,sky,s*.1,.16,0,w,.75,1.2,.25);return w});fx=.1;z=.28}
   if(v==='bug'){ball(.31,m,0,0,0,g);ball(.2,dark,0,.2,.06,g,1.1,.75,1);for(const s of[-1,1]){tube([[s*.07,.3,.1],[s*.13,.42,.12],[s*.2,.45,.12]],.013,dark,g);ball(.034,dark,s*.2,.45,.12,g);for(const [x,y] of[[.23,.03],[.2,-.17]])ball(.055,dark,s*x,y,Math.sqrt(.096-x*x-y*y),g,1,1,.4)}fy=-.04;z=.3}
   if(v==='fish'){ball(.31,m,0,0,0,g,1.15,.92,.82);const t=g.fin=group(-.34,0,0,g);for(const s of[-1,1])ball(.17,gold,-.1,s*.1,0,t,1.1,.75,.35).rotation.z=-s*.7;ball(.13,gold,-.02,.27,0,g,1.5,.8,.35);ball(.1,gold,-.12,-.08,.24,g,1.2,.7,.35);fx=.1;z=.23}
   if(v==='duck'){ball(.29,m,.02,.05,0,g);ball(.25,m,-.14,-.22,-.03,g,1.3,.85,1.05);ball(.12,m,-.44,-.14,-.03,g,1.1,.8,.8);ball(.13,gold,-.15,-.2,.21,g,1.3,.75,.45);ball(.08,mat('#ff9f43'),.05,-.03,.3,g,1.4,.55,.9);ball(.06,m,0,.35,0,g,.8,1.6,.8);fx=.03;fy=.06;z=.265}
   if(v==='fly'){ball(.15,mat('#ffa53d'),0,0,.05,g,1,1.75,1);for(const s of[-1,1]){tube([[s*.05,.22,.08],[s*.09,.36,.08],[s*.17,.42,.08]],.013,dark,g);ball(.033,dark,s*.17,.42,.08,g)}g.wings=[-1,1].map(s=>{const w=group(s*.06,0,0,g);ball(.27,m,s*.25,.15,0,w,1,1.1,.22);ball(.13,gold,s*.27,.17,.035,w,1,1.1,.25);ball(.2,gold,s*.2,-.18,0,w,1,1,.22);return w});fy=.06;z=.19}
-  let w=v==='fly'?.055:.095,beak=v==='duck',ck=.17;if(Gear.pet[v]){const f=Gear.pet[v]({low:false,seg,add,ball,group,tube,arc,petal,shape,mat,col,dark,gold},g,m);[fx,fy,z,w]=f;beak=!!f[4];ck=f[5]||ck}if(Q.mk){Craft.dress(g,Q,false);Craft.alive(g)}
+  let w=v==='fly'?.055:.095,beak=v==='duck',ck=.17;if(Gear.pet[v]){const f=Gear.pet[v]({low,seg,add,ball,group,tube,arc,petal,shape,mat,col,dark,gold},g,m);[fx,fy,z,w]=f;beak=!!f[4];ck=f[5]||ck}if(Q.mk){Craft.dress(g,Q,false);Craft.alive(g)}
   const eyes=g.petEyes=group(fx,fy,z,g),glint=new T.MeshBasicMaterial({color:0xffffff});
   for(const s of [-1,1]){
-   ball(.046,dark,s*w,0,0,eyes,1,1.29,.55);
+   const pupil=add(low?XS:LO,dark,s*w,0,0,eyes);
+   pupil.scale.set(.046,.05934,.0253);
    ball(.016,glint,s*w-.012,.022,.024,eyes);
+   if(!low)bit(.007,glint,s*w+.017,-.012,.024,eyes);
    if(v!=='fly')ball(.04,blush,fx+s*ck,fy-.07,z-.035,g,1.21,.68,.4)
   }
   if(!beak)arc(.03,.011,dark,fx,fy-.045,z+.005,g,true);
-  if(pw&&pw!=='pw0')Extra.dressPet(g,pw,fx,fy,z,undefined,Q);
-  if(!Q.mk){
-   Rig.join('pet-eyes'+w,eyes,[eyes.children[0],eyes.children[2]]);
-   Rig.join('pet-shine'+w,eyes,eyes.children.slice(0,2));
+  if(pw&&pw!=='pw0')Extra.dressPet(g,pw,fx,fy,z,undefined,Q,low);
+  if(!Q.mk&&!low){
+   Rig.join('pet-eyes'+w,eyes,eyes.children.filter(o=>o.material===dark));
+   Rig.join('pet-shine'+w,eyes,eyes.children.filter(o=>o.material===glint));
    const moving=[eyes,g.bonnet,g.fin,...g.wings||[]];
    for(const node of moving)if(node)combineDecor(node);
    combineDecor(g,moving)
@@ -745,7 +808,7 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
  const platforms=new WeakMap(),centreHeight=cloudTop(0,.1);
  const platformY=(x,z)=>cloudTop(x,z)-centreHeight+.03;
  function cloudSurface(Q,small,colors){
-  const base=small?skin(32,19):skin(76,44),geo=Q.mk?base.clone():new T.BufferGeometry();
+  const base=small?skin(32,19):skin(76,40),geo=Q.mk?base.clone():new T.BufferGeometry();
   if(!Q.mk){
    geo.setIndex(base.index);
    for(const key of ['position','normal'])geo.setAttribute(key,base.attributes[key]);
@@ -763,7 +826,8 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
    // Warm, powdery tops and reflected lilac light under each scallop.
    if(!Q.mk){
     const up=n.getY(i),cap=Math.max(0,up)*Math.max(0,1+y*.9);
-    tint.lerp(sky,.21*cap).lerp(shade,.17*Math.max(0,-up)+.045*Math.max(0,-y))
+    const rim=Math.pow(1-Math.abs(up),3)*Math.max(0,1+y*.74);
+    tint.lerp(sky,.23*cap+.14*rim).lerp(shade,.22*Math.max(0,-up)+.052*Math.max(0,-y))
    }
    tint.toArray(rgb,3*i)
   }
@@ -771,7 +835,7 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
  }
  function cloudTrim(g,Q){
   if(Gear.deco[Q.v]){
-   Gear.deco[Q.v]({low:false,seg,add,ball:Rig.round,group,tube,arc,petal,shape,mat,col,dark:mat('#3d2114')},g,platformY);
+   Gear.deco[Q.v]({low:false,seg,add,ball:wardrobeDetail,group,tube,arc,petal,shape,mat,col,dark:mat('#3d2114')},g,platformY);
    return
   }
   for(const [x,z,c] of [[-1.42,.6,'#ff9f94'],[1.5,.5,'#ffd45e'],[1,1.12,'#8edcf2']]){
@@ -779,9 +843,9 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
    f.rotation.set(-.87,0,x*.28);
    for(let i=0;i<5;i++){
     const a=i*Math.PI*.4;
-    Rig.round(.092,m,Math.cos(a)*.114,Math.sin(a)*.114,0,f,1.25,.86,.55).rotation.z=a
+    wardrobeDetail(.092,m,Math.cos(a)*.121,Math.sin(a)*.121,.014,f,1.34,.87,.48).rotation.set(0,-.26,a,'ZYX')
    }
-   Rig.round(.081,mat('#fff0c4'),0,0,.047,f,1,1,.78)
+   wardrobeDetail(.081,mat('#fff0c4'),0,0,.047,f,1,1,.78)
   }
  }
  function cloud(id,small){
@@ -824,10 +888,7 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   add(geo,paint,0,0,0,root)
  }
  // merge a group's pieces into one mesh, so a crowd of pals stays fast
- function bake(g,m){g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert(),list=[],mx=new T.Matrix4();let n=0;g.traverseVisible(o=>{if(o.isMesh&&!(o.material.transparent&&o.material.opacity<.35)){list.push(o);n+=o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count}});
-  const pos=new Float32Array(n*3),nor=new Float32Array(n*3),cl=new Float32Array(n*3),v=new T.Vector3(),nm=new T.Matrix3();let k=0;
-  for(const o of list){const q=o.geometry,P=q.attributes.position,N=q.attributes.normal,I=q.index,C=q.attributes.color,c=o.material.color;mx.multiplyMatrices(inv,o.matrixWorld);nm.getNormalMatrix(mx);const f=mx.determinant()<0?-1:1,len=I?I.count:P.count;for(let i=0;i<len;i++,k+=3){const j=I?I.getX(i):i;v.fromBufferAttribute(P,j).applyMatrix4(mx);pos[k]=v.x;pos[k+1]=v.y;pos[k+2]=v.z;v.fromBufferAttribute(N,j).applyMatrix3(nm).normalize();nor[k]=v.x*f;nor[k+1]=v.y*f;nor[k+2]=v.z*f;cl[k]=C?C.getX(j):c.r;cl[k+1]=C?C.getY(j):c.g;cl[k+2]=C?C.getZ(j):c.b}}
-  const b=new T.BufferGeometry();b.setAttribute('position',new T.BufferAttribute(pos,3));b.setAttribute('normal',new T.BufferAttribute(nor,3));b.setAttribute('color',new T.BufferAttribute(cl,3));free(g);const o=new T.Mesh(b,m||paint);o.castShadow=true;g.add(o);return o}
+ function bake(g,m){return bakeJoint(g,m||paint)}
  const free=g=>{g.traverse(o=>{if(o.isMesh||o.isSprite||o.isPoints){if(![HI,LO,XS,MID].includes(o.geometry)&&!o.geometry.keep&&!o.isSprite)o.geometry.dispose();const m=o.material;if(!m.keep){if(m.map&&!m.map.keep)m.map.dispose();m.dispose()}}});g.clear()};
  // two paints: a soft one, and a quicker one for low and medium graphics
  const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.7,side:T.DoubleSide}),quick=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});paint.keep=quick.keep=true;
@@ -855,7 +916,7 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
     v.toArray(nor,j);
     // Shared hair buffers contain shading only. Bake the player's dye
     // into this joint without modifying the template used by other pals.
-    if(C&&q.hairTint){cl[j]=C.getX(i)*c.r;cl[j+1]=C.getY(i)*c.g;cl[j+2]=C.getZ(i)*c.b}
+    if(C&&(q.hairTint||q.dye)){cl[j]=C.getX(i)*c.r;cl[j+1]=C.getY(i)*c.g;cl[j+2]=C.getZ(i)*c.b}
     else if(C){cl[j]=C.getX(i);cl[j+1]=C.getY(i);cl[j+2]=C.getZ(i)}
     else c.toArray(cl,j)
    }
@@ -886,7 +947,7 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
     const m=x.material;
     return x.isMesh&&x.visible&&!x.children.length&&!x.part&&!x.mv&&!x.morphTargetInfluences&&
      x!==o.rig.nose&&x!==o.wob&&x!==o.prop&&
-     x.castShadow&&x.receiveShadow&&m.isMeshStandardMaterial&&!m.transparent&&!m.map&&!m.vertexColors&&
+     x.castShadow&&x.receiveShadow&&m.isMeshStandardMaterial&&!m.transparent&&!m.map&&(!m.vertexColors||x.geometry.dye)&&
      m.roughness===.75&&!m.metalness&&!m.emissive.getHex()&&m.side===T.FrontSide&&x.scale.x*x.scale.y*x.scale.z>0
    });
    if(parts.length<2)continue;
@@ -916,7 +977,7 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   for(const root of roots)root.traverseVisible(x=>{
    if(!x.isMesh||x.children.length||x.mv||x.part||x.morphTargetInfluences||!x.castShadow||!x.receiveShadow)return;
    const m=x.material;
-   if(!m.isMeshStandardMaterial||m.transparent||m.map||m.vertexColors||m.emissive.getHex()||
+   if(!m.isMeshStandardMaterial||m.transparent||m.map||(m.vertexColors&&!x.geometry.dye)||m.emissive.getHex()||
      m.metalness||m.flatShading||x.scale.x*x.scale.y*x.scale.z<=0)return;
    let binsAt=bins.get(x.parent);
    if(!binsAt)bins.set(x.parent,binsAt=new Map());
@@ -934,8 +995,8 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
    const {color,normal}=geo.attributes;
    let joint=parent;
    while(joint&&joint!==hat)joint=joint.parent;
-   if(!joint)for(let i=0;i<color.count;i++){
-    const up=normal.getY(i),shine=.038*Math.max(0,up)**4,shade=1+.085*Math.min(0,up);
+   for(let i=0;i<color.count;i++){
+    const up=normal.getY(i),shine=(joint ? .018 : .038)*Math.max(0,up)**4,shade=1+.085*Math.min(0,up);
     color.setXYZ(i,color.getX(i)*shade+shine,color.getY(i)*shade+shine*.89,color.getZ(i)*shade+shine*.75)
    }
    for(const p of parts)parent.remove(p);
@@ -980,10 +1041,17 @@ const arc=(r,w,m,x,y,z,to,flip)=>{const o=add(new T.TorusGeometry(r,w,seg(10),se
   if(tail){bakeJoint(tail,m);o.me.add(tail)}
   o.rig.knot=null;
   o.lids=[];o.tail=tail;
-  o.pet=pet(L.pet,L.petw);if(o.pet){delete o.pet.wings;delete o.pet.fin;delete o.pet.bonnet;delete o.pet.petEyes;bakeJoint(o.pet,m);if(o.pet.baby)o.pet.position.set(-1.35,o.pet.foot*1.25,.15);o.pet.scale.multiplyScalar(1.25);o.root.add(o.pet)}o.repaint=q=>o.root.traverse(x=>{if(x.isMesh&&x.material.keep)x.material=q});return o}
+  o.pet=pet(L.pet,L.petw,undefined,true);if(o.pet){delete o.pet.wings;delete o.pet.fin;delete o.pet.bonnet;delete o.pet.petEyes;bakeJoint(o.pet,m);if(o.pet.baby)o.pet.position.set(-1.35,o.pet.foot*1.25,.15);o.pet.scale.multiplyScalar(1.25);o.root.add(o.pet)}o.repaint=q=>o.root.traverse(x=>{if(x.isMesh&&x.material.keep)x.material=q});return o}
  // small: build something with fewer triangles. pack: joins everything that never moves by itself into one piece
  const small=f=>{const o=low;low=true;try{return f()}finally{low=o}},pack=(g,skip=[],m)=>{g.updateMatrixWorld(true);const l=[],walk=o=>{if(skip.includes(o)||!o.visible)return;if(o.isMesh){const M=o.material;if(!M.transparent&&M.isMeshStandardMaterial&&!(M.emissive&&M.emissive.getHex())&&!M.vertexColors)l.push(o)}o.children.slice().forEach(walk)};walk(g);if(l.length<2)return g;const q=new T.Group();g.add(q);q.updateMatrixWorld(true);for(const o of l){if(o===g)continue;const kids=o.children.slice();for(const k of kids)o.parent.attach(k);q.attach(o)}bake(q,m||paint);return g};
- return{petMotion,round:Rig.round,palMove:Rig.play,moveName:Rig.moveName,bunnyBound:Rig.bound,wave:Rig.wave,bunnyHop:Rig.hop,raw(f){make.raw=true;try{return f()}finally{make.raw=false}},small,pack,seg,arc,topAt:(x,z)=>cloudTop(x,z)-centreHeight+.01,make,pet,cloud,racer,bake,joined,bakeIndexed:bakeJoint,isStockOrb:geo=>geo===XS||geo===LO||geo===MID||geo===HI,free,paint,quick,sway,KIN,mat,col,add,ball,orb,bit,group,shape,petal,tube};
+ function nightcap(to,m,mini=false){
+  const compact=low||mini;
+  const cloth=m.clone();cloth.vertexColors=true;
+  const cap=add(Rig.shared('nightcap'+compact,()=>ModelArt.nightcap(compact)),cloth,0,0,0,to);
+  if(mini)cap.scale.setScalar(.334);
+  return cap
+ }
+ return{nightcap,petMotion,round:Rig.round,palMove:Rig.play,moveName:Rig.moveName,bunnyBound:Rig.bound,wave:Rig.wave,bunnyHop:Rig.hop,raw(f){make.raw=true;try{return f()}finally{make.raw=false}},small,pack,seg,arc,topAt:(x,z)=>cloudTop(x,z)-centreHeight+.01,make,pet,cloud,racer,bake,joined,bakeIndexed:bakeJoint,isStockOrb:geo=>geo===XS||geo===LO||geo===MID||geo===HI,free,paint,quick,sway,KIN,mat,col,add,ball,orb,bit,group,shape,petal,tube};
 })();
 // ==== Gear: the models for hats, glasses, back items, outfits, shoes, held items, pets and clouds that came with version 2 ====
 // Each function gets X: the pal's sizes and the building tools, so every item is shaped to the pal wearing it.
@@ -991,7 +1059,7 @@ const Gear=(()=>{
  if(!T)return{hat:{},specs:{},back:{},suit:{},shoes:{},held:{},pet:{},deco:{},ko:{}};
  const PI=Math.PI,{mat,shape,petal}=Pals;
  const cyl=(X,a,b,h,m,x,y,z,to,open)=>X.add(new T.CylinderGeometry(a,b,h,X.seg(32),1,!!open),m,x,y,z,to);
- const ring=(X,r,t,m,x,y,z,to)=>{const o=X.add(new T.TorusGeometry(r,t,X.seg(12),X.seg(40)),m,x,y,z,to);o.rotation.x=PI/2;return o};
+ const ring=(X,r,t,m,x,y,z,to)=>{const o=X.add(new T.TorusGeometry(r,t,t<.05?X.seg(8):X.seg(12),X.seg(r<.2?24:r<.4?32:40)),m,x,y,z,to);o.rotation.x=PI/2;return o};
  const star=(X,k,m,x,y,z,to,d=.1)=>{const o=X.add(shape('star',d),m,x,y,z,to);o.scale.setScalar(k);return o};
  const hat={
   captain(X){const {ball,hat:g,m,gold}=X;const w=X.mat('#fff0d0');cyl(X,.52,.5,.2,m,0,.1,0,g);ball(.62,w,0,.32,0,g,1.06,.42,1.04);ring(X,.5,.03,gold,0,.04,0,g);const b=ball(.4,X.mat('#4a3423'),0,.02,.4,g,1.05,.14,.75);b.rotation.x=.25;star(X,.11,gold,0,.17,.5,g)},
@@ -1037,8 +1105,27 @@ const Gear=(()=>{
   tank(X){const {ball,bk,km}=X;X.strap(mat('#4a5a66'));for(const s of[-1,1]){cyl(X,.18,.18,.6,km,s*.2,.64,-.66,bk);ball(.18,km,s*.2,.94,-.66,bk);ball(.18,km,s*.2,.34,-.66,bk);cyl(X,.06,.06,.12,X.gold,s*.2,1.14,-.66,bk);ring(X,.185,.025,mat('#fff0c4'),s*.2,.78,-.66,bk)}cyl(X,.045,.045,.44,X.gold,0,1.16,-.66,bk).rotation.z=PI/2;X.add(new T.BoxGeometry(.5,.12,.12),mat('#4a5a66'),0,.54,-.53,bk)}};
  // ---- outfits: a soft shell that hugs the body, with sleeves ----
  const suitTools=X=>{const {bw,bh,bd,me,o}=X,A=.665*bw,B=.645*bh,C=.655*bd,cy=.63*bh;
-  X.shell=(m,t0=0,t1=PI,k=1)=>{const rows=Math.max(8,Math.ceil(21*(t1-t0)/PI));
-   const g=X.add(new T.SphereGeometry(1,X.seg(32),X.seg(rows),0,2*PI,t0,t1-t0),m,0,cy,0,me);g.scale.set(A*k,B*k,C*k);return g};
+  X.shell=(m,t0=0,t1=PI,k=1)=>{
+   // Tailoring is done by the transform. These fixed panels keep their
+   // own folded hem shading even when a dye is shared with a sleeve.
+   const rows=X.seg(Math.max(8,Math.ceil(20*(t1-t0)/PI))),columns=X.seg(32);
+   const build=()=>new T.SphereGeometry(1,columns,rows,0,2*PI,t0,t1-t0);
+   const panel=X.shared?X.shared('coat:'+columns+':'+t0+':'+t1,()=>{
+    const geo=build(),p=geo.attributes.position;
+    const rgb=new Float32Array(p.count*3);
+    for(let i=0;i<p.count;i++){
+     const y=p.getY(i),u=Math.floor(i/(columns+1))/rows;
+     const pleat=Math.cos(8*Math.PI*(i%(columns+1))/columns);
+     const light=.97-.14*Math.max(0,-y)-.1*Math.max(0,y)+.046*pleat*u*u;
+     rgb.set([light+.022,light,light+.015],i*3)
+    }
+    geo.setAttribute('color',new T.BufferAttribute(rgb,3));geo.dye=true;return geo
+   }):build();
+   const fabric=panel.dye?m.clone():m;
+   if(panel.dye)fabric.vertexColors=true;
+   const g=X.add(panel,fabric,0,cy,0,me);
+   g.scale.set(A*k,B*k,C*k);return g
+  };
   X.at=(az,th,out=0)=>[A*(1+out)*Math.sin(th)*Math.sin(az),cy+B*(1+out)*Math.cos(th),C*(1+out)*Math.sin(th)*Math.cos(az)];
   X.hem=(th,m,t=.05,k=1.01)=>{const s=Math.sin(th)*k,h=X.add(new T.TorusGeometry(1,t/.6,X.seg(8),X.seg(36)),m,0,cy+B*Math.cos(th),0,me);h.rotation.x=PI/2;h.scale.set(A*s,C*s,.62);return h};
   X.dot=(az,th,r,m,k=.45)=>{const p=X.at(az,th,.01),b=X.ball(r,m,...p,me,1,1,k);b.rotation.set(0,az,0);b.rotateX(th-PI/2);return b};
@@ -1056,10 +1143,22 @@ const Gear=(()=>{
   armour(X){const m=D(X.sw),d=mat('#8fa6b5');X.shell(m,0,2.0);X.hem(2.0,X.gold,.05);for(let i=0;i<10;i++){const z=(i+.5)/10*2*PI,l=X.ball(.17,i%2?m:d,...X.at(z,2.12,.03),X.me,1,1,.35);l.rotation.y=z}X.sleeve(m,X.gold,1.7);X.o.arms.forEach(a=>X.ball(.2*X.armK,m,a.s*.05,-.02,.05,a,1.15,.85,1.15));for(const s of[-1,1])for(const t of[1.1,1.75])X.dot(s*.5,t,.04,X.gold);const h=X.add(shape('heart',.1),mat('#ff7f6e'),...X.at(0,1.4,.01),X.me);h.scale.setScalar(.13)},
   tutu(X){const m=D(X.sw),w=mat('#fff0c4');X.shell(m,0,1.95);X.sleeve(m,w,1.35);const cs=['#ffb8c6','#ffe08a','#b9f0d2'];cs.forEach((c,j)=>{const n=13;for(let i=0;i<n;i++){const z=(i+j*.33)/n*2*PI,p=X.at(z,1.78+j*.1,.16-j*.03),l=X.ball(.18,mat(c),...p,X.me,.9,.26,1.05);l.rotation.y=z;l.rotateX(.28+j*.22)}});X.hem(1.62,w,.055);const h=X.add(shape('heart',.1),mat('#ff7f8e'),...X.at(0,1.2,.02),X.me);h.scale.setScalar(.1)}};
  // ---- shoes: g is one leg, the foot is a ball at (0,-.06,.08) ----
- const foot=(X,g,m,k=1)=>{const b=X.ball(.262,m,0,-.045,.085,g,1.02*k,.8,1.3*k);return b},cuff=(X,g,m,y=.12,r=.225,t=.05)=>ring(X,r+.025,t,m,0,y,.05,g),sole=(X,g,m,k=1)=>{// A soft rolled outsole follows the toe without a sharp cylinder edge.
-  const line=[[0,-.03],[.236,-.03],[.261,-.023],[.269,-.007],[.266,.012],[.254,.025],[0,.025]];
-  const geo=new T.LatheGeometry(line.map(([x,y])=>new T.Vector2(x,y)),X.seg(24));
-  const s=X.add(geo,m,0,-.215,.09,g);s.scale.set(k,1,1.3*k);return s};
+ const foot=(X,g,m,k=1)=>{const b=X.ball(.262,m,0,-.045,.085,g,1.02*k,.8,1.3*k);return b},cuff=(X,g,m,y=.12,r=.225,t=.05)=>ring(X,r+.025,t,m,0,y,.05,g),sole=(X,g,m,k=1)=>{
+  // Lift the toe and keep the heel planted on the existing ground plane.
+  const build=()=>{
+   const line=[[.001,-.03,.75],[.236,-.03,.78],[.261,-.023,.87],[.269,-.007,1.05],
+    [.266,.012,1],[.254,.025,.88],[.001,.025,.88]];
+   const geo=ModelArt.turned(line,X.seg(24)),p=geo.attributes.position;
+   for(let i=0;i<p.count;i++){
+    const toe=Math.max(0,(p.getZ(i)-.105)/.164);
+    p.setY(i,p.getY(i)+.034*toe*toe)
+   }
+   return geo
+  };
+  const geo=X.shared?X.shared('sole'+X.low,build):build();
+  const rubber=m.clone();rubber.vertexColors=true;
+  const s=X.add(geo,rubber,0,-.215,.09,g);s.scale.set(k,1,1.3*k);return s
+ };
  const shoes={
   flipper(X,g,m,s){foot(X,g,m);const f=X.ball(.3,m,0,-.18,.42,g,1.15,.16,1.35);for(const x of[-.14,0,.14])X.ball(.03,mat('#fff0c4'),x,-.13,.46,g,1,.7,6);cuff(X,g,mat('#fff0c4'),.1)},
   moon(X,g,m){foot(X,g,m,1.08);cyl(X,.25,.27,.2,m,0,.06,.0,g);cuff(X,g,mat('#ffa53d'),.13,.245,.055);sole(X,g,mat('#8a99a5'),1.12);X.ball(.05,mat('#4cc8dc'),0,.02,.33,g)},
@@ -1407,7 +1506,7 @@ const Zoo=(()=>{
  const V=(x,y,z)=>new T.Vector3(x,y,z),FZ=V(0,0,1);
  const both=f=>{f(-1);f(1)},ringOf=(n,f,a0=0)=>{for(let i=0;i<n;i++)f(a0+i/n*2*PI,i)};
  // a tube whose thickness changes along the way: horns, trunks, tails and stripes
- const taper=(pts,rf,m,to,N=24)=>{const c=new T.CatmullRomCurve3(pts.map(p=>V(...p))),n=seg(N),k=seg(14),g=new T.TubeGeometry(c,n,1,k),p=g.attributes.position,C=V();for(let i=0;i<=n;i++){c.getPointAt(i/n,C);const r=Math.max(.002,rf(i/n));for(let j=0;j<=k;j++){const q=i*(k+1)+j;p.setXYZ(q,C.x+(p.getX(q)-C.x)*r,C.y+(p.getY(q)-C.y)*r,C.z+(p.getZ(q)-C.z)*r)}}return add(g,M(m),0,0,0,to)};
+ const taper=(pts,rf,m,to,N=24)=>{const c=new T.CatmullRomCurve3(pts.map(p=>V(...p))),n=Math.min(seg(N),Math.max(X.low?8:14,pts.length*(X.low?3:5))),k=seg(12),g=new T.TubeGeometry(c,n,1,k),p=g.attributes.position,C=V();for(let i=0;i<=n;i++){c.getPointAt(i/n,C);const r=Math.max(.002,rf(i/n));for(let j=0;j<=k;j++){const q=i*(k+1)+j;p.setXYZ(q,C.x+(p.getX(q)-C.x)*r,C.y+(p.getY(q)-C.y)*r,C.z+(p.getZ(q)-C.z)*r)}}ModelArt.smoothTube(g,n,k);return add(g,M(m),0,0,0,to)};
  const horn=(pts,r,m,to)=>taper(pts,u=>r*Math.pow(1-u,.62)+.002,m,to),tube=(pts,r,m,to)=>X.tube(pts,r,M(m),to);
  // a smooth flat shape with some thickness, cut from points
  const cut=(pts,d,m,to,sharp)=>{const s=new T.Shape(),q=sharp?pts.map(p=>V(p[0],p[1],0)):new T.CatmullRomCurve3(pts.map(p=>V(p[0],p[1],0)),true).getPoints(seg(46));q.forEach((p,i)=>s[i?'lineTo':'moveTo'](p.x,p.y));const o=add(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:2,curveSegments:8}),M(m),0,0,0,to);return o};

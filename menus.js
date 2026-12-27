@@ -11,7 +11,7 @@ if(T)(()=>{
   chefcoat(X){const w=D(X.sw),r=mat('#ff8f7a'),c=mat('#ffd9b8');X.shell(w,0,2.15);X.sleeve(w,r,2.05);part(X,D('#ff9f86'),PI/2-1.25,2.5,1.62,2.5,1.03);X.hem(1.62,r,.05,1.035);X.ball(.11,r,...X.at(PI,1.62,.05),X.me,1.7,.8,.5);for(const s of[-1,1])for(let i=0;i<3;i++)X.dot(s*.2,.98+i*.21,.04,X.gold,.7);collar(X,r,.8,.075,.12,.05);X.ball(.075,r,...X.at(0,.86,.08),X.me);for(const s of[-1,1]){const p=X.ball(.09,r,...X.at(s*.13,1.02,.08),X.me,.55,1.2,.4);p.rotation.z=s*.5}X.tube([X.at(.3,.92,.02),X.at(.32,1.2,.02),X.at(.3,1.55,.02)],.018,c,X.me);const h=X.add(shape('heart',.08),mat(CRM),...X.at(0,2.02,.05),X.me);h.scale.setScalar(.085);h.rotation.x=.4}});
  Object.assign(Gear.hat,{
   rainhat(X){const {ball,hat:g,m}=X,w=X.mat(CRM);ball(.6,m,0,.06,0,g,1.06,.86,1.05);const b=ball(.8,m,0,-.0,-.1,g,1.02,.11,1.08);b.rotation.x=-.16;ring(X,.62,.045,w,0,.09,0,g);ball(.07,w,0,.58,0,g);const d=X.group(0,.24,.56,g);d.rotation.x=-.32;ball(.09,X.mat('#6bcfe8'),0,0,0,d,1,1,.4);X.add(petal(.075,.16,.3),X.mat('#6bcfe8'),0,.03,0,d).scale.z=.4},
-  sleepcap(X){const h=X.hat,m=X.m,w=X.mat(CRM),y=X.mat('#ffd45e');X.ball(.57,m,0,.04,0,h,1.05,.75,1.03);for(let i=0;i<=16;i++){const u=i/16,a=u*2.4;X.ball(.45-.32*u,m,-.55+Math.cos(a)*.55-u*.12,.22+Math.sin(a)*.6,-.02-u*.14,h)}star(X,.2,y,-1.14,.42,-.17,h,.5);const r=ring(X,.57,.11,w,0,.05,0,h);r.scale.y=.98;for(const[a,q]of[[-.45,.3],[.5,.32],[2.5,.3],[3.7,.32]])star(X,.06,y,Math.sin(a)*.52,q,Math.cos(a)*.5,h,.1).rotation.y=a},
+  sleepcap(X){const h=X.hat,m=X.m,w=X.mat(CRM),y=X.mat('#ffd45e');Pals.nightcap(h,m);star(X,.2,y,-1.14,.42,-.17,h,.5);const r=ring(X,.57,.11,w,0,.05,0,h);r.scale.y=.98;for(const[a,q]of[[-.45,.3],[.5,.32],[2.5,.3],[3.7,.32]])star(X,.06,y,Math.sin(a)*.574,q,Math.cos(a)*.574,h,.1).rotation.y=a},
   schoolcap(X){const {ball,hat:g,m,gold}=X,w=X.mat(CRM);ball(.6,m,0,.08,0,g,1.06,.7,1.05);for(let i=0;i<6;i++){const a=i/6*2*PI,p=[];for(let j=0;j<=6;j++){const t=j/6*1.35;p.push([Math.sin(a)*Math.sin(t)*.645,.08+Math.cos(t)*.43,Math.cos(a)*Math.sin(t)*.64])}X.tube(p,.018,w,g)}ball(.07,w,0,.5,0,g);const b=ball(.46,m,0,.0,.42,g,1.06,.13,.8);b.rotation.x=.2;ring(X,.6,.035,w,0,.02,0,g);const s=X.group(0,.24,.58,g);s.rotation.x=-.4;ball(.12,w,0,0,0,s,1,1.1,.4);star(X,.065,gold,0,0,.05,s,.1)}});
  Object.assign(Gear.shoes,{
   slipper(X,g,m){const b=X.ball(.262,m,0,-.045,.085,g,1.1,.86,1.38);void b;X.ball(.2,mat(CRM),0,.07,0,g,1.12,.55,1.05);for(const s of[-1,1]){const e=X.ball(.075,m,s*.1,.17,.27,g,.8,1.9,.6);e.rotation.set(-.35,0,-s*.25);const i=X.ball(.05,mat('#ffb8a8'),s*.1,.17,.305,g,.6,1.7,.5);i.rotation.copy(e.rotation);X.ball(.03,X.dark,s*.09,.02,.425,g)}X.ball(.034,mat('#ff8f7a'),0,-.03,.45,g,1.3,.8,.7)},
@@ -117,7 +117,7 @@ const Hair=(()=>{
      const path=new T.CatmullRomCurve3(points.map(p=>new V(...p)));
      path.arcLengthDivisions=max(32,steps*3);
      const segments=low?max(6,Math.ceil(steps*.55)):steps;
-     sweep(mesh,path,segments,low?6:10,w,d,normal,profile,shade)
+     sweep(mesh,path,segments,low?6:w<.108?8:10,w,d,normal,profile,shade)
     }
     return {strip:mesh.strip,lock,origin}
    }
@@ -127,7 +127,7 @@ const Hair=(()=>{
    function cap(volume=0,cut='fringe',part=0,raise=0){
     const puff=cut==='puff', swept=cut==='part'||cut==='rock';
     const contour=hairlines[cut];
-    const rows=low?12:20,columns=low?40:76;
+    const rows=low?12:19,columns=low?40:72;
     base.strip(rows,columns,(u,angle,i)=>{
      const a=angle>PI?angle-tau:angle;
      const x=swept&&part>0?-a:a;
@@ -160,9 +160,9 @@ const Hair=(()=>{
      const radius=r-(r-.957)*roll*roll;
      const p=polar(az,e,radius);
      if(puff)p[1]+=.065;
-     const streak=bell(e-.782-.048*cos(4*a)-.04*ridge,.088);
-     const gloss=streak*(.4+.23*cos(phase)+.09*cos(phase*2));
-     const tone=.774+.22*sin(e+.22)+gloss+relief*2.42-.135*groove*weight-.22*roll;
+     const streak=bell(e-.782-.048*cos(4*a)-.04*ridge,low?.154:.123);
+     const gloss=streak*(.31+.155*cos(phase)+.065*cos(phase*2))+.072*bell(e-.49,.16);
+     const tone=.79+.22*sin(e+.22)+gloss+relief*2.16-.12*groove*weight-.25*roll;
      return [...p,tone]
     })
    }
@@ -361,7 +361,7 @@ const Hair=(()=>{
    // Frogs wear the cut behind their raised eye sockets. Leave room for
    // the mane at the temples on lions and for the puppy's hanging ears.
    const frog=X.P==='frog',wide=X.P==='lion'||X.P==='puppy';
-   const sx=X.HX*(wide?1.065:1),sy=X.HY,sz=X.HZ*(frog?.855:1);
+   const sx=X.HX*(X.P==='puppy'?1.015:wide?1.065:1),sy=X.HY,sz=X.HZ*(frog?.855:1);
    const h=X.hat;
    h.position.set(0,0,frog?-.21*X.HZ:0);
    h.rotation.set(0,0,0);h.scale.setScalar(1);
@@ -369,7 +369,7 @@ const Hair=(()=>{
    // Tall ears, eye mounts and gills have their own placement.
    if(['kitty','bear','fox','pig','koala','puppy'].includes(X.P)){
     const thick=style==='afro'||style==='rocker'||style==='hrspike';
-    const offset=thick?.215:.093;
+    const offset=X.P==='puppy'?(thick?.24:.158):thick?.215:.093;
     for(const e of X.o.ears){
      e.position.x+=e.s*offset*sx;
      e.position.y+=offset*sy*(X.P==='puppy'?.36:1);
@@ -1906,7 +1906,7 @@ const KINDNAME={lose:'Losing move',frame:'Name frame',petw:'Pet outfit',enter:'E
   knight(p,m){const h=group(p.x,p.top,p.c,p.g),g=mat('#ffc94a');Pals.round(.22,m,0,-.01,0,h,1.05,.75,1.05);ring(X0,.22,.022,g,0,-.01,0,h);for(let i=0;i<3;i++)Pals.round(.065,mat('#ff7f73'),0,.19-i*.02,.02-i*.08,h,.7,1.1,1);const s=Pals.round(.1,mat('#4aa7dc'),p.x,p.chin-.02,p.front,p.g,1,1.1,.3);void s;star(X0,.045,g,p.x,p.chin-.02,p.front+.03,p.g,.2)},
   candy(p,m){const h=group(p.x,p.top,p.c,p.g);cyl(X0,.17,.14,.1,mat('#5cc8ea'),0,.03,0,h);Pals.round(.19,m,0,.1,0,h,1,.5,1);Pals.round(.13,m,0,.18,0,h,1,.5,1);Pals.round(.045,mat('#ff5f55'),0,.26,0,h);['#ffe066','#7fe0b0','#ffffff'].forEach((c,i)=>Pals.round(.018,mat(c),sn(i*2+.3)*.14,.15,cs(i*2+.3)*.14,h));bow(p,'#ffc94a')},
   rain(p,m){const h=group(p.x,p.top,p.c,p.g),w=mat('#fff3d6');Pals.round(.2,m,0,.02,0,h,1.05,.8,1.05);const b=Pals.round(.28,m,0,-.01,-.03,h,1,.13,1.05);b.rotation.x=-.15;ring(X0,.205,.018,w,0,.03,0,h);Pals.round(.035,mat('#6bcfe8'),0,.09,.185,h,1,1.2,.5);cape(p,m,w)},
-  pajama(p,m){const h=group(p.x,p.top,p.c,p.g),w=mat('#fff3d6'),y=mat('#ffd45e');Pals.round(.195,m,0,0,0,h,1.04,.75,1.04);for(let i=0;i<=9;i++){const u=i/9,a=u*2.3;Pals.round(.15-.11*u,m,-.19+cs(a)*.19-u*.04,.07+sn(a)*.2,-u*.04,h)}star(X0,.07,y,-.37,.15,-.04,h,.5);ring(X0,.195,.04,w,0,0,0,h);cape(p,m,w);star(X0,.035,y,p.x,p.chin-.05,p.front+.05,p.g,.2)},
+  pajama(p,m){const h=group(p.x,p.top,p.c,p.g),w=mat('#fff3d6'),y=mat('#ffd45e');Pals.nightcap(h,m,true);star(X0,.07,y,-.37,.15,-.04,h,.5);ring(X0,.195,.04,w,0,0,0,h);cape(p,m,w);star(X0,.035,y,p.x,p.chin-.05,p.front+.05,p.g,.2)},
   school(p,m){const h=group(p.x,p.top,p.c,p.g),w=mat('#fff3d6'),r=mat('#ff7f6e');Pals.round(.2,m,0,.035,0,h,1.05,.65,1.05);const b=Pals.round(.15,m,0,.012,.165,h,1.05,.2,.8);b.rotation.x=.42;Pals.round(.03,w,0,.15,0,h);star(X0,.04,mat('#ffc94a'),0,.075,.195,h,.3);cape(p,m,w);Pals.round(.028,r,p.x,p.chin-.01,p.front+.045,p.g);const t=Pals.round(.032,r,p.x,p.chin-.075,p.front+.04,p.g,.9,1.7,.6);void t},
   chef(p,m){const h=group(p.x,p.top,p.c,p.g),r=mat('#ff8f7a');cyl(X0,.15,.14,.12,m,0,.05,0,h);for(let i=0;i<6;i++){const a=i/6*TAU;Pals.round(.085,m,sn(a)*.1,.17,cs(a)*.1,h)}Pals.round(.11,m,0,.21,0,h);ring(X0,.145,.014,r,0,.01,0,h);cape(p,m,r);for(const s of[-1,1])Pals.round(.016,mat('#ffc94a'),p.x+s*.035,p.chin-.06,p.front+.035,p.g)}};
  // a small bib-shaped front of a coat with a light collar
@@ -1932,7 +1932,7 @@ const KINDNAME={lose:'Losing move',frame:'Name frame',petw:'Pet outfit',enter:'E
   for(let i=-1;i<=1;i++)Pals.round(.051,mat('#ffb8ca'),.104+i*.039,.13,.024,h,.68,1.15,.66).rotation.z=-i*.74;
   scarf(p,m,'#ffdc91')
  }
- const fitByPet=new WeakMap();
+ const fitByPet=new WeakMap(), fitByRacingPet=new WeakMap();
  // Cache landmarks for built-in bodies. A custom body can be edited at any time.
  function petFit(g,x,fy,z,neck){
   const point=new T.Vector3(),mx=new T.Matrix4();
@@ -1957,11 +1957,12 @@ const KINDNAME={lose:'Losing move',frame:'Name frame',petw:'Pet outfit',enter:'E
   measure(false);chin=neck??Math.max(fy-.19,low+.07);measure(true);
   return {x,top:(Number.isFinite(top)?top:fy+.2)-.045,chin,front:(front<z-.2?z-.04:front)+.01,c:z<.15?0:Math.min(z-.17,.06)}
  }
- function dressPet(g,id,fx,fy,z,neck,body){
+ function dressPet(g,id,fx,fy,z,neck,body,compact=false){
+  const fits=compact?fitByRacingPet:fitByPet;
   const x=byId(id);if(!x||!PW[x.v])return;
   const stable=body&&!body.mk;
-  const fit=stable&&fitByPet.get(body)||petFit(g,fx,fy,z,neck);
-  if(stable)fitByPet.set(body,fit);
+  const fit=stable&&fits.get(body)||petFit(g,fx,fy,z,neck);
+  if(stable)fits.set(body,fit);
   const h=group(0,0,0,g);
   PW[x.v]({...fit,g:h},mat(x.w));
   // Pivot the bonnet around the crown. Bibs and scarves remain on the chest.

@@ -9,7 +9,7 @@ const {add:gAdd,orb:gBall,group:gGroup,shape:gShape,mat:gMat}=Pals;
 const statue=(W,pal,x,y,z,ry,k)=>{const g=gGroup(x,y,z,W.deco);g.rotation.y=ry;g.scale.setScalar(k);const o=Pals.make({pal,outfit:ALL.find(q=>q.kind==='outfit').id,hat:'h0',eyes:'e1',specs:'g0',back:'b0'},{low:true});o.arms[0].rotation.z=-1.9;o.arms[1].rotation.z=1.9;g.add(o.root);return g};
 
 // small shared makers
-const gAt=(x,y,z,to,ry=0,k=1)=>{const g=gGroup(x,y,z,to);g.rotation.y=ry;g.scale.setScalar(k);return g},gCyl=(a,b,h,c,x,y,z,to,n=16)=>gAdd(new T.CylinderGeometry(a,b,h,n),gMat(c),x,y,z,to),gRing=(r,w,c,x,y,z,to,arc=6.2832,n=26)=>gAdd(new T.TorusGeometry(r,w,8,n,arc),gMat(c),x,y,z,to),gTurn=(p,c,x,y,z,to,n=22)=>gAdd(new T.LatheGeometry(p.map(q=>new T.Vector2(Math.max(.001,q[0]),q[1])),n),gMat(c),x,y,z,to);
+const gAt=(x,y,z,to,ry=0,k=1)=>{const g=gGroup(x,y,z,to);g.rotation.y=ry;g.scale.setScalar(k);return g},gCyl=(a,b,h,c,x,y,z,to,n=16)=>gAdd(new T.CylinderGeometry(a,b,h,n),gMat(c),x,y,z,to),gRing=(r,w,c,x,y,z,to,arc=6.2832,n=26)=>gAdd(new T.TorusGeometry(r,w,w<.08&&!ModelArt.measured(Game.W.G)?6:8,n,arc),gMat(c),x,y,z,to),gTurn=(p,c,x,y,z,to,n=22)=>gAdd(new T.LatheGeometry(p.map(q=>new T.Vector2(Math.max(.001,q[0]),q[1])),n),gMat(c),x,y,z,to);
 const CANDY=['#ff8f7a','#ffd45e','#7fe0b0','#6bcfe8','#ffb067','#ff9fb0'];
 // jumps over turning bars, for the bots
 const hopBars=(c,o,W)=>{if(c.on)for(const s of W.haz)if(s.kind==='bar'){const d=Math.hypot(c.x-s.x,c.z-s.z);if(d<s.len+.4&&d>.7&&Math.abs(c.y-s.y)<1){let r=Math.atan2(c.z-s.z,c.x-s.x)-s.a;r=((r*Math.sign(s.w))%Math.PI+Math.PI)%Math.PI;const t=r/Math.abs(s.w);if(t<.36&&t>.1&&(c.s.hop||0)<W.time){c.s.hop=W.time+.6;if(RNG()<c.skill)o.jump=true}}}};
