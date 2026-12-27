@@ -2004,7 +2004,7 @@ const Zoo=(()=>{
 })();
 // ==== Icons: one matching set. Each one is a small 3D model, photographed with the same light and angle ====
 const Icons=(()=>{
- // Animal and paw icons retain the original models, camera and lighting.
+ // Currency, animal and paw icons retain the original models, camera and lighting.
  const P=Pals,PI=Math.PI,TAU=PI*2,C={cream:'#fff0cc',red:'#ff7f73',coral:'#ff9a7f',yel:'#ffc94a',org:'#ffa24a',mint:'#5fd6ac',sky:'#5cc8ea',pale:'#bfeaf8',blue:'#4a9fdc',pink:'#ff9fb4',brown:'#7a4a28',dark:'#4a2c18',snow:'#f3fbff',grey:'#a9bfcb'};
  const m=(c,r=.42)=>P.mat(C[c]||c,{roughness:r}),grp=(x,y,z,to,rz=0)=>{const g=P.group(x,y,z,to);g.rotation.z=rz;return g},ball=(r,c,x,y,z,to,a=1,b=1,d=1)=>P.ball(r,m(c),x,y,z,to,a,b,d);
  const cyl=(a,b,h,c,x,y,z,to,flat)=>{const o=P.add(new T.CylinderGeometry(a,b,h,40),m(c),x,y,z,to);if(flat)o.rotation.x=PI/2;return o},tor=(r,w,c,x,y,z,to,arc=TAU)=>P.add(new T.TorusGeometry(r,w,14,48,arc),m(c),x,y,z,to);
@@ -2013,6 +2013,8 @@ const Icons=(()=>{
  const star=(q,c,x,y,z,to,d=.3)=>{const o=P.add(P.shape('star',d),m(c,.3),x,y,z,to);o.scale.setScalar(q);return o},heart=(q,c,x,y,z,to,d=.3)=>{const o=P.add(P.shape('heart',d),m(c,.3),x,y,z,to);o.scale.setScalar(q);return o},tube=(p,r,c,to)=>P.tube(p,r,m(c),to);
  const paw=(q,c,x,y,z,to)=>{const g=grp(x,y,z,to);g.scale.setScalar(q);ball(.42,c,0,-.18,0,g,1.15,.95,.4);for(const[a,b,r]of[[-.52,.22,-.3],[-.18,.5,0],[.18,.5,0],[.52,.22,.3]])ball(.18,c,a,b,0,g,.9,1.2,.7);return g};
  const D={
+  coin:g=>{cyl(1.05,1.05,.36,'#f09a22',0,0,0,g,true);cyl(.86,.86,.42,'#ffc23d',0,0,0,g,true);tor(.97,.1,'#ffb02e',0,0,.17,g);heart(.54,'#fff3c4',0,.02,.16,g,.3);const h=heart(.62,'#e88a1c',0,.02,.13,g,.3);void h},
+  gem:g=>{const q=(a,b,h,y,c)=>{const o=P.add(new T.CylinderGeometry(a,b,h,8),m(c,.2),0,y,0,g);o.geometry=o.geometry.toNonIndexed();o.geometry.computeVertexNormals();return o};q(.66,1.12,.5,.55,'#46c6ee');q(1.12,.01,1.35,-.375,'#178fc9');star(.2,'#ffffff',-.42,.5,.9,g)},
   token:g=>{cyl(1.05,1.05,.36,'#2fa9c0',0,0,0,g,true);cyl(.88,.88,.42,'#7fdcee',0,0,0,g,true);tor(.98,.1,'#a5ebf6',0,0,.17,g);paw(.82,'#23879e',0,-.03,.24,g)},
   box:g=>{pad(1.9,1.4,1.5,.2,'coral',0,-.4,0,g);pad(2.12,.5,1.72,.18,'yel',0,.45,0,g);for(const s of[-1,1]){const e=P.add(P.petal(.32,.6,.3),m('coral'),s*.62,.62,.1,g);e.scale.z=.6;const i=P.add(P.petal(.18,.38,.3),m('pink'),s*.62,.68,.26,g);i.scale.z=.5}paw(.6,'cream',0,-.42,.78,g)},
   pals:g=>{ball(1,'#ffcf9a',0,-.05,0,g,1.08,.92,.92);for(const s of[-1,1]){ball(.36,'#ffcf9a',s*.72,.76,-.05,g,1,1,.7);ball(.2,'pink',s*.72,.78,.14,g,1,1,.6)}ball(.32,'cream',0,-.28,.78,g,1.2,.85,.6);ball(.1,'dark',0,-.18,1.02,g,1.3,.9,.7);for(const s of[-1,1]){ball(.14,'dark',s*.42,.06,.84,g,.95,1.2,.5);ball(.05,'#ffffff',s*.42-.04,.13,.92,g);ball(.15,'red',s*.72,-.22,.68,g,1.1,.7,.4)}},
@@ -2040,7 +2042,7 @@ const Icons=(()=>{
   const url=CloudMarks.src(k)||got[k];
   return `<img class="ic ${c}" alt="" data-ic="${k}" ${url?'data-ok="1" ':''}src="${url||NOPIC}">`
  };
- // Reuse the lobby renderer. Only one uncached animal icon is drawn per frame.
+ // Reuse the lobby renderer. Only one uncached icon is drawn per frame.
  let pending=false;
  function fill(){
   let drew=false,more=false;
