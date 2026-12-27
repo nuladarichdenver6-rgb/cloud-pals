@@ -6400,8 +6400,7 @@ const DiamondSplits=(()=>{
   </div>`).join('');
  function mount(host,sure){
   if(!official())return;
-  host.innerHTML=`<details class="split-box">
-   <summary>Diamond splits</summary>
+  host.innerHTML=`<section class="split-box" aria-label="Diamond splits">
    <p class="hint">Applies to future sales, including items already listed.</p>
    <div data-fields hidden>${inputs}
     <div class="two"><button type="button" class="puff" data-reset>Reset to 65%</button>
@@ -6409,8 +6408,8 @@ const DiamondSplits=(()=>{
    </div>
    <p role="status" class="hint" data-status></p>
    <button type="button" class="puff" data-reload hidden>Reload splits</button>
-  </details>`;
-  const el=q=>host.querySelector(q),box=el('details'),fields=el('[data-fields]');
+  </section>`;
+  const el=q=>host.querySelector(q),box=el('.split-box'),fields=el('[data-fields]');
   const apply=el('[data-apply]'),reset=el('[data-reset]'),reload=el('[data-reload]'),status=el('[data-status]');
   const rows=stores.map(([key,,who])=>({key,who,input:el('#rate-'+key),left:el('[data-share="'+key+'"]'),right:el('[data-rest="'+key+'"]')}));
   const session=Account.session;
@@ -6433,7 +6432,9 @@ const DiamondSplits=(()=>{
    if(pending||!active())return;
    pending=true;reload.hidden=true;
    status.textContent=change?'Saving…':'Loading…';paint();
-   const result=await Account.rpc('admin',{s:session,act:change?'set_splits':'get_splits',x:change||{}});
+   let result;
+   try{result=await Account.rpc('admin',{s:session,act:change?'set_splits':'get_splits',x:change||{}})}
+   catch{result=null}
    if(!active())return;
    pending=false;
    if(!valid(result)||change&&(result.rev!==change.rev+1||result.market!==change.market||result.club!==change.club)){
@@ -6448,7 +6449,6 @@ const DiamondSplits=(()=>{
    }
    fields.hidden=false
   }
-  box.ontoggle=()=>{if(box.open&&!current)sync()};
   reload.onclick=()=>sync();
   for(const {input} of rows)input.oninput=()=>{if(current)status.textContent='';paint()};
   reset.onclick=()=>{if(current)status.textContent='';paint({market:65,club:65})};
@@ -6458,6 +6458,7 @@ const DiamondSplits=(()=>{
    sure(`Makers will get ${change.market}% of Market sales. Club funds will get ${change.club}% of club sales. Apply to future sales?`,
     ()=>sync(change))
   }
+  return sync()
  }
  return {mount}
 })();
@@ -6481,8 +6482,7 @@ const Stall=(()=>{
  const HS=[1,3,6,12,24,48,72,168,336,720],IS=[0,30,60,180,360,720,1440,2880,4320,10080],hw1=h=>h<1?`${h*60} minutes`:h<24?`${h} ${h===1?'hour':'hours'}`:`${h/24} ${h===24?'day':'days'}`,when=t=>new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
  let F=null,A=[],D=null;
  async function page(E,T){const r=await rpc('all');if(r.e||!E.isConnected){if(r.e)no(r);return}A=r.l.map(clean).filter(Boolean);D=T;const n=Account.now(),on=A.filter(o=>!o.off&&live(o)),out=A.filter(o=>o.off||!live(o)),say=o=>o.off?'Taken out':!live(o)?'Time is over':o.st>n?`Starts ${when(o.st)}`:o.en?`Ends ${when(o.en)}`:'Always here',row=o=>`<div class="fline2 adl"><img alt="" src="${thumb(o.x.id)}"><b>${esc(o.x.name)}<small>${o.p.toLocaleString()} ${o.c==='d'?'diamonds':'coins'}. ${say(o)}. ${o.sold} sold</small></b><button class="puff" data-e="${o.id}">Change</button><button class="puff ${o.off?'mint':'coral'}" data-${o.off?'b':'t'}="${o.id}"${o.off||live(o)?'':' hidden'}>${o.off?'Put back':'Take out'}</button></div>`;
-  E.innerHTML=`<div class="adcards two2"><button id="sthand" style="--k:var(--c2)">${Icons.img('style')}<span>Make by hand</span></button><button id="stmine" style="--k:var(--c4)">${Icons.img('acc')}<span>Pick a made thing</span></button></div><button class="puff big" id="stgood">Things players sell</button>${official()?'<div id="stsplit"></div>':''}<h3>In the Market</h3>${on.map(row).join('')||'<p class="lead">Nothing yet. Make something, then publish it.</p>'}${out.length?`<h3>Not in the Market now</h3>${out.map(row).join('')}`:''}<p class="hint">Players keep everything they bought, also when you change it or take it out.</p>`;Icons.fill();
-  if($('stsplit'))DiamondSplits.mount($('stsplit'),T.sure);
+  E.innerHTML=`<div class="adcards two2"><button id="sthand" style="--k:var(--c2)">${Icons.img('style')}<span>Make by hand</span></button><button id="stmine" style="--k:var(--c4)">${Icons.img('acc')}<span>Pick a made thing</span></button></div><button class="puff big" id="stgood">Things players sell</button><h3>In the Market</h3>${on.map(row).join('')||'<p class="lead">Nothing yet. Make something, then publish it.</p>'}${out.length?`<h3>Not in the Market now</h3>${out.map(row).join('')}`:''}<p class="hint">Players keep everything they bought, also when you change it or take it out.</p>`;Icons.fill();
   $('stgood').onclick=()=>{Snd.play('tap');E.innerHTML='<p class="lead">One moment\u2026</p>';Goods.boss(E,T)};$('sthand').onclick=()=>Hand.start();$('stmine').onclick=()=>{Snd.play('open');F={pick:1};into('mkpub')};const g=i=>A.find(o=>o.id===+i);
   E.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const o=g(b.dataset.e);Snd.play('open');F={o,m:o.m,n:o.x.name,c:o.c,p:o.p,lim:!!o.en,keep:!o.off&&live(o),hi:4,ii:0};into('mkpub')});
   E.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const o=g(b.dataset.t);T.sure(`Take ${o.x.name} out of the Market? Players who bought it keep it.`,async()=>{T.did(await rpc('pull',{id:o.id}),'Taken out');load(true)},thumb(o.x.id))});
@@ -7122,6 +7122,7 @@ const Admin=(()=>{
   // names that look rude, are on the ban list or look official. Only a person decides
   async nchk(E){const r=await Account.rpc('people',{s:Account.session,act:'badnames',x:{}});if(!E.isConnected)return;if(r.e){E.innerHTML=`<p class="lead">${WHY[r.e]||WHY.bad}.</p>`;return}E.innerHTML=`<p class="hint">These names may be a problem. Nothing happens by itself. Tap Look to check the player.</p>${r.l.map((x,i)=>row(esc(x.n),['','May be rude','Has a banned word','Looks like an official name'][+x.w]||'',`<button class="puff mint" data-i="${i}">Look</button>`)).join('')||'<p class="lead">All names look fine.</p>'}`;E.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>player(r.l[+b.dataset.i].n))},
   shop(E){return Stall.page(E,{sure,did})},
+  splits(E){return DiamondSplits.mount(E,sure)},
   async home(E){const[r,q,k0,l0]=await Promise.all([ask('home'),ask2('home'),boss()?DP.home():{},boss()?LP.home():{}]);if(r.e||!E.isConnected)return;CAN=Array.isArray(r.can)?r.can:[];const m=r.news&&r.news.msg,l=News.live(),dk=k0.e?{}:k0,lh=l0.e?{}:l0,site=lh.site||{},saleOn=!!site.sale&&Date.parse(site.sale.e)>Account.now(),al=(dk.al||[]).length,he=esc(Helper.H.name);
    // key, picture, number, name, words to search for, only for the owner
    const G=[['Players',[['online','friends',r.now,'Playing now','here online'],['new','reward',q.new,'New today','joined accounts'],['who','find','','Find a player','search card coins items history warn ban rename username trophies level'],['gifts','coin','','Send a gift','coins diamonds tickets xp item everyone club'],['pan','crown',q.panels,'Panels given','helper vip creator admin give',1],['badges','badge','','Badges','make photo',1]]],
@@ -7132,7 +7133,9 @@ const Admin=(()=>{
    E.innerHTML=`<input type="text" id="adsq" class="adsq" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search a button" aria-label="Search a button"><p class="hint" id="adno1" hidden>No button with that word.</p><div class="adhi">${`<img alt="" src="${boss()?Frog.img('snow','talk'):Lobby.portrait(look())}">`}<p><b>Hello, ${esc(S.name)}!</b>${(+r.day).toLocaleString()} ${+r.day===1?'player':'players'} came today. There are ${(+r.all).toLocaleString()} accounts.</p></div>${al?`<div class="adal"><b>From your helpers</b>${dk.al.slice(0,3).map(x=>`<p>${esc(x.w)}: ${esc(x.a)}. ${esc(x.x||'')}</p>`).join('')}<button class="puff mint big" id="adall" data-b="1">See all in the log</button></div>`:''}${G.map(([n,c])=>`<div class="adgr"><h3>${n}</h3><div class="adcards">${c.map(card).join('')}</div></div>`).join('')}${boss()?`<h3>Message to everyone</h3>${m?row(esc(m.t),`Until ${when(m.until)}`,'<button class="puff" id="adun">Remove</button>'):''}<textarea id="adt" maxlength="120" rows="2" aria-label="Message to everyone" placeholder="Short and friendly"></textarea><div class="adr">${sel('adh',[[24,'1 day'],[72,'3 days'],[168,'7 days']],24,'How long')}<button class="puff" id="adsee">See it first</button><button class="puff mint" id="adsay">Send</button></div>`:''}`;Icons.fill();
    E.querySelectorAll('[data-n]').forEach(b=>{const n=+b.dataset.n;if(S.calm||n<2){b.textContent=n.toLocaleString();return}let i=0;const t=setInterval(()=>{i++;b.textContent=Math.round(n*Math.min(1,i/16)).toLocaleString();if(i>=16||!b.isConnected)clearInterval(t)},32)});
    E.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;Snd.play('open');const n1=G.flatMap(g=>g[1]).find(c=>c[0]===k);if(NEWK.includes(k))Desk.see(k,+n1[2]||0);if(k==='undo'){DP.undo();return}if(k==='quiet'){DP.quiet(!dk.quiet);return}if(k==='fix'){LP.fix(!site.fix);return}if(k==='visit'){LP.visit();return}if(k==='reps'||k==='ideas'){tab='inbox';seg.inbox=k}else{tab=k;if(k==='gifts')found=null}draw();$('body').scrollTop=0});
-   $('adsq').oninput=()=>{const w=$('adsq').value.trim().toLowerCase().split(/\s+/).filter(Boolean);let n=0;E.querySelectorAll('.adgr').forEach(g=>{let h=0;g.querySelectorAll('[data-go]').forEach(b=>{const v=w.every(x=>b.dataset.w.includes(x));b.hidden=!v;h+=v});g.hidden=!h;n+=h});$('adno1').hidden=n>0;E.classList.toggle('srch',w.length>0)};if($('adall'))$('adall').onclick=()=>{Snd.play('open');seg.log='help';tab='log';draw();$('body').scrollTop=0};if(!boss())return;
+   $('adsq').oninput=()=>{const w=$('adsq').value.trim().toLowerCase().split(/\s+/).filter(Boolean);const splits=$('ad-splits');
+    if(splits)splits.hidden=!w.every(x=>'diamond splits market club shop payout maker earnings percentage share'.includes(x));
+    let n=splits&&!splits.hidden?1:0;E.querySelectorAll('.adgr').forEach(g=>{let h=0;g.querySelectorAll('[data-go]').forEach(b=>{const v=w.every(x=>b.dataset.w.includes(x));b.hidden=!v;h+=v});g.hidden=!h;n+=h});$('adno1').hidden=n>0;E.classList.toggle('srch',w.length>0)};if($('adall'))$('adall').onclick=()=>{Snd.play('open');seg.log='help';tab='log';draw();$('body').scrollTop=0};if(!boss())return;
    if(m)$('adun').onclick=async()=>did(await ask('unsay'),'Removed');$('adsee').onclick=()=>{const t=$('adt').value.trim();if(t.length<3){Snd.play('no');toast('Write something first');return}Snd.play('tap');LP.preview(t)};$('adsay').onclick=()=>{const t=$('adt').value.trim();if(t.length<3||!okText(t)){Snd.play('no');toast(t.length<3?'Write something first':'Please use friendlier words');return}sure(`Every player will read this: "${t}"`,async()=>did(await ask('say',{t,h:+$('adh').value}),'Sent to everyone'),Frog.img('snow','talk'))}},
   // ---- the pages behind the cards ----
   async names(E,act,none,word){const r=await ask2(act,{},true);if(r.e||!E.isConnected)return;E.innerHTML=r.l.length?r.l.map((x,i)=>row(esc(x.n),`${word} ${ago(x.at)}`,x.n===S.name||x.n==='Mr. Croaks'?'':`<button class="puff mint" data-i="${i}">Look</button>`)).join(''):`<p class="lead">${none}</p>`;E.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>player(r.l[+b.dataset.i].n))},
@@ -7213,8 +7216,27 @@ const Admin=(()=>{
 }};
  const DP=Desk.pages({esc,row,sel,when,did,sure,boss,wireSeg,segs,seg,say:e=>WHY[e]||WHY.bad,go:k=>{tab=k;draw();$('body').scrollTop=0},FREE,seeker,old:ask,toWho:n=>{found={n};tab='who';draw()}});const LP=Live.pages({names:()=>NAMES,all:()=>P,row,sel,when,did,sure,say:e=>WHY[e]||WHY.bad,seeker,FREE});Object.assign(P,LP.P);P.plan=E=>Plans.page(E,row,()=>redo());P.log=DP.log;P.bug=DP.bug;P.back=DP.back;
  // the first page is all cards. The arrow at the top goes back to it
- const NAMES={plan:'Planned jobs',check:'Test',chart:'Charts',online:'Playing now',new:'New today',wish:'Wish list',pan:'Panels',tok:'Build Tokens',log:'Log',lbot:'Logo bot',nchk:'Names to check',bug:'Bug reports',back:'Give back',peek:'Watch a match',rooms:'Party rooms',soon:'Countdown',sale:'Sale',code:'Secret codes',quest:'Quest maker',medal:'Medal maker',theme:'Season look',poll:'Votes',top:'Most played',...Object.fromEntries(TABS.map(t=>[t[0],t[1]])),home:'Panel'};
- PANEL.admin=(B,F,title)=>{if(!on()){tab='home';title('Panel');B.innerHTML='<p class="lead">You don\u2019t have this panel any more.</p>';return}const ok=['help','tok','plan'].includes(tab)?Helper.may():boss()||tab==='home'||!CAN.length||NEED[tab]&&can(NEED[tab]);if(!ok)tab='home';title(tab==='home'?name1():NAMES[tab]);B.innerHTML='<div id="adsure" hidden></div><div id="adb" class="adin1"><p class="lead">Looking\u2026</p></div>';backBtn();P[tab]($('adb'))};
+ const NAMES={splits:'Diamond splits',plan:'Planned jobs',check:'Test',chart:'Charts',online:'Playing now',new:'New today',wish:'Wish list',pan:'Panels',tok:'Build Tokens',log:'Log',lbot:'Logo bot',nchk:'Names to check',bug:'Bug reports',back:'Give back',peek:'Watch a match',rooms:'Party rooms',soon:'Countdown',sale:'Sale',code:'Secret codes',quest:'Quest maker',medal:'Medal maker',theme:'Season look',poll:'Votes',top:'Most played',...Object.fromEntries(TABS.map(t=>[t[0],t[1]])),home:'Panel'};
+ // Keep the shortcut outside the async dashboard and listing containers.
+ PANEL.admin=(B,F,title)=>{
+  if(!on()){tab='home';title('Panel');B.innerHTML='<p class="lead">You don\u2019t have this panel any more.</p>';return}
+  const ok=tab==='splits'?boss():['help','tok','plan'].includes(tab)?Helper.may():
+   boss()||tab==='home'||!CAN.length||NEED[tab]&&can(NEED[tab]);
+  if(!ok)tab='home';
+  title(tab==='home'?name1():NAMES[tab]);
+  const shortcut=boss()&&(tab==='home'||tab==='shop');
+  B.innerHTML=`<div id="adsure" hidden></div>
+   ${shortcut?'<button type="button" id="ad-splits" class="puff mint big">Diamond splits</button>':''}
+   <div id="adb" class="adin1"><p class="lead">Looking\u2026</p></div>`;
+  if(shortcut){
+   const button=B.querySelector('#ad-splits');
+   button.onclick=()=>{
+    if(!boss()||!button.isConnected)return;
+    tab='splits';Snd.play('open');draw();B.scrollTop=0
+   }
+  }
+  backBtn();P[tab]($('adb'))
+ };
  return{on,title:name1,TOOLS,visit:()=>LP.visit(),player(n){found={n};tab='who';if(open)close(true);show('admin')},open1(t,s){if(s&&t==='inbox')seg.inbox=s;tab=t;found=null;if(open)close(true);show('admin')},get deep(){return on()&&tab!=='home'},up(){tab='home';found=null;Snd.play('close');draw();$('body').scrollTop=0},go(t){tab=t;if(open)close(true);show('admin')},to(t,s){tab=t;if(s)Object.assign(seg,s)}}})();
 // ==== What the helper understands about running the game, and what he knows about it ====
 // First: is it a question, a job or something to make? Jobs are in one list, so each has one way to be said back, asked and done.

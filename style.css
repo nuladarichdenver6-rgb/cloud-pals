@@ -858,12 +858,15 @@ body.pz #big{left:4px;right:auto;top:calc(var(--et) + 100px);width:max(calc(var(
 .hair-colors{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:332px;margin:auto;padding:4px 0 8px}.hair-colors button{flex:0 0 44px;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:50%}.hair-colors button::before{content:'';width:32px;height:32px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #fff3cf,0 2px 6px rgba(107,63,29,.35)}.hair-colors button[aria-pressed=true]::before{box-shadow:0 0 0 3px #fff3cf,0 0 0 6px #6b3f1d}
 
 /* Owner controls for player-made diamond sales */
-#adb .split-box{margin:12px 0;padding:0 14px;border-radius:19px;background:#fff1d3}
-#adb .split-box summary{font-weight:700;line-height:1.25;padding:14px 0;cursor:pointer}
+#ad-splits{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin:2px 0 14px}
+#ad-splits[hidden]{display:none}
+#ad-splits::before{content:"";width:19px;height:17px;background:linear-gradient(60deg,#3781d4 35%,#d6fcff 36% 55%,#65b6ff 56%);clip-path:polygon(23% 0,77% 0,100% 35%,50% 100%,0 35%)}
+#adb .split-box{padding:12px 14px 8px;border-radius:19px;background:#fff1d3}
+#adb .split-box [hidden]{display:none}
+#adb .split-box button{min-height:44px}
 #adb .split-row{margin:8px 0;padding:12px 12px 2px;background:#fffaf1;border-radius:14px}
 #adb .split-row label{font-weight:700}
 #adb .split-numbers{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:calc(15px*var(--tx,1))}
 #adb .split-numbers output{font-weight:700;font-variant-numeric:tabular-nums}
 #adb .split-row input[type=range]{width:100%;min-height:44px;padding:0;margin:0;border:0;background:transparent;accent-color:#188774}
-#adb .split-box[open]{padding-bottom:8px}
 #adb .split-box [data-status]:empty{display:none}
