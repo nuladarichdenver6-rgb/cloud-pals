@@ -38,6 +38,166 @@ const GameKeys=(()=>{
  }
  return {price,earn,has,show}
 })();
+const CurrencyShop=(()=>{
+ // Illustrative local tiers only. Never used for payment, conversion or credit.
+ const tiers=`US USD 5|PH PHP 249|CA CAD 7|MX MXN 99|GB GBP 4|AU AUD 8|NZ NZD 9|JP JPY 750|KR KRW 7000|CN CNY 36|TW TWD 160|HK HKD 39|IN INR 425|ID IDR 79000|MY MYR 22|SG SGD 7|TH THB 175|VN VND 125000|PK PKR 1400|BD BDT 600|NP NPR 670|LK LKR 1500|KH KHR 20000|MM MMK 10500|BN BND 7|BR BRL 25|CL CLP 4800|AR ARS 7000|CO COP 20000|PE PEN 18|UY UYU 200|CR CRC 2500|DO DOP 300|ZA ZAR 90|NG NGN 7500|KE KES 650|GH GHS 60|MA MAD 50|EG EGP 250|SA SAR 19|AE AED 18|IL ILS 18|QA QAR 18|KW KWD 1.5|BH BHD 1.9|OM OMR 1.9|JO JOD 3.5|TR TRY 200|CH CHF 4|SE SEK 50|NO NOK 55|DK DKK 35|PL PLN 20|HU HUF 1850|RO RON 23|CZ CZK 115|UA UAH 210|IS ISK 680|RS RSD 540|GE GEL 14|KZ KZT 2500|RU RUB 450`.split('|').map(s=>s.split(' '));
+ for(const r of 'AT BE BG HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES'.split(' '))tiers.push([r,'EUR',4.5]);
+ const groups={
+  'USD 5':'AS BQ EC FM GU IO MH MP PR PW SV TC TL UM VG VI',
+  'EUR 4.5':'AD AX BL CY GF GP MC ME MF MQ PM RE SM VA XK YT',
+  'GBP 4':'GG IM JE','AUD 8':'CC CX KI NF NR TV','NZD 9':'CK NU PN TK','DKK 35':'FO GL',
+  'XCD 13.5':'AG AI DM GD KN LC MS VC','XOF 3000':'BJ BF CI GW ML NE SN TG','XAF 3000':'CM CF CG TD GQ GA','XPF 540':'PF NC WF',
+  'MAD 50':'EH','ILS 18':'PS','CHF 4':'LI'
+ };
+ for(const [price,rs] of Object.entries(groups))for(const r of rs.split(' '))if(!tiers.some(t=>t[0]===r))tiers.push([r,...price.split(' ')]);
+ for(const row of ('AF AFN 350|AL ALL 440|AM AMD 1950|AO AOA 4500|AW AWG 9|AZ AZN 8.5|BA BAM 9|BD BDT 600|BB BBD 10|BM BMD 5|BO BOB 35|BS BSD 5|BT BTN 425|BW BWP 70|BZ BZD 10|CD CDF 14000|CV CVE 500|DJ DJF 890|DZ DZD 660|ET ETB 650|FJ FJD 11|GA XAF 3000|GM GMD 350|GN GNF 43000|GT GTQ 38|GY GYD 1050|HN HNL 125|HT HTG 655|IQ IQD 6550|JM JMD 780|KG KGS 440|KM KMF 2250|KY KYD 4.2|LA LAK 108000|LB LBP 445000|LR LRD 990|LS LSL 90|LY LYD 25|MD MDL 88|MG MGA 23000|MK MKD 280|MN MNT 17500|MO MOP 40|MU MUR 230|MV MVR 77|MW MWK 8650|MZ MZN 320|NA NAD 90|NI NIO 180|PA PAB 5|PG PGK 20|PY PYG 39000|RW RWF 7200|SB SBD 42|SC SCR 70|SL SLE 115|SR SRD 180|SZ SZL 90|TJ TJS 52|TN TND 15|TO TOP 12|TT TTD 34|TZ TZS 13000|UG UGX 18000|UZ UZS 64500|VU VUV 595|WS WST 14|ZM ZMW 135').split('|')){
+  const t=row.split(' ');if(!tiers.some(a=>a[0]===t[0]))tiers.push(t)
+ }
+ // The two packs on each row below share a price, but are separate offers.
+ // Local preview tiers are illustrative. There is no checkout or wallet operation here.
+ const offers=[
+  // PHP, regional tier multiplier, Diamonds, Coins
+  [49,   .2,   100,   15000],
+  [99,   .4,   225,   60000],
+  [249,   1,   600,  175000],
+  [499,   2,  1300,  400000],
+  [999,   4,  2800,  900000],
+  [2499, 10,  7500, 2500000],
+  [4999, 20, 16000, 6000000]
+ ];
+ const regions=new Map(tiers.map(t=>[t[0],t]));
+ const cities={
+  Manila:'PH',Tokyo:'JP',Seoul:'KR',Singapore:'SG',Bangkok:'TH',Kuala_Lumpur:'MY',Kuching:'MY',
+  Jakarta:'ID',Makassar:'ID',Pontianak:'ID',Jayapura:'ID',Ho_Chi_Minh:'VN',Saigon:'VN',
+  Hong_Kong:'HK',Shanghai:'CN',Taipei:'TW',Kolkata:'IN',Calcutta:'IN',Dubai:'AE',Riyadh:'SA',
+  Dhaka:'BD',Karachi:'PK',Kathmandu:'NP',Katmandu:'NP',Colombo:'LK',Brunei:'BN',Phnom_Penh:'KH',
+  London:'GB',Dublin:'IE',Paris:'FR',Berlin:'DE',Madrid:'ES',Rome:'IT',Lisbon:'PT',Amsterdam:'NL',
+  Stockholm:'SE',Copenhagen:'DK',Oslo:'NO',Warsaw:'PL',Zurich:'CH',Istanbul:'TR',
+  New_York:'US',Los_Angeles:'US',Chicago:'US',Denver:'US',Phoenix:'US',Honolulu:'US',Anchorage:'US',
+  Toronto:'CA',Vancouver:'CA',Edmonton:'CA',Montreal:'CA',Winnipeg:'CA',Halifax:'CA',
+  Mexico_City:'MX',Sao_Paulo:'BR',Santiago:'CL',Bogota:'CO',Lima:'PE',Auckland:'NZ',
+  Johannesburg:'ZA',Lagos:'NG',Nairobi:'KE',Cairo:'EG'
+ };
+ function autoRegion(){
+  // A phone in Manila can still use US English. No network or GPS lookup.
+  const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+  const city=zone.split('/').pop();
+  if(zone.startsWith('Australia/'))return 'AU';
+  if(cities[city])return cities[city];
+  for(const lang of [navigator.language,...Array.from(navigator.languages||[])]){
+   try{const r=new Intl.Locale(lang).region;if(regions.has(r))return r}catch{}
+  }
+  return ''
+ }
+ let chosen='',options='';
+ function regionOptions(){
+  if(options)return options;
+  let names;
+  try{names=new Intl.DisplayNames([navigator.language],{type:'region'})}catch{}
+  const labels=tiers.map(([r,c])=>[r,(names?.of(r)||r)+' · '+c]);
+  labels.sort((a,b)=>a[1].localeCompare(b[1]));
+  options=labels.map(([r,label])=>`<option value="${r}">${label}</option>`).join('');
+  return options
+ }
+ function prices(tier){
+  if(!tier)return offers.map(()=>'—');
+  const [,currency,base]=tier;
+  const php=currency==='PHP';
+  const format=new Intl.NumberFormat(php?'en-PH':navigator.language,{
+   style:'currency',currency,currencyDisplay:'narrowSymbol',minimumFractionDigits:0
+  });
+  return offers.map(([pesos,step])=>format.format(php?pesos:base*step))
+ }
+ // Reuse the original heart coins and faceted gems. Larger packs have fuller piles.
+ const piles=[
+  [[50,23,45,0]],
+  [[36,24,37,-16],[63,23,40,11]],
+  [[31,28,34,-18],[69,28,34,18],[50,19,38,0]],
+  [[39,18,31,-13],[61,18,31,14],[24,30,30,-21],[76,30,30,21],[50,29,38,0]],
+  [[50,14,30,0],[30,22,28,-21],[70,22,28,21],[17,33,23,-26],[83,33,23,26],[41,31,31,-9],[60,31,31,14]],
+  [[43,13,26,-9],[57,13,26,10],[22,23,29,-27],[78,23,29,27],[37,27,32,-8],[63,27,32,8],[14,34,21,-25],[86,34,21,25],[50,32,31,0]],
+  [[50,12,26,0],[33,17,27,-17],[67,17,27,17],[19,24,28,-20],[81,24,28,20],[49,25,33,0],[11,35,20,-29],[89,35,20,29],[29,33,26,-12],[71,33,26,12],[50,34,28,0]]
+ ];
+ function art(icon,i){
+  return `<svg class="moneyArt" viewBox="0 -2 100 54" aria-hidden="true">
+   <ellipse cx="50" cy="43" rx="${18+i*4}" ry="5" fill="#633419" opacity=".11"/>
+   ${piles[i].map(([x,y,w,a])=>`<use href="#${icon}" transform="translate(${x} ${y}) rotate(${a}) scale(${w/40}) translate(-20 -20)"/>`).join('')}
+  </svg>`
+ }
+ const arrow=(name,step)=>`<button type="button" class="moneyArrow" data-step="${step}" aria-label="${step<0?'Previous':'Next'} ${name} packs">
+  <svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#fffaf0"/><path d="${step<0?'M19 9l-7 7 7 7':'M13 9l7 7-7 7'}" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+ </button>`;
+ function shelf(name,icon,col,price){
+  return `<section class="moneyRow ${icon}Row" aria-label="${name} packs">
+   <div class="moneyTitle"><h3>${icon==='coin'?coin:gem}${name}</h3>${arrow(name,-1)}${arrow(name,1)}</div>
+   <div class="moneyList">${offers.map((p,i)=>`<button type="button" data-col="${col}" data-tier="${i}" aria-pressed="false" aria-label="Preview ${p[col].toLocaleString()} ${name}, ${price[i]}">
+     ${art(icon,i)}<b>${p[col].toLocaleString()}</b><span>${price[i]}</span>
+    </button>`).join('')}</div>
+   <div class="moneyDetail" role="status" hidden></div>
+  </section>`
+ }
+
+ function bindRow(row){
+  const list=row.querySelector('.moneyList'),info=row.querySelector('.moneyDetail');
+  const arrows=row.querySelectorAll('[data-step]'),cards=list.querySelectorAll('[data-tier]');
+  const update=()=>{
+   arrows[0].disabled=list.scrollLeft<=1;
+   arrows[1].disabled=list.scrollLeft>=list.scrollWidth-list.clientWidth-1
+  };
+  function move(step){
+   const stride=cards[1].offsetLeft-cards[0].offsetLeft;
+   if(!stride)return;
+   const page=Math.max(1,Math.floor((list.clientWidth+8)/stride));
+   list.scrollTo({left:(Math.round(list.scrollLeft/stride)+page*step)*stride,
+    behavior:S.calm||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
+  }
+  arrows.forEach(a=>a.onclick=()=>move(+a.dataset.step));
+  list.addEventListener('scroll',update,{passive:true});
+  row.addEventListener('keydown',e=>{
+   if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+   e.preventDefault();e.stopPropagation();
+   const step=e.key==='ArrowRight'?1:-1;
+   if(e.target.dataset.tier!=null)cards[clamp(+e.target.dataset.tier+step,0,cards.length-1)].focus();
+   else move(step)
+  });
+  cards.forEach(b=>b.onclick=()=>{
+   const show=b.getAttribute('aria-pressed')!=='true';
+   cards.forEach(c=>c.setAttribute('aria-pressed',String(c===b&&show)));
+   info.hidden=!show;
+   if(!show)return;
+   const col=+b.dataset.col,amount=offers[+b.dataset.tier][col],isCoin=col===3;
+   const current=isCoin?S.coins:S.dia,name=isCoin?'Coins':'Diamonds';
+   info.textContent=`Preview: ${current.toLocaleString()} + ${amount.toLocaleString()} = ${(current+amount).toLocaleString()} ${name}`;
+   const holder=$('mkbody'),below=info.gbox().bottom-holder.gbox().bottom;
+   if(below>0)holder.scrollTop+=below+6
+  });
+  update();
+  if(typeof ResizeObserver==='function')new ResizeObserver(update).observe(list)
+ }
+ function packs(B){
+  const auto=autoRegion(),active=regions.get(chosen||auto),price=prices(active);
+  B.innerHTML=`<div class="currencyShop">
+    <div class="currencyHead">
+     <span>Preview only<small>Purchases are off</small></span>
+     <select id="packregion" aria-label="Price region">
+      <option value="">${auto?'Auto · '+regions.get(auto)[1]:'Choose region'}</option>${regionOptions()}
+     </select>
+    </div>
+    ${shelf('Diamonds','gem',2,price)}
+    ${shelf('Coins','coin',3,price)}
+   </div>`;
+  B.querySelectorAll('.moneyRow').forEach(bindRow);
+  const picker=$('packregion');
+  picker.value=chosen;
+  picker.onchange=()=>{
+   chosen=regions.has(picker.value)?picker.value:'';
+   packs(B);$('packregion').focus({preventScroll:true})
+  }
+ }
+ return {packs}
+})();
+
+
 const Boutique=(()=>{
  const extras=[
   ['h301','hat','Apricot bow','bow','#ff995a',14],
@@ -55,90 +215,7 @@ const Boutique=(()=>{
  const start=()=>{if(!S.launchShelf)S.launchShelf=Date.now()};
  const left=()=>Math.max(0,S.launchShelf+72*3600000-Date.now());
  const live=()=>!S.launchShelf||left()>0;
- // Illustrative local tiers only. Never used for payment, conversion or credit.
- const tiers=`US USD 5|PH PHP 279|CA CAD 7|MX MXN 99|GB GBP 4|AU AUD 8|NZ NZD 9|JP JPY 750|KR KRW 7000|CN CNY 36|TW TWD 160|HK HKD 39|IN INR 425|ID IDR 79000|MY MYR 22|SG SGD 7|TH THB 175|VN VND 125000|PK PKR 1400|BD BDT 600|NP NPR 670|LK LKR 1500|KH KHR 20000|MM MMK 10500|BN BND 7|BR BRL 25|CL CLP 4800|AR ARS 7000|CO COP 20000|PE PEN 18|UY UYU 200|CR CRC 2500|DO DOP 300|ZA ZAR 90|NG NGN 7500|KE KES 650|GH GHS 60|MA MAD 50|EG EGP 250|SA SAR 19|AE AED 18|IL ILS 18|QA QAR 18|KW KWD 1.5|BH BHD 1.9|OM OMR 1.9|JO JOD 3.5|TR TRY 200|CH CHF 4|SE SEK 50|NO NOK 55|DK DKK 35|PL PLN 20|HU HUF 1850|RO RON 23|CZ CZK 115|UA UAH 210|IS ISK 680|RS RSD 540|GE GEL 14|KZ KZT 2500|RU RUB 450`.split('|').map(s=>s.split(' '));
- for(const r of 'AT BE BG HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES'.split(' '))tiers.push([r,'EUR',4.5]);
- const groups={
-  'USD 5':'AS BQ EC FM GU IO MH MP PR PW SV TC TL UM VG VI',
-  'EUR 4.5':'AD AX BL CY GF GP MC ME MF MQ PM RE SM VA XK YT',
-  'GBP 4':'GG IM JE','AUD 8':'CC CX KI NF NR TV','NZD 9':'CK NU PN TK','DKK 35':'FO GL',
-  'XCD 13.5':'AG AI DM GD KN LC MS VC','XOF 3000':'BJ BF CI GW ML NE SN TG','XAF 3000':'CM CF CG TD GQ GA','XPF 540':'PF NC WF',
-  'MAD 50':'EH','ILS 18':'PS','CHF 4':'LI'
- };
- for(const [price,rs] of Object.entries(groups))for(const r of rs.split(' '))if(!tiers.some(t=>t[0]===r))tiers.push([r,...price.split(' ')]);
- for(const row of ('AF AFN 350|AL ALL 440|AM AMD 1950|AO AOA 4500|AW AWG 9|AZ AZN 8.5|BA BAM 9|BD BDT 600|BB BBD 10|BM BMD 5|BO BOB 35|BS BSD 5|BT BTN 425|BW BWP 70|BZ BZD 10|CD CDF 14000|CV CVE 500|DJ DJF 890|DZ DZD 660|ET ETB 650|FJ FJD 11|GA XAF 3000|GM GMD 350|GN GNF 43000|GT GTQ 38|GY GYD 1050|HN HNL 125|HT HTG 655|IQ IQD 6550|JM JMD 780|KG KGS 440|KM KMF 2250|KY KYD 4.2|LA LAK 108000|LB LBP 445000|LR LRD 990|LS LSL 90|LY LYD 25|MD MDL 88|MG MGA 23000|MK MKD 280|MN MNT 17500|MO MOP 40|MU MUR 230|MV MVR 77|MW MWK 8650|MZ MZN 320|NA NAD 90|NI NIO 180|PA PAB 5|PG PGK 20|PY PYG 39000|RW RWF 7200|SB SBD 42|SC SCR 70|SL SLE 115|SR SRD 180|SZ SZL 90|TJ TJS 52|TN TND 15|TO TOP 12|TT TTD 34|TZ TZS 13000|UG UGX 18000|UZ UZS 64500|VU VUV 595|WS WST 14|ZM ZMW 135').split('|')){
-  const t=row.split(' ');if(!tiers.some(a=>a[0]===t[0]))tiers.push(t)
- }
- // The smallest pack defines the comparison rate. Bonus counts are part of each total.
- const bundles=[[100,1,'Dewdrop'],[550,5,'Sprinkle'],[1200,10,'Shower'],[2600,20,'Rainbow']];
- const stacks=[
-  [[60,31,48,-7]],
-  [[36,34,34,-23],[84,33,35,22],[60,28,45,0]],
-  [[27,36,31,-19],[91,34,34,18],[57,20,37,8],[43,39,32,-9],[73,37,37,12]],
-  [[17,36,27,-26],[102,37,28,25],[36,24,33,-19],[84,24,35,17],[60,16,33,0],[29,41,28,-12],[89,42,28,12],[60,35,42,1]]
- ];
- function pile(i){
-  const stones=stacks[i].map(([x,y,size,tilt])=>`<use href="#gem" transform="translate(${x} ${y}) rotate(${tilt}) scale(${size/40}) translate(-20 -20)"/>`).join('');
-  return `<svg class="dpile" aria-hidden="true" viewBox="0 -2 120 68">
-   <ellipse cx="60" cy="57" rx="44" ry="7" fill="#714781" opacity=".12"/>
-   <path fill="#fffdf4" d="M23 57C4 56 5 37 23 36Q26 21 44 28Q57 6 78 25Q96 21 98 36C119 36 117 57 101 57Z"/>
-   ${stones}
-   <path fill="#fff" d="M21 7l2 6 6 2-6 2-2 6-2-6-6-2 6-2zm78-5 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
-   <path fill="#fff" d="M22 54Q29 42 40 51Q49 40 61 52Q73 42 82 53Q95 44 101 55Q96 61 81 59Q61 67 43 59Q28 61 22 54Z"/>
-  </svg>`
- }
- let chosen='',selection=-1;
- function packs(B){
-  let region='',names;
-  try{const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
-   region=({'Asia/Manila':'PH','Asia/Jakarta':'ID','Asia/Kolkata':'IN','Asia/Calcutta':'IN','Asia/Tokyo':'JP','Asia/Singapore':'SG','Asia/Bangkok':'TH','Asia/Kuala_Lumpur':'MY','Asia/Seoul':'KR','Europe/London':'GB','Asia/Dubai':'AE'})[zone]||new Intl.Locale(navigator.language).region||'';names=new Intl.DisplayNames([navigator.language],{type:'region'})}catch{}
-  const name=r=>names?.of(r)||r;
-  const selected=chosen||region;
-  const tier=tiers.find(([r])=>r===selected);
-  const options=tiers.slice().sort(([a],[b])=>name(a).localeCompare(name(b))).map(([r,c])=>`<option value="${r}" ${selected===r?'selected':''}>${name(r)} · ${c}</option>`).join('');
-  const currency=tier&&new Intl.NumberFormat(navigator.language,{style:'currency',currency:tier[1]});
-  const best=Math.max(...bundles.map(([total,units])=>total/units));
-  const card=([total,units,title],i)=>{
-   const value=currency?currency.format(+tier[2]*units/5):'Pick region';
-   const extra=total-bundles[0][0]*units;
-   return `<button type="button" class="dpack" data-pack="${i}" aria-pressed="${selection===i}" aria-label="Preview ${title}, ${total} Diamonds, ${value}${extra?', includes '+extra+' bonus':''}">
-    <span>${total/units===best?'Best value':title}</span>${pile(i)}
-    <b>${total.toLocaleString()}</b><small>${extra?'Includes '+extra+' bonus':'Diamonds'}</small>
-    <strong>${value}</strong></button>`
-  };
-  const sample=['h301','b301'].map(byId).filter(x=>x?.how?.key==='dia');
-  const game=GAMES.find(g=>gameOn(g.id)&&!GameKeys.has(g.id));
-  const example=(pic,name,n)=>`<div>${pic}<span>${name}</span><b>${gem}${n}</b></div>`;
-  B.innerHTML=`<section class="dshop" aria-label="Diamond pack previews">
-    <div class="dhead"><div><h2>Diamonds</h2><span>${gem} ${S.dia.toLocaleString()} owned</span></div>
-     <select id="packregion" aria-label="Preview price region"><option value="" disabled ${tier?'':'selected'}>Choose region</option>${options}</select></div>
-    <div class="dnote">Preview only · Purchases are off</div>
-    <div class="dpacks">${bundles.map(card).join('')}</div>
-    <div class="dcompare" role="status"></div>
-    <h3>What Diamonds can unlock</h3>
-    <div class="dideas">${sample.map(x=>example(`<img alt="" src="${thumb(x.id)}">`,x.name,x.how.n)).join('')}
-     ${game?example(Icons.img('mlock'),game.name,GameKeys.price(game)):''}</div>
-    <small>Items rotate in the Market. You can also unlock minigames by winning in Classic or Ranked.</small>
-   </section>`;
-  const panel=B.querySelector('.dcompare'),buttons=B.querySelectorAll('[data-pack]');
-  function compare(){
-   const pack=bundles[selection];
-   if(!pack){panel.textContent='Tap a pack to compare it with the smallest one.';return}
-   const [amount,count,title]=pack,base=count*bundles[0][0];
-   panel.textContent=count===1?'Dewdrop is the smallest pack. It has 100 Diamonds.':
-    `${title} includes ${amount-base} more Diamonds than ${count} Dewdrop packs (${base.toLocaleString()} Diamonds) at the same base price.`
-  }
-  buttons.forEach(b=>b.onclick=()=>{
-   selection=+b.dataset.pack;Snd.play('tap');
-   buttons.forEach(el=>el.setAttribute('aria-pressed',String(el===b)));compare();
-   const y=panel.getBoundingClientRect().bottom-B.getBoundingClientRect().bottom;
-   if(y>0)B.scrollTop+=y+8
-  });
-  compare();Icons.fill();
-  $('packregion').onchange=e=>{chosen=e.target.value;packs(B)}
- }
-
- return {extras,wig,start,left,live,packs}
+ return {extras,wig,start,left,live,packs:CurrencyShop.packs}
 })();
 
 // Eight-bar themes use the existing game's synth, envelopes and audio mixer.
@@ -199,7 +276,7 @@ const FrogLessons=(()=>{
   if(/shelf timer|new arrivals|hair timer|where.*(hair|wig)|bakit.*wala|items.*gone/.test(q))return teach(Boutique.live()?'Hair and New Arrivals stay on display for three days. Watch the little clock in Accessories. Your purchases stay in Style.':'Check Today and This week in Accessories. The old styles come around again. Everything you bought is still in Style.',[panel('Style','style'),['Box tips','box tips']]);
   if(/box tips|box cost|how much.*box|pity|box odds|animal box|mystery box/.test(q))return teach('Five boxes rotate on Monday. One costs '+Offers.price('box',15000).toLocaleString()+' coins or '+Offers.price('box',15)+' Diamonds. Legendary or better within '+(Boxes.PITY-S.pity)+' rolls. A duplicate gives Paw Tokens.');
   if(/why.*(rank|level)|diam.*(level|rank)|(level|rank).*diam/.test(q))return teach('Levels give you coins. Diamonds come from gifts and, once the shop opens, purchases.',[['View packs',packs]]);
-  if(/paypal|buy.*(gem|diam)|diamond packs|currency/.test(q))return teach('The gem on your home screen shows local pack prices. Purchases are off for now. You can receive Diamonds as gifts.',[['View packs',packs]]);
+  if(/paypal|buy.*(gem|diam|coins)|(?:diamond|coin) packs|currency/.test(q))return teach('Tap the blue gem to see Coin and Diamond packs in the Market. Purchases are off for now.',[['View packs',packs]]);
   if(/change.*(song|music)|menu music|menu song|soundtrack/.test(q))return teach('Go to Settings, then Sound. Choose a menu song and listen as it fades in. I like Paper boats.',[panel('Settings','gear')]);
   if(/jump rope|rope tip/.test(q))return teach('Watch the rope on its way down. Jump as the cue appears. If it changes direction, wait for the next cue.',[openG(gameOf('rope'))]);
   if(/how.*(vip|troll|creator)|private room/.test(q))return teach('Try My panels in Profile. Troll jokes only work in a private room. Everyone gets to say no.',[panel('Profile','who')]);

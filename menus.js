@@ -3633,7 +3633,7 @@ function auraPuff(d,f,x,y,z,k){d.add(f[0],x+rnd(-1.1,1.1)*k,y+rnd(.1,2.6)*k,z+rn
 const Market=(()=>{
  // Trying colors in the Market must not recolor the equipped hairstyle.
  let previewColor=-1,shelfY=0;
- const X=Pals,PI=Math.PI,TABS5=[['feat','Featured','feat'],['boxes','Boxes','box'],['acc','Accessories','acc'],['pals','Pals','pals'],['tokens','Tokens','token'],['made','Players','style'],['diamonds','Diamonds','gem']],GAP=9.5,DAILY=8,WEEKLY=2;
+ const X=Pals,PI=Math.PI,TABS5=[['feat','Featured','feat'],['boxes','Boxes','box'],['acc','Accessories','acc'],['pals','Pals','pals'],['tokens','Tokens','token'],['made','Players','style'],['currency','Currency','gem']],GAP=9.5,DAILY=8,WEEKLY=2;
  let gl=null,s=null,cam=null,dust=null,t=0,tabI=0,cx=0,near=0,st='',cur=null,yaw=0,drag=null,busy=false,joy=0,tick=0,day0='',sayT=0;
  const has=x=>S.own.includes(x.id),rnd=(a,b)=>a+Math.random()*(b-a),any=a=>a[Math.floor(Math.random()*a.length)];
  // ---- the stock ----
@@ -3673,8 +3673,21 @@ const Market=(()=>{
    b(2.5,1.15,.2,A,0,4.45,-.2,h,.3);b(2.2,.9,.24,'#fff6df',0,4.57,-.2,h,.22);for(const f of[-1,1])c(.07,.07,.9,'#c98f5a',f*.8,4.25,-.25,h,8)});
   // signs, wares
   const sign=(i,f)=>{const h=X.group(i*GAP,5.03,-2.4,W);f(h)};sign(1,h=>{b(.8,.5,.3,'#ff9a7f',0,-.35,0,h,.08);b(.9,.2,.36,'#ffc94a',0,.13,0,h,.08);for(const f of[-1,1])o(.15,'#ff9a7f',f*.25,.42,.1,h,.8,1.5,.6)});sign(2,h=>{o(.36,'#ff7f73',0,0,.05,h,1.1,.9,.6);b(.8,.1,.4,'#4a9fdc',0,-.3,.12,h,.05);o(.08,'#ffc94a',0,.35,.1,h)});sign(3,h=>{o(.38,'#ffcf9a',0,-.05,.04,h,1.05,.95,.6);for(const f of[-1,1]){o(.15,'#ffcf9a',f*.28,.27,.05,h,1,1,.6);o(.05,'#4a2c18',f*.14,0,.29,h)}o(.05,'#4a2c18',0,-.12,.3,h)});sign(4,h=>{c(.4,.4,.2,'#7fdcee',0,0,.04,h,30).rotation.x=PI/2;o(.16,'#23879e',0,-.08,.14,h,1.2,1,.4);for(const x of[-.2,0,.2])o(.07,'#23879e',x,.15-Math.abs(x)*.3,.14,h,1,1.2,.5)});
-  sign(6,h=>{c(.34,.5,.22,'#aff5ff',0,.17,.1,h,8);c(.5,.01,.57,'#48b8ef',0,-.21,.1,h,8)});
-  for(let j=-2;j<=2;j++){const h=X.group(6*GAP+j,1.89,-2,W);c(.28,.4,.17,'#aff5ff',0,.27,0,h,8);c(.4,.01,.46,'#4bbbef',0,-.04,0,h,8)}
+  const moneyCoin=(h,x,y,z)=>{
+   c(.37,.37,.115,'#eda52c',x,y,z,h,20).rotation.x=PI/2;
+   c(.326,.326,.05,'#ffcf5c',x,y,z+.06,h,20).rotation.x=PI/2;
+   ht('#fff3c9',x,y,z+.1,h,.18)
+  };
+  sign(6,h=>{
+   moneyCoin(h,-.36,.01,.03);
+   c(.26,.39,.18,'#aff5ff',.32,.14,.14,h,8);
+   c(.39,.01,.43,'#48b8ef',.32,-.165,.14,h,8)
+  });
+  for(let j=-2;j<=2;j++){
+   const h=X.group(6*GAP+j,1.89,-2,W);
+   if(j%2){moneyCoin(h,0,-.06,0);continue}
+   c(.28,.4,.17,'#aff5ff',0,.27,0,h,8);c(.4,.01,.46,'#4bbbef',0,-.04,0,h,8)
+  }
   sign(5,h=>{b(.16,.8,.2,'#c98f5a',-.12,-.4,.05,h,.05).rotation.z=-.5;b(.62,.26,.3,'#8fb4c8',.16,.22,.05,h,.06).rotation.z=-.5;star('#ffd45e',.42,-.2,.12,h,.17,.1)});
   {const h=X.group(5*GAP,1.45,-2.1,W);c(.05,.05,.5,'#c98f5a',-2.2,.25,0,h,8);b(.7,.3,.7,'#5cc8ea',-2.2,.5,0,h,.1);b(.5,.26,.5,'#ff9fb4',-2.2,.78,0,h,.08);star('#ffd45e',-2.2,1.2,0,h,.2,.14);b(.9,.5,.6,'#ffd9a0',-.8,0,0,h,.1);o(.2,'#ff7f73',-1,.6,0,h);o(.18,'#5fd6ac',-.62,.6,.05,h);b(.8,.6,.6,'#5fd6ac',.8,0,0,h,.1);b(.18,.62,.62,'#ffc94a',.8,0,0,h,.03);tor(.16,.05,'#ffc94a',.68,.7,0,h);tor(.16,.05,'#ffc94a',.94,.7,0,h);for(let i=0;i<3;i++)b(.6-.14*i,.24,.6-.14*i,['#ff9fb4','#ffc94a','#5cc8ea'][i],2.1,i*.24,0,h,.07)}
   {const h=X.group(2*GAP,1.45,-2.1,W);[['#ff7f73',-2.2],['#5cc8ea',-1.1]].forEach(([C,x],i)=>{c(.05,.05,.5,'#c98f5a',x,.25,0,h,8);c(.24,.28,.06,'#c98f5a',x,.03,0,h,16);o(.42,C,x,.62,0,h,1,.85,1);if(i){o(.16,'#ffffff',x,1.05,0,h);tor(.4,.1,'#ffffff',x,.42,0,h).rotation.x=PI/2}else{c(.62,.62,.07,C,x,.42,0,h,26);tor(.4,.06,'#ffc94a',x,.52,0,h).rotation.x=PI/2}});for(const[x,C]of[[1.2,'#ffc94a'],[2.2,'#5fd6ac']]){for(const f of[-1,1]){const q=o(.24,C,x+f*.2,.2,.12,h,.8,.7,1.35);void q;c(.15,.17,.36,C,x+f*.2,.36,-.06,h,14)}}for(let i=0;i<4;i++){const q=grp((i-1.5)*1.25,1.45,-1.15,h);tor(.12,.03,'#c98f5a',0,.52,0,q);b(.72,.8,.16,['#ff9fb4','#5fd6ac','#ffa24a','#4a9fdc'][i],0,-.4,0,q,.06);for(const f of[-1,1]){const a=b(.3,.42,.16,['#ff9fb4','#5fd6ac','#ffa24a','#4a9fdc'][i],f*.44,-.06,0,q,.06);a.rotation.z=f*.5}star('#fff6df',0,0,.1,q,.16,.1)}}
@@ -3706,7 +3719,7 @@ const Market=(()=>{
   if(x){s.hold.add(o.root);if(s.pet)s.hold.add(s.pet);if(x.kind==='stage'){s.cloud=X.cloud(x.id);s.hold.add(s.cloud)}if(x.kind==='tag'||x.kind==='frame'){s.tag=Game.tagOf({name:S.name,you:true,look:L});s.tag.scale.set(2.5,.53,1);s.hold.add(s.tag)}}
   else{o.root.position.set(0,.6,-2.2);s.sc.add(o.root);if(s.pet)s.sc.add(s.pet)}s.t0=t;yaw=x&&x.kind==='back'?2.7:0}
  // ---- what the shopkeeper says ----
- const LINE={diamonds:['Pick your region to see pack prices.','Take a peek at the packs!'],feat:['Look at this set. I sewed it myself.','Best of the week, right here.'],boxes:['Something is moving in there.','Five boxes on the shelf this week!'],acc:['Fresh stock this morning.','That hat would look great on you.'],pals:['They can’t wait to meet you.','Pick a friend, any friend.'],made:['Look what other pals made!','Try one on!','Found a favorite?'],tokens:['Trade your Paw Tokens here.','Doubles are never wasted.'],buy:['Lovely choice!','Wear it in good health!','I knew you would like it.'],poor:['Not enough coins yet. I’ll keep it warm.','Play a match and come back.'],hi:['Mind the snow, it’s slippery.','Hot cocoa after work. That’s the plan.','Boop! That tickles.']};
+ const LINE={currency:['Swipe to see the bigger packs.','Tap a pack to see how much you’d have.'],feat:['Look at this set. I sewed it myself.','Best of the week, right here.'],boxes:['Something is moving in there.','Five boxes on the shelf this week!'],acc:['Fresh stock this morning.','That hat would look great on you.'],pals:['They can’t wait to meet you.','Pick a friend, any friend.'],made:['Look what other pals made!','Try one on!','Found a favorite?'],tokens:['Trade your Paw Tokens here.','Doubles are never wasted.'],buy:['Lovely choice!','Wear it in good health!','I knew you would like it.'],poor:['Not enough coins yet. I’ll keep it warm.','Play a match and come back.'],hi:['Mind the snow, it’s slippery.','Hot cocoa after work. That’s the plan.','Boop! That tickles.']};
  function say(k){$('mksay').textContent=any(LINE[k]);$('mksay').classList.add('on');sayT=4.2}
  // ---- the sheet with the goods ----
  const tile=(x,o={})=>{const own=has(x);return`<button class="good rar-${Items.rar(x)}${own?' sold':''}" data-x="${x.id}">${pic(x.hair?byId(Hair.of(x.id,previewColor)):x)}<b>${x.name}</b><span>${own?'Sold':x.cost?`${coin}${Live.was(x)}${x.cost.toLocaleString()}`:x.how&&x.how.key==='dia'?`${gem}${Live.was(x)}${x.how.n}`:'Earn it'}</span>${Deals.tag(x)}</button>`};
@@ -3723,13 +3736,13 @@ const Market=(()=>{
    '<select id="mkcategory" aria-label="New arrivals category">'+options.join('')+'</select></div>'+
    '<div class="goods">'+cards.join('')+'</div>'
  }
- function open1(k,x){if(!gl||view!=='home')return;if(open)close(true);if(x?.arrival)arrivalKind=x.kind;Alive.clear();go('market');$('hero').style.zIndex=2;if(k){const i=TABS5.findIndex(q=>q[0]===k);if(i>=0)tabI=i}Snd.song('pick');Snd.play('open');t=0;near=0;busy=false;st='row';cur=null;previewColor=S.hairc;shelfY=0;Boutique.start();build();cx=tabI*GAP;s.keeper.x=cx-2;S.mk.dot=String(dayN());day0=dayN()+'/'+Boxes.week()+'/'+Boutique.live();Stall.seen();keep();dots();list();News.look();Stall.load().then(l=>{if(l.length)again()});say(TABS5[tabI][0]);if(x)pick1(x);$('mkback').focus({preventScroll:true})}
+ function open1(k,x){if(!gl||view!=='home')return;if(k==='diamonds')k='currency';if(open)close(true);if(x?.arrival)arrivalKind=x.kind;Alive.clear();go('market');$('hero').style.zIndex=2;if(k){const i=TABS5.findIndex(q=>q[0]===k);if(i>=0)tabI=i}Snd.song('pick');Snd.play('open');t=0;near=0;busy=false;st='row';cur=null;previewColor=S.hairc;shelfY=0;Boutique.start();build();cx=tabI*GAP;s.keeper.x=cx-2;S.mk.dot=String(dayN());day0=dayN()+'/'+Boxes.week()+'/'+Boutique.live();Stall.seen();keep();dots();list();News.look();Stall.load().then(l=>{if(l.length)again()});say(TABS5[tabI][0]);if(x)pick1(x);$('mkback').focus({preventScroll:true})}
  function tabTo(i){i=Math.max(0,Math.min(TABS5.length-1,i));if(i===tabI&&st==='row')return;tabI=i;Snd.play('flick');list();say(TABS5[i][0])}
  function list(){st='row';cur=null;if(s.ped.visible){s.ped.visible=false;setPal()}$('mkcard').hidden=true;$('mksheet').hidden=false;const k=TABS5[tabI][0];
-  $('mktabs').innerHTML=TABS5.map(([q,n,i],j)=>`<button data-m="${j}" aria-pressed="${j===tabI}">${q==='diamonds'?gem:Icons.img(i)}${q==='acc'?'<span class="mlg">Accessories</span><span class="msm">Hats</span>':`<span>${n}</span>`}</button>`).join('');$('mktabs').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>tabTo(+b.dataset.m));
+  $('mktabs').innerHTML=TABS5.map(([q,n,i],j)=>`<button data-m="${j}" aria-pressed="${j===tabI}">${q==='currency'?'<svg aria-hidden="true" class="currencyIcon" viewBox="0 0 62 40"><use href="#coin"/><use href="#gem" transform="translate(24 4) scale(.92)"/></svg>':Icons.img(i)}${q==='acc'?'<span class="mlg">Accessories</span><span class="msm">Hats</span>':`<span>${n}</span>`}</button>`).join('');$('mktabs').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>tabTo(+b.dataset.m));
   const tabs=$('mktabs'),selected=tabs.querySelector('[aria-pressed=true]');
   if(selected)tabs.scrollLeft=Math.max(0,selected.offsetLeft-(tabs.clientWidth-selected.offsetWidth)/2);
-  const B=$('mkbody');if(k==='diamonds')Boutique.packs(B);else if(k==='feat'){const q=setNow();B.innerHTML=`<div class="mkh"><div><h2>${q.name} set</h2><p>${S.setsGot.includes(q.id)?`You finished it. Dance: ${q.dance}`:`Get all 5 to learn the dance ${q.dance}`}</p></div><span class="tick">New set in <b data-cd="w"></b></span></div><div class="goods five5">${q.ids.filter(i=>!Deals.hid(i)).map(i=>tile(byId(i))).join('')}</div>`;B.insertAdjacentHTML('afterbegin',Deals.shelf(tile)+Stall.shelf())}
+  const B=$('mkbody');if(k==='currency')Boutique.packs(B);else if(k==='feat'){const q=setNow();B.innerHTML=`<div class="mkh"><div><h2>${q.name} set</h2><p>${S.setsGot.includes(q.id)?`You finished it. Dance: ${q.dance}`:`Get all 5 to learn the dance ${q.dance}`}</p></div><span class="tick">New set in <b data-cd="w"></b></span></div><div class="goods five5">${q.ids.filter(i=>!Deals.hid(i)).map(i=>tile(byId(i))).join('')}</div>`;B.insertAdjacentHTML('afterbegin',Deals.shelf(tile)+Stall.shelf())}
   else if(k==='boxes')B.innerHTML=`<div class="mkh"><div><h2>Animal Boxes</h2><p>${Offers.price('box',15000).toLocaleString()} coins or ${Offers.price('box',15)} Diamonds each.</p></div><span class="tick">Weekly boxes change in <b data-cd="b"></b></span></div><div class="goods three">${Boxes.sets().map((x,i)=>`<button class="good box" data-b="${i}"><img alt="" src="${NOPIC}" data-id="box:${x.k}"><b>${x.name}</b><span>${x.ids.filter(z=>S.own.includes(z)).length} of ${x.ids.length} found</span>${x.perm?'':'<small>This week</small>'}</button>`).join('')}</div><button class="puff" id="mkodds">Chances</button>`;
   else if(k==='acc'){const d=stock('d'),w=stock('w');B.innerHTML=newShelf()+`<div class="mkh"><h2>Today</h2><span class="tick">New stock in <b data-cd="d"></b></span></div>${d.length?`<div class="goods">${d.map(x=>tile(x)).join('')}</div>`:'<p>You own everything from this shelf.</p>'}<div class="mkh"><h2>This week</h2><span class="tick">New in <b data-cd="b"></b></span></div>${w.length?`<div class="goods two2">${w.map(x=>tile(x)).join('')}</div>`:'<p>You own every special item.</p>'}${Boutique.live()?`<div class="mkh" id="mkhair"><div><h2>Hair</h2><span class="tick">Leaves in <b data-cd="a"></b></span><p>Wear it like a hat. Try a color. Tap Wear it to keep it.</p></div></div>${Hair.row(previewColor)}<div class="goods">${Hair.items.filter(x=>available(x)&&!Deals.hid(x.id)).sort((a,b)=>has(a)-has(b)||a.cost-b.cost).map(x=>tile(x)).join('')}</div>`:''}<div class="mkh"><div><h2>${Season.N[Season.now()]} outfits</h2><p>They come back every year.</p></div><span class="tick">Here for ${Season.ends()} more ${Season.ends()===1?'day':'days'}</span></div><div class="goods three">${Season.items.filter(x=>Season.open(x)&&!Deals.hid(x.id)).map(x=>tile(x)).join('')}</div><button class="puff big" id="mkearn">Things you can earn</button>`}
   else if(k==='pals')B.innerHTML=`<div class="mkh"><h2>Pals</h2><span class="tick">Always here</span></div><div class="goods">${ALL.filter(x=>x.kind==='pal'&&!x.skin&&x.cost&&!Deals.hid(x.id)).sort((a,b)=>has(a)-has(b)||a.cost-b.cost).map(x=>tile(x)).join('')}</div><div class="mkh"><div><h2>Baby pals</h2><p>They run after you everywhere.</p></div></div><div class="goods">${ALL.filter(x=>x.v==='baby'&&!Deals.hid(x.id)).sort((a,b)=>has(a)-has(b)).map(x=>tile(x)).join('')}</div>`;
@@ -4117,7 +4130,7 @@ const Chat=(()=>{
  function answer(raw){const txt=String(raw).slice(0,120),q=clean(txt);if(!q)return['...','talk'];
   if(PRIVATE.test(txt))return['Shh! Keep that to yourself. Never tell a frog, or anyone online, private things. I forgot it already.','gasp'];
   if(Post.bad(txt))return['My ears just fell off. Kinder words, please.','grump',[],'sad'];
-  const lesson=FrogLessons.answer(q,panel,openG,()=>{close(true);Market.open('diamonds')});
+  const lesson=FrogLessons.answer(q,panel,openG,()=>{close(true);Market.open('currency')});
   if(lesson)return lesson;
   const letters=txt.replace(/[^A-Za-z]/g,''),loud=letters.length>5&&letters===letters.toUpperCase();
   const w=q.split(' ');let b=null,bs=0;for(const x of T0){let s=0;for(const k of x.k)if(has(q,w,k)){const n=k.split(' ').length;s=Math.max(s,n*2+k.length*.08)}if(s>bs){bs=s;b=x}}
@@ -5460,9 +5473,9 @@ const Powers=(()=>{
 // ==== Panels from the owner: Admin, VIP, Creator and Troll. The server keeps who has them. Magic is what they do in a match ====
 PANEL.dia=(B,F,title)=>{
  title('Diamonds');
- B.innerHTML=`<p class="lead">${S.dia.toLocaleString()} Diamonds</p><p class="hint">You can receive Diamonds in gifts. Diamond packs are available to preview while purchases are off.</p>`;
+ B.innerHTML=`<p class="lead">${S.dia.toLocaleString()} Diamonds</p><p class="hint">You can receive Diamonds in gifts. You can preview packs in the Currency tab. Purchases are off.</p>`;
  F.innerHTML='<button id="seePacks" class="puff mint big">Preview packs</button>';
- $('seePacks').onclick=()=>{close(true);if(view!=='home')goHome(true);Market.open('diamonds')}
+ $('seePacks').onclick=()=>{close(true);if(view!=='home')goHome(true);Market.open('currency')}
 };
 const Panels=(()=>{
  const LIST=[['admin','Admin','shield','Player search, reports, warnings, bug reports and logo checks'],['mod','Moderator','badge','Admin tools plus names, short bans, verification, charts and ideas'],['vip','VIP','crown','Badge, name tag, entrance and colors'],['creator','Creator','photo','Clean videos, free camera, slow motion'],['troll','Troll','mgiant','Harmless jokes in private rooms'],['helper','Helper','sound','The talking helper that makes things']];
@@ -8523,7 +8536,7 @@ function draw(){
   for(const k of['pass','recover','logout','lift','parent'])if($('ac-'+k))$('ac-'+k).onclick=()=>{Snd.play('open');into(k)};if(S.dev)paint();$('camv').value=S.camV;$('camv').oninput=()=>{S.camV=+$('camv').value;keep()};for(const[i,k]of[['cx','camFix'],['cu','camUp'],['cb','camBack']])for(const q of['on','off'])if($(i+'-'+q))$(i+'-'+q).onclick=()=>{S[k]=q==='on';keep();Snd.play('tap');draw()};let taps=0;$('ver').onclick=()=>{if(++taps>=7&&!S.dev){S.dev=true;keep();Snd.play('level');draw()}};
   for(const k of['music','fx']){$(k).value=S[k];$(k).oninput=()=>{S[k]=+$(k).value;Snd.levels();keep()}}$('fx').onchange=()=>Snd.play('tap')}
 }
-$('gems').onclick=()=>{if(view==='home'&&!snapping&&!open&&!Tutor.on)Market.open('diamonds')};
+$('gems').onclick=()=>{if(view==='home'&&!snapping&&!open&&!Tutor.on)Market.open('currency')};
 $('market').onclick=()=>{if(Tutor.on){Tutor.did('market');return}if(view==='home'&&!snapping&&!open)Market.open()};
 function tray(v=$('tray').hidden){if(v&&(view!=='home'||open||snapping))v=false;$('tray').hidden=!v;$('more').setAttribute('aria-expanded',v);document.body.classList.toggle('tray',v)}
 $('more').onclick=()=>{Snd.play($('tray').hidden?'open':'close');tray()};

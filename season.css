@@ -19,52 +19,47 @@ body #evb :is(b,small),body #news p{display:-webkit-box;-webkit-box-orient:verti
 body[data-view=home] #gems{cursor:pointer;pointer-events:auto;box-shadow:inset 0 -3px #91d8eb}
 body #mktabs{display:flex!important;gap:3px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:thin}
 body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:clamp(12px,1.55vw,15px)}
-#mktabs svg{width:30px;height:30px}
-/* The Market is a narrow sheet even on a landscape phone. */
-.dshop{container-type:inline-size;line-height:1.2}
-.dhead,.dhead span,.dideas b,.dideas>div{display:flex;align-items:center;gap:5px}
-.dhead{justify-content:space-between;flex-wrap:wrap;margin-bottom:7px}
-.dhead h2,.dshop h3{margin:0;font-size:21px}
-.dhead span{font-size:15px;overflow-wrap:anywhere}
-.dhead svg,.dideas svg{width:20px;height:20px;flex:none}
-#packregion{max-width:48%;min-height:44px;border:0;background:#fffcf0;color:inherit;padding:6px;border-radius:14px;font:inherit;font-size:16px;text-overflow:ellipsis}
-.dnote{padding:6px 4px;border-radius:13px;background:#ffe1b0;text-align:center;font-size:14px;font-weight:700}
-.dpacks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
-.dpack{--sky:#a7e5fc;--edge:#78c5e5;display:flex;align-items:center;flex-direction:column;justify-content:space-between;min-width:0;color:inherit;background:linear-gradient(var(--sky),#fffdf1);box-shadow:inset 0 -5px var(--edge);border-radius:24px;padding:8px 4px 12px;position:relative;transition:transform .18s}
-.dpack:nth-child(2){--sky:#a6eedb;--edge:#73cdb2}
-.dpack:nth-child(3){--sky:#ddd1ff;--edge:#b4a0ea}
-.dpack:last-child{--sky:#ffdc8c;--edge:#efa955}
-.dpack>span{display:block;z-index:1;border-radius:20px;padding:2px 9px;font-size:14px;font-weight:700}
-.dpack:last-child>span{background:#fffbde}
-.dpack .dpile{width:112px;max-width:88%;height:64px;overflow:visible;pointer-events:none}
-.dpack b{font-size:26px;line-height:1.05}
-.dpack small{font-size:13px;margin:3px 0 6px;line-height:1.15}
-.dpack strong{border-radius:18px;background:white;padding:5px 7px;font-size:16px;max-width:100%;overflow-wrap:anywhere}
-.dpack[aria-pressed=true]{outline:3px solid #178578;outline-offset:-2px}
-.dcompare{text-align:center;font-size:15px;line-height:1.3;border-radius:17px;padding:9px;background:#fff9db}
-.dshop h3{font-size:18px;margin:15px 0 6px}
-.dideas{background:#fff9df;border-radius:18px;padding:5px 10px;margin-bottom:5px}
-.dideas>div{min-height:47px;gap:8px;font-size:16px}
-.dideas>div+div{border-top:2px solid #ffe8af}
-.dideas b{margin-left:auto}
-.dideas img,.dideas .ic{width:42px;height:42px;object-fit:contain}
-.dshop>small{font-size:14px}
+/* Currency uses the same cream sheet and mint tabs as the rest of the Market. */
+#mktabs .currencyIcon{width:49px;height:32px}
+.currencyShop{container-type:inline-size;line-height:1.12;padding-bottom:3px}
+.currencyHead,.moneyTitle,.moneyTitle h3{display:flex;align-items:center}
+.currencyHead{justify-content:space-between;gap:6px;flex-wrap:wrap}
+.currencyHead>span{font-size:17px;font-weight:700}
+.currencyHead small{display:block;margin-top:1px;font-size:14px;font-weight:500}
+#packregion{width:49%;min-height:44px;border-radius:17px;background:#fffbee;border:0;padding:5px 9px;color:inherit;font:600 16px Fredoka,system-ui,sans-serif;text-overflow:ellipsis}
+.moneyRow{--paper:#c9edfd;--rim:#86cce8;--price:#f3fcff;margin-top:6px}
+.coinRow{--paper:#ffdf91;--rim:#f3b655;--price:#fff9e9}
+.moneyTitle h3{margin:0 auto 0 0;gap:5px;font-size:20px;min-width:0}
+.moneyTitle h3 svg{width:27px;height:27px}
+.moneyArrow{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.moneyArrow svg{width:31px;height:31px;filter:drop-shadow(0 2px #ebc979)}
+.moneyArrow:disabled{opacity:.38;cursor:default}
+.moneyArrow:active:not(:disabled) svg{transform:translateY(2px)}
+.moneyList{--count:3;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none}
+.moneyList::-webkit-scrollbar{display:none}
+.moneyList button{scroll-snap-align:start;flex:0 0 calc((100% + 8px)/var(--count) - 8px);min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:space-between;padding:7px 4px 11px;border-radius:21px;background:var(--paper);box-shadow:inset 0 -5px var(--rim);line-height:1.1}
+.moneyList button[aria-pressed=true],.moneyList button:focus-visible{outline:3px solid #168777;outline-offset:-3px}
+.moneyList button:active{box-shadow:inset 0 -2px var(--rim)}
+.moneyArt{display:block;width:88px;max-width:96%;height:48px;pointer-events:none}
+.moneyList b{font-size:19px;font-weight:700}
+.moneyList span{display:block;padding:4px 9px;border-radius:16px;background:var(--price);font-size:16px;max-width:100%;overflow-wrap:anywhere}
+.moneyDetail{margin-top:6px;text-align:center;font-size:15px;padding:7px;border-radius:15px;background:#fffbe7;overflow-wrap:anywhere}
+@container (min-width:472px){.moneyList{--count:4}}
+@container (max-width:352px){.moneyList{--count:2}}
+@container (max-width:260px){.moneyList{--count:1}#packregion{width:100%}.moneyTitle h3{font-size:16px}.moneyTitle h3 svg{width:20px}}
 @media(max-height:480px){
- .dpack .dpile{height:46px;width:87px}
- .dpack b{font-size:22px}
- .dpack{padding:5px 3px 10px;border-radius:20px}
- .dpacks{gap:8px}
+ #mktabs .currencyIcon{height:29px}
+ .moneyRow{margin-top:0}
+ .moneyTitle h3{font-size:18px}
+ .moneyTitle h3 svg{width:24px;height:24px}
+ .moneyList button{padding:3px 3px 7px;gap:1px;border-radius:18px;box-shadow:inset 0 -4px var(--rim)}
+ .moneyArt{width:64px;height:34px}
+ .moneyList b{font-size:17px}
+ .moneyList span{font-size:15px;padding:3px 8px}
 }
-@container (max-width:305px){
- #packregion{max-width:100%;width:100%}
- .dpack strong{font-size:14px}
- .dpack small{font-size:12px}
-}
-@container (max-width:232px){.dpacks{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){
- body:not(.calm) .dpack:active{transform:scale(.97)}
- body:not(.calm) .dpack[aria-pressed=true] .dpile{animation:gemhop .48s ease-out}
- @keyframes gemhop{35%{transform:translateY(-5px) rotate(-4deg)}70%{transform:translateY(1px) rotate(2deg)}}
+ body:not(.calm) .moneyList [aria-pressed=true] .moneyArt{animation:moneyLift .32s ease-out}
+ @keyframes moneyLift{50%{transform:translateY(-3px) rotate(-4deg)}}
 }
 
 #keybuy svg{width:21px;height:21px;vertical-align:middle}

@@ -5,7 +5,7 @@
 <script>addEventListener('error',function(e){var t=e.target,n=t&&(t.src||t.href);if(!n||!/SCRIPT|LINK/.test(t.tagName))return;var f=n.split('/').pop().split('?')[0],go=function(){var o=document.getElementById('oops');if(!o||o.dataset.f)return;o.dataset.f=f;o.hidden=false;o.textContent='One game file is missing: '+f+'. Upload it next to index.html, wait 2 minutes, then open the link again.'};document.getElementById('oops')?go():addEventListener('DOMContentLoaded',go)},true)</script>
 <link rel="stylesheet" href="style.css?v=baba8fde1a23">
 <link rel="stylesheet" href="market-ui.css?v=a67ea3b6fa60">
-<link rel="stylesheet" href="season.css?v=52c7263d3dea">
+<link rel="stylesheet" href="season.css?v=573a5a534420">
 <style>
 html,body{height:100%;margin:0;overflow:hidden;background:linear-gradient(#0d57c2,#3f9df0 55%,#cfeeff)}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -79,7 +79,7 @@ const stdKey=e=>{const k=e.key.toLowerCase(),o=KEYS0.find(x=>keyNow(x[0])===k);r
 <canvas id="hero" aria-label="Your pal. Tap to say hello."></canvas>
 <div id="top"><button class="puff" id="who" aria-label="Your profile"><span id="lv"></span><span id="name"></span></button>
 <div id="purse" aria-live="polite"><svg viewBox="0 0 40 40"><use href="#coin"/></svg><span id="coins">0</span></div>
-<button id="gems" aria-label="Market, Diamond packs"><svg viewBox="0 0 40 40"><use href="#gem"/></svg><span id="dia">0</span></button>
+<button id="gems" aria-label="Market, Currency packs"><svg viewBox="0 0 40 40"><use href="#gem"/></svg><span id="dia">0</span></button>
 </div>
 <div id="corner"><button class="puff dotb" id="passb" aria-label="Season Pass"><img class="ic" alt="" data-ic="pass"><i>1</i><small id="pbcd"></small><b class="new" hidden></b></button><div id="nextsea" hidden>A new season is coming</div><button class="puff dotb" id="more" aria-label="More" aria-expanded="false" aria-controls="tray"><svg viewBox="0 0 40 40"><path d="M9 12h22M9 20h22M9 28h22" stroke="#6b3f1d" stroke-width="5" stroke-linecap="round"/></svg></button><div id="tray" role="group" aria-label="More" hidden><button class="tile" id="gear"><img class="ic" alt="" data-ic="gear">Settings</button><button class="tile" id="post"><img class="ic" alt="" data-ic="mail">Ideas</button><button class="tile" id="admt" hidden><img class="ic" alt="" data-ic="crown"><span id="staff-label">Staff</span><b class="new" hidden></b></button></div></div><div id="carebub" role="status" hidden></div>
 <button class="puff dotb" id="fr" aria-label="Friends"><img class="ic" alt="" data-ic="friends"><b class="new" hidden></b></button><div id="finv" role="dialog" aria-label="Party invite" hidden></div><button id="evb" hidden></button><div id="news" role="status" hidden></div><div id="visit" hidden></div><div id="eye" hidden></div><div id="eyec" role="status" hidden></div><div id="pinbox" hidden></div><div id="partime" hidden></div><div id="fixb" class="fullb" hidden></div><div id="visb" hidden></div><div id="warnb" class="fullb" hidden></div><div id="bugbox" class="fullb" hidden></div><div id="saypop" role="status" hidden></div>
@@ -216,11 +216,11 @@ else{
 <script src="sale-editor.js?v=55521560397f"></script>
 <script src="pal-designs.js?v=0bae96f41b01"></script>
 <script src="pal-sculpt.js?v=5252a38127ee"></script>
-<script src="season.js?v=0d3072ccc7ec"></script>
+<script src="season.js?v=850398402c5b"></script>
 <script src="pals.js?v=76c46d63d65d"></script>
 <script src="bots.js?v=3d7c7dc7b365"></script>
 <script src="map-art.js?v=c8baa7631131"></script>
 <script src="world.js?v=170537f56a27"></script>
 <script src="games.js?v=a3bd26385674"></script>
-<script src="menus.js?v=0beabc9aec80"></script>
+<script src="menus.js?v=6296592c5923"></script>
 </body></html>
