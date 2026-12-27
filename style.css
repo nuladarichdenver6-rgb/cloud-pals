@@ -273,6 +273,10 @@ textarea{display:block;width:100%;resize:none;border:3px solid #a9e3cd;border-ra
 #mktabs{flex:none;display:grid;grid-template-columns:1fr .8fr 1.25fr .8fr .9fr;gap:5px;padding:9px;background:#8fe0c8}#mktabs button{border-radius:20px;min-height:66px;display:grid;place-items:center;align-content:center;font-size:calc(14.5px*var(--tx,1));gap:1px;padding:4px 0}#mktabs .ic{width:38px;height:38px}#mktabs [aria-pressed=true]{background:var(--cream)}
 #mkbody{flex:1;overflow:auto;padding:12px 16px 18px}#mkbody p{margin:0 0 10px;line-height:1.3;font-size:calc(16px*var(--tx,1))}
 @media(max-width:480px),(max-height:480px){.mkh:has(p){flex-direction:column;align-items:stretch!important;gap:2px!important;margin-bottom:6px}.mkh:has(p) .tick{text-align:left}.mkh:has(p) .tick b{display:inline;margin-left:5px}}
+
+#mkbody .mkarrivals{flex-wrap:wrap;gap:6px}
+#mkcategory{font:inherit;font-size:max(16px,1em);background:#fff5dd;color:inherit;border:2px solid #e4c399;border-radius:15px;padding:5px 10px;max-width:100%;min-height:44px;cursor:pointer}
+#mkcategory:focus-visible{outline:3px solid #4378b8;outline-offset:2px}
 .mkh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 10px}.goods+.mkh{margin-top:18px}.mkh h2{font-size:calc(23px*var(--tx,1))}.mkh p{margin:3px 0 0!important}.tick{flex:none;font-size:calc(14px*var(--tx,1));text-align:right;line-height:1.2}.tick b{display:block;font-variant-numeric:tabular-nums;font-size:calc(15.5px*var(--tx,1));white-space:nowrap}
 .goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}.goods.two2{grid-template-columns:1fr 1fr}.goods.three{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}
 .good{--g:#d9f2e0;background:var(--g);border-radius:24px;padding:8px 4px 10px;display:grid;justify-items:center;gap:3px;box-shadow:inset 0 -4px 0 #0000000d;transition:transform .2s cubic-bezier(.3,1.5,.5,1)}.good:active{transform:scale(.94)}.good.rar-r{--g:#cfeafb}.good.rar-e{--g:#ffe0c2}.good.rar-l{--g:#ffeca8}.good.rar-m{--g:#ffd3df}.good.box{--g:#ffe3b0}
