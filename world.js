@@ -47,15 +47,16 @@ const Bar=(()=>{
    gl.setRenderTarget(rt);gl.setClearAlpha(0);gl.clear();const dm=Game.dim||1,li=dm<1?scene.children.filter(o=>o.isLight&&!o.isPointLight):[];for(const o of li)o.intensity/=dm;gl.render(scene,cam);for(const o of li)o.intensity*=dm;gl.readRenderTargetPixels(rt,0,0,PX,PX,buf);const x=l.v.getContext('2d'),im=x.createImageData(PX,PX);for(let y=0;y<PX;y++)im.data.set(buf.subarray((PX-1-y)*PX*4,(PX-y)*PX*4),y*PX*4);x.putImageData(im,0,0);l.ok=true}catch(e){console.error('face',e)}
   gl.setRenderTarget(null);gl.setClearAlpha(col);if(fog){scene.fog.near=fog[0];scene.fog.far=fog[1]}r.visible=vis;for(const o of hid)o.visible=true;void ps}
  // where everybody is now
- function show(W,G,R,run){if(!L.length)return;const E=$('track'),w=E.clientWidth;if(!w)return;const n=L.length,you=E.classList.contains('big')?46:40,f=30,pad=you/2+2,wd=w-pad*2-(kind==='race'?16:0),now=W.time,mv=[];
+ function show(W,G,R,run){if(!L.length)return;const E=$('track'),w=E.clientWidth;if(!w)return;const n=L.length,you=E.classList.contains('big')?46:40,f=30,pad=you/2+6,wd=Math.max(0,w-pad*2-(kind==='race'?20:0)),now=W.time,mv=[];
   const race=kind==='race',z0=G.deep?0:5,len=race?z0-(G.deep?W.finishY:W.finishZ):1;
   if(kind==='race'||kind==='score'){const sc=L.map(l=>l.c.score||0),lo=Math.min(0,...sc),hi=Math.max(lo+4,...sc);for(const l of L){const c=l.c;l.u=race?c.done?1:G.lap?clamp(G.lap(c,W),0,.985):clamp((W.rev?c.z-W.finishZ:z0-(G.deep?c.y:c.z))/len,0,.985):(c.score-lo)/(hi-lo);if(c.out&&!c.done){l.off=true}else l.off=false}
    // faces may overlap a little, not completely
    const s=[...L].sort((a,b)=>a.u-b.u||R.indexOf(b.c)-R.indexOf(a.c)),gap=Math.min(15,wd/Math.max(1,n-1)*.9);let p=-99;for(const l of s){l.t=Math.max(l.u*wd,p+(l.c===W.me?gap*1.2:gap));p=l.t}p=wd+gap;for(const l of s.reverse()){l.t=Math.min(l.t,p-gap);p=l.t}}
   else if(kind==='last'){const s=L.filter(l=>{if(l.c.out&&!l.out)l.out=now+.001;l.off=!!l.c.out;return!l.out||now-l.out<1.4}),step=Math.min(42,wd/Math.max(1,s.length-1)),x0=(wd-step*(s.length-1))/2;s.forEach((l,i)=>l.t=x0+i*step);for(const l of L)l.gone=l.off&&!s.includes(l)}
-  else{const nt=Math.max(1,...L.map(l=>l.c.team+1)),cw=wd/nt;for(let k=0;k<nt;k++){const s=L.filter(l=>l.c.team===k),step=Math.min(34,(cw-26)/Math.max(1,s.length-1)),x0=cw*(k+.5)-step*(s.length-1)/2;s.forEach((l,i)=>{l.t=x0+i*step;l.off=!!l.c.out;l.gone=false})}}
+  else{const nt=Math.max(1,...L.map(l=>l.c.team+1)),cw=wd/nt;for(let k=0;k<nt;k++){const s=L.filter(l=>l.c.team===k),step=Math.min(34,Math.max(0,cw-26)/Math.max(1,s.length-1)),x0=cw*(k+.5)-step*(s.length-1)/2;s.forEach((l,i)=>{l.t=x0+i*step;l.off=!!l.c.out;l.gone=false})}}
   const go=run&&(race?R[0]&&G.lap?W.time>3||W.order.length:R[0]&&(W.rev?R[0].z-W.finishZ:z0-(G.deep?R[0].y:R[0].z))/len>.03||W.order.length:kind==='last'?R.filter(c=>!c.out).length===1:R[0]&&R[0].score>0);hopT-=.12;
-  for(const l of L){const c=l.c,i=R.indexOf(c);if(Math.abs(l.t-l.x)>.6){l.x=l.t;l.e.style.transform=`translateX(${(pad+l.t).toFixed(1)}px)`}l.e.style.zIndex=c===W.me?40:l.off?1:30-i;l.e.classList.toggle('off',!!l.off);l.e.classList.toggle('gone',!!l.gone);l.e.classList.toggle('one',!!go&&i===0);
+  for(const l of L){const c=l.c,i=R.indexOf(c),x=pad+clamp(l.t,0,wd);
+   if(Math.abs(x-l.x)>.6){l.x=x;l.e.style.transform=`translateX(${x.toFixed(1)}px)`}l.e.style.zIndex=c===W.me?40:l.off?1:30-i;l.e.classList.toggle('off',!!l.off);l.e.classList.toggle('gone',!!l.gone);l.e.classList.toggle('one',!!go&&i===0);
    if(run&&(race||kind==='score')&&was.length&&i<was.indexOf(c)&&now>l.hop&&!S.calm){l.hop=now+1.1;const b=l.e.firstChild;b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')}}
   if(run&&(!was.length||now>w0||now<w0-3)){was=[...R];w0=now+.1}}
  return{start,face,show,get busy(){return todo.length},end(){L=[];todo=[];$('track').innerHTML=''},get l(){return L}}})();

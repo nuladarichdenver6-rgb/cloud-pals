@@ -114,10 +114,10 @@ const Pals=(()=>{
   }
   // Cut the pink oval and fur from the same ellipsoid. They meet at one
   // matching latitude, so there is no mesh intersection as the tip flexes.
-  function ear(g,fur,pink){
-   const seam=.635, slices=low?14:28;
+  function ear(g,fur,pink,classic=false){
+   const seam=classic?.46:.635,slices=low?14:classic?32:28;
    for(const lining of [false,true]){
-    const geo=shared((lining?'lining':'ear')+slices,()=>{
+    const geo=shared((classic?'classic:':'')+(lining?'lining':'ear')+slices,()=>{
      const rings=lining?(low?2:4):(low?8:16);
      const start=lining?0:seam,end=lining?seam:Math.PI;
      const pos=[],nor=[],flex=[],normals=[],indices=[],n=new T.Vector3();
@@ -126,11 +126,11 @@ const Pals=(()=>{
       for(let j=0;j<slices;j++){
        const angle=2*Math.PI*j/slices,x=r*Math.cos(angle),y=r*Math.sin(angle);
        const h=Math.max(0,.30+.648*y);
-       const width=.258*(1-.18*y),bend=.074*y*y;
-       pos.push(width*x,.55+.648*y,.187*z+bend);
-       n.set(x/width,y/.648-.228*y*z/.187,z/.187).normalize();nor.push(n.x,n.y,n.z);
+       const width=classic?.24:.258*(1-.18*y),bend=classic?0:.074*y*y,depth=classic?.18:.187;
+       pos.push(width*x,.55+.648*y,depth*z+bend);
+       n.set(x/width,y/.648-(classic?0:.228*y*z/depth),z/depth).normalize();nor.push(n.x,n.y,n.z);
        if(!low){
-        flex.push(width*x,.55+.648*y,.187*z+bend+.18*h*h);
+        flex.push(width*x,.55+.648*y,depth*z+bend+.18*h*h);
         n.y-=.36*h*n.z;n.normalize();normals.push(n.x,n.y,n.z)
        }
        if(row<rings){
@@ -371,7 +371,7 @@ const Pals=(()=>{
    blush.color.lerp(fur.color,.09);scarf.roughness=.86;fur.roughness=.87
   }
   const root=group(0,0,0),pivot=group(0,1.15,0,root),me=group(0,-1.15,0,pivot),o={root,pivot,me,ears:[],lids:[],kind:FX?'fox':KD};
-  const design=!MK&&!WN.some(item=>item.mk)&&PalDesigns[L.pal];
+  const design=!opt.classicIcon&&!MK&&!WN.some(item=>item.mk)&&PalDesigns[L.pal];
   const bunny=L.pal==='s0',round=design?Rig.plush:Rig.round;
   // body: one smooth bean with a tummy patch that sits flush
   round(.63,fur,0,.63*bh,0,me,bw,bh,.92*bd);round(.44,pale,0,.57*bh,.235*bd,me,bw,1.04*bh,.88*bd);
@@ -439,7 +439,7 @@ const Pals=(()=>{
   if(P==='lion')for(let i=0;i<18;i++){const a=i/18*Math.PI*2+.1,u=Math.sin(a),c=Math.abs(Math.cos(a));if(big&&u>.55)continue;const tuck=ph&&u>-.75;const b=round(tuck?.27:.3,brown,Math.cos(a)*(tuck?.86:.94),u*(tuck?.78:.84),tuck?-.48:-.24,head,1,1,.95);b.part='ear'}
   if(P==='lion'&&(big||ph))round(.86,brown,0,-.06,-.36,head,1,.92,.7);
   for(const s of[-1,1]){const g=EP&&ear(s,...EP);
-   if(bunny)Rig.ear(g,fur,pink);else if(P==='bunny'){round(.24,fur,0,.55,0,g,1,2.7,.75);round(.15,pink,0,.56,.098,g,1,2.7,.6)}
+   if(bunny)Rig.ear(g,fur,pink,opt.classicIcon);else if(P==='bunny'){round(.24,fur,0,.55,0,g,1,2.7,.75);round(.15,pink,0,.56,.098,g,1,2.7,.6)}
    if(P==='kitty'){add(petal(.36,.62,.32),fur,0,0,0,g).scale.z=.65;add(petal(.23,.42,.32),pink,0,.03,.13,g).scale.z=.5;for(const [y,r] of[[-.12,.16],[-.24,-.04]]){const w=round(.17,dark,s*1.0*kx,y,.42,head,1,.075,.075);w.rotation.set(0,-s*.35,s*r)}}
    if(P==='fox'){add(petal(.38,.8,.26),fur,0,0,0,g).scale.z=.6;add(petal(.24,.54,.28),pale,0,.03,.135,g).scale.z=.5;round(.4,pale,s*.52*kx,-.33*ky,.33+dz,head,1,.8,.95);if(FX){const br=mat('#5a3322');const pp=[],R=.0988;for(let i=0;i<=4;i++){const y=.36+i*.0853;pp.push([.38-.2812*y/.7012,y])}for(let i=1;i<=8;i++){const a=i/8*Math.PI/2;pp.push([Math.max(.0001,R*Math.cos(a)),.7012+R*Math.sin(a)])}const tp=add(new T.LatheGeometry(pp.map(q=>new T.Vector2(q[0]*1.045+.004,q[1]+.006)),seg(30)),br,0,0,0,g);tp.scale.z=.615;if(s>0){const q=group(.17,.2,.17,g);q.rotation.y=.25;const r=add(new T.TorusGeometry(.085,.022,8,20),gold,0,0,0,q);r.castShadow=false;const d=add(new T.SphereGeometry(.082,8,5),mat('#bfeeff',{roughness:.05,emissive:col('#5cc8ea'),emissiveIntensity:.35,flatShading:true}),0,0,.02,q);d.scale.z=.7;round(.022,white,-.03,.035,.075,q)}}}
    if(P==='bear'||P==='lion'){round(.31,fur,0,.04,0,g,1,1,.65);round(.19,pink,0,.05,.13,g,1,1,.5)}
@@ -565,7 +565,7 @@ const Pals=(()=>{
   o.rig.armZ=o.arms[1].position.z;o.rig.armScale=o.arms[1].scale.y;
   equip(o,hat,h,HE.v);
   if(wear)batchWear(o,wear,hat);
-  if(!low&&!custom)batchBody(o);
+  if(!low&&!custom&&!(opt.classicIcon&&bunny))batchBody(o);
   sway(o,0,0,0,true);
   low=false;if(!opt.low&&[KP,H,G,K,HE,SH].some(x=>x&&x.mk))Craft.halo(o,L);if(PL)PL();Craft.alive(o.root);return o;
  }
