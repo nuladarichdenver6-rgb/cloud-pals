@@ -17,7 +17,7 @@ const Pals=(()=>{
   const o=add(r<.1?XS:r<.55?LO:r*Math.max(sx,sy,sz)<.88?MID:HI,m,x,y,z,to);
   o.scale.set(r*sx,r*sy,r*sz);return o
  };
- const plushDetail=(r,m,x,y,z,to,sx=1,sy=1,sz=1)=>{
+ const bodyDetail=(r,m,x,y,z,to,sx=1,sy=1,sz=1)=>{
   const o=add(r<.074?DOT:r<.105?XS:r<.18?Rig.shared("zooSmall",()=>new T.SphereGeometry(1,11,8)):r<.55?LO:r*Math.max(sx,sy,sz)<.88?MID:HI,m,x,y,z,to);
   o.scale.set(r*sx,r*sy,r*sz);return o
  };
@@ -83,7 +83,7 @@ const Pals=(()=>{
     :size>.8?HI:size>.44?sphere(28,18):size>.2?MID:size>.12?sphere(16,11):size>.07?LO:size>.04?sphere(10,7):XS;
    const mesh=add(g,m,x,y,z,parent);mesh.scale.set(r*sx,r*sy,r*sz);return mesh
   }
-  function plush(r,m,x,y,z,parent,sx=1,sy=1,sz=1){
+  function bodyRound(r,m,x,y,z,parent,sx=1,sy=1,sz=1){
    // Spend the segments on the silhouette, especially the tall ears and eyes.
    const size=r*Math.max(sx,sy,sz);
    const g=low?(size<.068?sphere(6,4):size<.16?DOT:size<.29?sphere(9,6):size<.36?sphere(11,7):LO)
@@ -114,10 +114,10 @@ const Pals=(()=>{
   }
   // Cut the pink oval and fur from the same ellipsoid. They meet at one
   // matching latitude, so there is no mesh intersection as the tip flexes.
-  function ear(g,fur,pink,classic=false){
-   const seam=classic?.46:.635,slices=low?14:classic?32:28;
+  function ear(g,fur,pink){
+   const seam=.46, slices=low?14:32;
    for(const lining of [false,true]){
-    const geo=shared((classic?'classic:':'')+(lining?'lining':'ear')+slices,()=>{
+    const geo=shared((lining?'lining':'ear')+slices,()=>{
      const rings=lining?(low?2:4):(low?8:16);
      const start=lining?0:seam,end=lining?seam:Math.PI;
      const pos=[],nor=[],flex=[],normals=[],indices=[],n=new T.Vector3();
@@ -126,11 +126,10 @@ const Pals=(()=>{
       for(let j=0;j<slices;j++){
        const angle=2*Math.PI*j/slices,x=r*Math.cos(angle),y=r*Math.sin(angle);
        const h=Math.max(0,.30+.648*y);
-       const width=classic?.24:.258*(1-.18*y),bend=classic?0:.074*y*y,depth=classic?.18:.187;
-       pos.push(width*x,.55+.648*y,depth*z+bend);
-       n.set(x/width,y/.648-(classic?0:.228*y*z/depth),z/depth).normalize();nor.push(n.x,n.y,n.z);
+       pos.push(.24*x,.55+.648*y,.18*z);
+       n.set(x/.24,y/.648,z/.18).normalize();nor.push(n.x,n.y,n.z);
        if(!low){
-        flex.push(width*x,.55+.648*y,depth*z+bend+.18*h*h);
+        flex.push(.24*x,.55+.648*y,.18*z+.18*h*h);
         n.y-=.36*h*n.z;n.normalize();normals.push(n.x,n.y,n.z)
        }
        if(row<rings){
@@ -314,7 +313,7 @@ const Pals=(()=>{
    if(joy>.4)for(const [eye,lid]of o.lids){eye.visible=false;lid.visible=true;lid.rotation.z=0}
    return (first?.54:.85)*4*(1-2*u)/duration*ease(rise*4)*v
   }
-  return {round,plush,join,ear,sway,shared,hop,wave,bound,init,moveName,play}
+  return {round,bodyRound,join,ear,sway,shared,hop,wave,bound,init,moveName,play}
  })();
 
  // A complete tapered lid shares one buffer, including its rounded ends.
@@ -341,10 +340,9 @@ const Pals=(()=>{
   const arc=add(g,m,0,sleep?.054:-.054,.056,parent);
   arc.rotation.z=sleep?Math.PI:0;arc.castShadow=false;return arc
  }
- function iris(parent,kind,tint,dark,white,design){
+ function iris(parent,kind,tint,dark,white){
   const dot=kind==='dots',k=dot?.62:1;
-  if(design&&!tint&&!dot)PalSculpt.eye({low,mat,add,shared:Rig.shared,col},parent);
-  else Rig.round(.2*k,dark,0,0,0,parent,.92,1.2,.42);
+  Rig.round(.2*k,dark,0,0,0,parent,.92,1.2,.42);
   if(tint){
    Rig.round(.144*k,mat(tint,{roughness:.25}),0,-.049*k,.036*k,parent,.95,1.1,.42);
    Rig.round(.107*k,dark,0,.012*k,.065*k,parent,.96,1.19,.37)
@@ -360,6 +358,41 @@ const Pals=(()=>{
   Rig.round(.019,white,.078,.06,.099,parent,1,1,.4);
   if(!low&&!special)Rig.join('shine',parent,parent.children.slice(-3))
  }
+ // Cheeks and the tummy patch are stationary ellipsoids on the same
+ // bone as their backing surface. Drop only triangles fully behind it.
+ function trimPatch(patch,body){
+  const src=patch.geometry,offset=patch.position.clone().sub(body.position).divide(body.scale);
+  const scale=patch.scale.clone().divide(body.scale);
+  const key=['patch',src.id,...offset.toArray(),...scale.toArray()].join(':');
+  patch.geometry=Rig.shared(key,()=>{
+   const p=src.attributes.position,idx=src.index.array;
+   const inside=new Uint8Array(p.count),v=new T.Vector3();
+   // Leave clearance even for the coarsest race body (14 by 10).
+   for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i).multiply(scale).add(offset);
+    inside[i]=v.lengthSq()<.95*.95
+   }
+   const remap=new Map(),index=[],pos=[],normal=[],uv=[];
+   function use(i){
+    if(!remap.has(i)){
+     remap.set(i,remap.size);
+     pos.push(p.getX(i),p.getY(i),p.getZ(i));
+     const n=src.attributes.normal,u=src.attributes.uv;
+     normal.push(n.getX(i),n.getY(i),n.getZ(i));uv.push(u.getX(i),u.getY(i))
+    }
+    return remap.get(i)
+   }
+   for(let i=0;i<idx.length;i+=3){
+    const a=idx[i],b=idx[i+1],c=idx[i+2];
+    if(!(inside[a]&&inside[b]&&inside[c]))index.push(use(a),use(b),use(c))
+   }
+   const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+   g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));
+   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+   g.setIndex(index);return g
+  })
+ }
  function make(L,opt={}){
   if(OFF.size&&!make.raw){L={...L};for(const k in L)if(isOff(L[k]))L[k]=START[k]||EMPTY[k]}
   low=!!opt.low;const NO={v:'none'},KD=byId(L.pal).v,WN=[L.hat,L.back,L.held,L.specs,L.shoes,L.suit].map(i=>byId(i)||NO),PT=WN.some(x=>x.mk&&(x.mk.y||x.mk.z))?Parts.plan(...WN):{H:WN[0],K:WN[1],HE:WN[2],G:WN[3],SH:WN[4],SU:WN[5],more:[],list:[]},CR=KD==='croaks',FX=KD==='facet',P=CR?'frog':FX?'fox':KD,KN=KIN[KD],C=byId(L.outfit)||{v:null},H=PT.H,EY=byId(L.eyes)||byId('e0'),E=FX?'big':EY.v,G=PT.G,K=PT.K,SU=PT.SU,SH=PT.SH,HE=PT.HE,h=H.v,Z=Zoo.def[P],long=Z?!!Z.long:P==='fox'||P==='kitty'||P==='lion';
@@ -371,27 +404,25 @@ const Pals=(()=>{
    blush.color.lerp(fur.color,.09);scarf.roughness=.86;fur.roughness=.87
   }
   const root=group(0,0,0),pivot=group(0,1.15,0,root),me=group(0,-1.15,0,pivot),o={root,pivot,me,ears:[],lids:[],kind:FX?'fox':KD};
-  const design=!opt.classicIcon&&!MK&&!WN.some(item=>item.mk)&&PalDesigns[L.pal];
-  const bunny=L.pal==='s0',round=design?Rig.plush:Rig.round;
+  // The same original silhouettes and markings feed portraits, previews and races.
+  const custom=MK||WN.some(x=>x.mk);
+  const bunny=L.pal==='s0',round=custom?Rig.round:Rig.bodyRound;
   // body: one smooth bean with a tummy patch that sits flush
-  round(.63,fur,0,.63*bh,0,me,bw,bh,.92*bd);round(.44,pale,0,.57*bh,.235*bd,me,bw,1.04*bh,.88*bd);
-  const X={low,seg,add,ball,round,detail:design?plushDetail:detail,orb,bit,group,tube,arc,petal,shape,mat,col,on,o,me,P,shared:Rig.shared,HX,HY,HZ,kx,ky,dz,bw,bh,bd,armK:KN[5],furC,dark,gold,pink,fur,pale,scarf,K:K.v,noSuit:SU.v==='none',sw:SU.w||'#ff9f86',hw:HE.w||'#ff9f86'};
+  const torso=round(.63,fur,0,.63*bh,0,me,bw,bh,.92*bd);
+  const tummy=round(.44,pale,0,.57*bh,.235*bd,me,bw,1.04*bh,.88*bd);
+  if(!custom)trimPatch(tummy,torso);
+  const X={low,seg,add,ball,round,detail:custom?detail:bodyDetail,orb,bit,group,tube,arc,petal,shape,mat,col,on,o,me,P,shared:Rig.shared,HX,HY,HZ,kx,ky,dz,bw,bh,bd,armK:KN[5],furC,dark,gold,pink,fur,pale,scarf,K:K.v,noSuit:SU.v==='none',sw:SU.w||'#ff9f86',hw:HE.w||'#ff9f86'};
   if(Z){Zoo.start(X,Z);Zoo.limbs(o)}else{
   o.legs=[-1,1].map(s=>{const g=group(s*.3*bw,.24,.06,me);round(.24,P==='chick'?orange:fur,0,-.06,.08,g,1,.74,1.3);if(CR){if(SH.v==='none')for(const x of[-.14,0,.14])round(.085,fur,x,-.15,.35-Math.abs(x)*.4,g)}else if(P!=='chick'){round(.075,pink,0,-.1,.37,g,1.25,.8,.35);for(const x of[-.1,0,.1])round(.034,pink,x,-.005+(x?-.012:0),.372,g,1,1,.5)}if(bunny&&!low)Rig.join('pads',g,g.children.slice(1));return g});
   o.arms=[-1,1].map(s=>{const g=group(s*.46*bw,.88*bh,.05,me),q=KN[5];const a=round(.175*q,fur,s*.1,-.17,.05,g,P==='chick'?.75:.95,1.65,P==='chick'?1.35:1);a.rotation.z=s*.3;g.s=s;return g})}
   // scarf wraps the neck and hides the join
-  const ny=1.02*bh;
-  const neckMat=scarf.clone();neckMat.vertexColors=true;
-  const sc=add(Rig.shared('fold'+low,()=>ModelArt.scarf(low)),neckMat,0,ny,.02,me);
-  sc.scale.set(1.04*Math.sqrt(bw),.95,.98*Math.sqrt(bd));
+  const ny=1.02*bh,sc=add(Rig.shared(low?'scarfL':'scarf',()=>new T.TorusGeometry(.46,.135,seg(12),seg(36))),scarf,0,ny,.02,me);sc.rotation.x=Math.PI/2;sc.scale.set(1.04*Math.sqrt(bw),.98*Math.sqrt(bd),.95);
   const kn=group(.2,ny-.06,.5*Math.sqrt(bd),me);round(.12,scarf,0,0,0,kn,1,.9,.8);for(const [x,r] of[[-.06,-.22],[.07,.28]])round(.1,scarf,x,-.17,.02,kn,.85,1.75,.45).rotation.z=r;if(Z&&Z.bare&&SU.v==='none'||SU.v==='sircoat')sc.visible=kn.visible=false;
   Rig.init(o,kn,low);
-  if(design)PalSculpt.limbs(X,design,Z,SH.v!=='none',HE.v!=='none');
   if(bunny)o.bunny=o.rig;
   // the newest pieces of a part go in a group of their own, so a made thing can be painted
   const dressNew=(to,n,x)=>{const q=new T.Group(),l=to.children.slice(n);to.add(q);for(const c of l)q.add(c);Craft.dress(q,x,low)};
   // Collect only newly added geometry, before building the next body part.
-  const custom=MK||WN.some(x=>x.mk);
   const wear=!low&&!custom&&WN.some(x=>x.v!=='none')?[]:null;
   const capture=bone=>{
    const first=bone.children.length;
@@ -419,19 +450,12 @@ const Pals=(()=>{
   if(!long&&!(Z&&Z.keepTail)&&!['none','balloon','wings','candyw','butter','guitar'].includes(K.v))tail.visible=false;
   // head: big, wide and squishy, with full cheeks
   const nk=Z&&Z.neck||0,head=o.head=group(0,ny+.74*ky+nk,0,me);if(nk){const q=add(new T.CylinderGeometry(.27,.36,nk+.7,seg(28)),fur,0,ny+.12+nk/2,0,me)}o.top=head.position.y+HY;
-  if(MK||WN.some(item=>item.mk)){
-   // Preserve the maker's original paint and projection surfaces.
-   round(1,fur,0,0,0,head,HX,HY,HZ);
-   for(const side of [-1,1])round(.42,fur,side*.56*kx,-.3*ky,.22,head,1,.88,1);
-   if(bunny&&!low)Rig.join('head',head,head.children.slice())
-  }else if(design){
-   const coat=mat('#ffffff',{vertexColors:true});
-   add(PalSculpt.face(X,design),coat,0,0,0,head)
-  }else{
-   const skin=fur.clone();skin.vertexColors=true;
-   const skull=Rig.shared('face'+low,()=>ModelArt.face(low));
-   add(skull,skin,0,0,0,head).scale.set(HX,HY,HZ)
+  const skull=round(1,fur,0,0,0,head,HX,HY,HZ);
+  for(const side of [-1,1]){
+   const cheek=round(.42,fur,side*.56*kx,-.3*ky,.22,head,1,.88,1);
+   if(!custom&&(!bunny||low))trimPatch(cheek,skull)
   }
+  if(bunny&&!low)Rig.join('head',head,head.children.slice());
   // ears step aside for hats and headphones: [x, y, z, tilt] normally, with a hat, with headphones
   const EAR={bunny:[[.4,.6,-.05,.2],[.8,.34,-.14,2.5],[.4,.6,-.36,.2]],kitty:[[.6,.5,0,.44],[.88,.24,-.05,.95],[.6,.52,-.36,.44]],fox:[[.58,.5,0,.34],[.88,.22,-.05,.9],[.58,.52,-.36,.34]],bear:[[.64,.6,0,.3],[.9,.3,-.05,.7],[.64,.62,-.36,.3]],lion:[[.64,.6,.12,.3],[.93,.3,.14,.7],[.6,.62,-.2,.3]],
    koala:[[.86,.42,-.05,.5],[1.05,.1,-.05,.6],[.72,.62,-.42,.5]],pig:[[.52,.62,.12,.42],[.86,.28,.05,.9],[.52,.62,-.32,.42]],puppy:[[.72,.5,-.02,.1],[.86,.24,-.04,.16],[.74,.46,-.5,.1]],frog:CR?[[.49,.76,.17,0],[.6,.66,.42,0],[.53,.78,.32,0]]:[[.48,.76,.16,0],[.66,.62,.42,0],[.52,.76,.3,0]]}[P],EP=EAR&&EAR[big?1:ph?2:0];
@@ -439,41 +463,27 @@ const Pals=(()=>{
   if(P==='lion')for(let i=0;i<18;i++){const a=i/18*Math.PI*2+.1,u=Math.sin(a),c=Math.abs(Math.cos(a));if(big&&u>.55)continue;const tuck=ph&&u>-.75;const b=round(tuck?.27:.3,brown,Math.cos(a)*(tuck?.86:.94),u*(tuck?.78:.84),tuck?-.48:-.24,head,1,1,.95);b.part='ear'}
   if(P==='lion'&&(big||ph))round(.86,brown,0,-.06,-.36,head,1,.92,.7);
   for(const s of[-1,1]){const g=EP&&ear(s,...EP);
-   if(bunny)Rig.ear(g,fur,pink,opt.classicIcon);else if(P==='bunny'){round(.24,fur,0,.55,0,g,1,2.7,.75);round(.15,pink,0,.56,.098,g,1,2.7,.6)}
+   if(bunny)Rig.ear(g,fur,pink);else if(P==='bunny'){round(.24,fur,0,.55,0,g,1,2.7,.75);round(.15,pink,0,.56,.098,g,1,2.7,.6)}
    if(P==='kitty'){add(petal(.36,.62,.32),fur,0,0,0,g).scale.z=.65;add(petal(.23,.42,.32),pink,0,.03,.13,g).scale.z=.5;for(const [y,r] of[[-.12,.16],[-.24,-.04]]){const w=round(.17,dark,s*1.0*kx,y,.42,head,1,.075,.075);w.rotation.set(0,-s*.35,s*r)}}
    if(P==='fox'){add(petal(.38,.8,.26),fur,0,0,0,g).scale.z=.6;add(petal(.24,.54,.28),pale,0,.03,.135,g).scale.z=.5;round(.4,pale,s*.52*kx,-.33*ky,.33+dz,head,1,.8,.95);if(FX){const br=mat('#5a3322');const pp=[],R=.0988;for(let i=0;i<=4;i++){const y=.36+i*.0853;pp.push([.38-.2812*y/.7012,y])}for(let i=1;i<=8;i++){const a=i/8*Math.PI/2;pp.push([Math.max(.0001,R*Math.cos(a)),.7012+R*Math.sin(a)])}const tp=add(new T.LatheGeometry(pp.map(q=>new T.Vector2(q[0]*1.045+.004,q[1]+.006)),seg(30)),br,0,0,0,g);tp.scale.z=.615;if(s>0){const q=group(.17,.2,.17,g);q.rotation.y=.25;const r=add(new T.TorusGeometry(.085,.022,8,20),gold,0,0,0,q);r.castShadow=false;const d=add(new T.SphereGeometry(.082,8,5),mat('#bfeeff',{roughness:.05,emissive:col('#5cc8ea'),emissiveIntensity:.35,flatShading:true}),0,0,.02,q);d.scale.z=.7;round(.022,white,-.03,.035,.075,q)}}}
    if(P==='bear'||P==='lion'){round(.31,fur,0,.04,0,g,1,1,.65);round(.19,pink,0,.05,.13,g,1,1,.5)}
    if(P==='koala'){round(.42,fur,0,.02,0,g,1,1,.55);round(.28,pink,0,.02,.15,g,1,1,.5)}
    if(P==='pig'){const e=add(petal(.29,.44,.4),fur,0,.02,0,g);e.scale.z=.6;e.rotation.x=.45;const i=add(petal(.18,.29,.4),pink,0,.05,.1,g);i.scale.z=.5;i.rotation.x=.45}
    // thick, heavy ears that hang from the top of the head
-   if(P==='puppy'&&design)PalSculpt.flop(X,g,s,brown);
-   else if(P==='puppy'){round(.25,brown,s*.03,-.02,0,g,1,.9,.95);round(.3,brown,s*.17,-.3,.03,g,.86,1.35,.95).rotation.z=s*.28;round(.31,brown,s*.25,-.62,.06,g,.84,1.15,.95);round(.17,pink,s*.27,-.62,.27,g,.8,1.2,.55).rotation.y=s*.2}
-   if(P==='axo')for(let i=0;i<3;i++){const g=ear(s,.84,(big?.12:.34)-i*.28,ph?-.52:-.08,1.0+i*.42);if(design){PalSculpt.gill(X,g,i);continue}round(.12,pink,0,.26,0,g,.85,2.9,.75);round(.13,pink,0,.52,0,g);for(const k of[-1,1])round(.07,pink,k*.09,.34,0,g)}
+   if(P==='puppy'){round(.25,brown,s*.03,-.02,0,g,1,.9,.95);round(.3,brown,s*.17,-.3,.03,g,.86,1.35,.95).rotation.z=s*.28;round(.31,brown,s*.25,-.62,.06,g,.84,1.15,.95);round(.17,pink,s*.27,-.62,.27,g,.8,1.2,.55).rotation.y=s*.2}
+   if(P==='axo')for(let i=0;i<3;i++){const g=ear(s,.84,(big?.12:.34)-i*.28,ph?-.52:-.08,1.0+i*.42);round(.12,pink,0,.26,0,g,.85,2.9,.75);round(.13,pink,0,.52,0,g);for(const k of[-1,1])round(.07,pink,k*.09,.34,0,g)}
    if(P==='frog'){round(.37,fur,0,0,0,g);round(.3,fur,-s*.04,-.24,-.02,g,1.1,1,1)}
   }
   const face0=head.children.length;if(P==='chick'&&!big)for(const [x,r,h] of[[-.13,.45,1.7],[0,0,2.2],[.13,-.45,1.7]])round(.1,fur,x,.9*ky,0,head,.9,h,.9).rotation.z=r;
   if(Z){X.ear=ear;X.head=head;Zoo.build(head,tail,big,ph)}
-  if(design){
-   X.head=head;
-   PalSculpt.sculpt(X,design,h!=='none'||big,ph,G.v!=='none')
-  }
-  if(design&&!Z)PalSculpt.tails(X,design);
   // face
   const spot=s=>P==='frog'?[s*(EP[0]*kx+.01),EP[1]*ky+.07,EP[2]+.315]:on(s*.43,-.08,-.01),yaw=s=>P==='frog'?s*.12:s*.42;
   for(const s of[-1,1]){const g=group(...spot(s),head);g.rotation.y=yaw(s);const open=E==='big'||E==='dots'||E==='adoring'||E==='twinkle'||(E==='wink'&&s<0);
    if(!open){const lid=eyelid(g,dark,E==='sleepy',E==='squint');if(E==='squint')lid.rotation.z=s*.19}
-   else{const e0=group(0,0,0,g),k=E==='dots'?.62:1;if(CR)round(.265,mat('#fffaf0',{roughness:.3}),0,0,-.045,e0,1,1.04,.42);const e=CR?group(0,0,.045,e0):e0;if(CR)e.scale.setScalar(k===1?.8:.95);iris(e,E,FX?'#4aa7f0':EY.w||Z&&Z.eye,dark,white,design);
+   else{const e0=group(0,0,0,g),k=E==='dots'?.62:1;if(CR)round(.265,mat('#fffaf0',{roughness:.3}),0,0,-.045,e0,1,1.04,.42);const e=CR?group(0,0,.045,e0):e0;if(CR)e.scale.setScalar(k===1?.8:.95);iris(e,E,FX?'#4aa7f0':EY.w||Z&&Z.eye,dark,white);
     if(FX){const l=add(new T.SphereGeometry(.222,24,10,0,Math.PI*2,0,Math.PI*.44),mat('#f0842f'),0,0,.004,e0);l.scale.set(.96,1.2,.5);l.rotation.set(.16,0,-s*.1);const p=[];for(let i=0;i<=10;i++){const a=-1.25+i*.25;p.push([Math.sin(a)*.215,.046-Math.abs(a)*.012,Math.cos(a)*.112])}const q=tube(p,.016,dark,e0);q.rotation.z=-s*.1}
     const c=eyelid(g,dark);c.visible=false;o.lids.push([e0,c])}
    const b=P==='fox'?round(.16,blush,s*.72,-.2,.68+dz,head,1.05,.68,.35):round(.17,blush,s*.72*kx,-.33*ky,.6,head,1.05,.68,.3);b.rotation.y=s*.62;
-   if(design&&P!=='fox'){
-    b.position.set(s*.736*HX,-.365*HY,.6*HZ+.03);
-    b.scale.set(.176,.097,.058);b.rotation.set(.25,s*.76,.13*s);
-    if(!low)for(const dx of [-.036,.036]){
-     const glint=bit(.021,pale,b.position.x+dx,b.position.y+.015,b.position.z+.062-s*dx,head,.72,1.47,.64);
-     glint.rotation.z=-.32
-    }
-   }
   }
   const muz=P==='bear'||P==='puppy',f=muz?.17:.03;if(!Z){
   if(muz)round(.3,pale,0,-.3,.8+dz,head,1.15,.8,.75);
@@ -482,11 +492,7 @@ const Pals=(()=>{
   else if(CR){const J=(x,y,out=0)=>[x,y,.12+.79*Math.sqrt(Math.max(0,1-(x/.95)**2-((y+.2)/.53)**2))+out],p=[];round(1,pale,0,-.2,.12,head,.95,.53,.79);for(let i=0;i<=12;i++){const x=-.5+i/12;p.push(J(x,-.1-.21*(1-(x/.5)**2),.008))}tube(p,.036,dark,head);for(const s of[-1,1]){round(.07,blush,...J(s*.56,-.05,-.01),head,1,.8,.5);round(.034,dark,...on(s*.1,.17,.005),head,1,.7,.5)}}
   else if(P==='frog'){arc(.3,.03,dark,...on(0,-.1,.02),head,true);for(const s of[-1,1])round(.03,dark,...on(s*.07,.08,.005),head,1,1,.5)}
   else if(P==='koala'){round(.17,dark,...on(0,-.15,.03),head,.85,1.3,.75);arc(.085,.024,dark,...on(0,-.42,.03),head,true)}
-  else{const nose=round(muz||P==='fox'||P==='lion'?.085:.06,muz||P==='fox'?dark:pink,0,-.2,on(0,-.2)[2]+(muz?.14:.01),head,1.3,.9,.75);if(!low)o.rig.nose=nose;
-   if(design&&['bunny','kitty','bear','puppy'].includes(P)){
-    nose.scale.x*=1.15;nose.scale.y*=1.09;
-    if(!low)bit(1,white,-.24,.27,.94,nose,.19,.158,.114)
-   }if(FX)tube([[-.13,-.315],[-.05,-.345],[.05,-.335],[.13,-.295],[.19,-.235]].map(([x,y])=>on(x,y,.018)),.02,dark,head);else if(P==='axo')arc(.14,.027,dark,...on(0,-.28,.025),head,true);else for(const s of[-1,1])arc(.064,.023,dark,s*.064,-.3,on(0,-.3)[2]+(muz?.135:.02),head,true)}}
+  else{const nose=round(muz||P==='fox'||P==='lion'?.085:.06,muz||P==='fox'?dark:pink,0,-.2,on(0,-.2)[2]+(muz?.14:.01),head,1.3,.9,.75);if(!low)o.rig.nose=nose;if(FX)tube([[-.13,-.315],[-.05,-.345],[.05,-.335],[.13,-.295],[.19,-.235]].map(([x,y])=>on(x,y,.018)),.02,dark,head);else if(P==='axo')arc(.14,.027,dark,...on(0,-.28,.025),head,true);else for(const s of[-1,1])arc(.064,.023,dark,s*.064,-.3,on(0,-.3)[2]+(muz?.135:.02),head,true)}}
   X.face=head.children.slice(face0);X.spot=spot;X.yaw=yaw;X.head=head;
   const headItems=wear&&capture(head),backItems=wear&&capture(me);
   X.ball=wearable;
@@ -565,7 +571,7 @@ const Pals=(()=>{
   o.rig.armZ=o.arms[1].position.z;o.rig.armScale=o.arms[1].scale.y;
   equip(o,hat,h,HE.v);
   if(wear)batchWear(o,wear,hat);
-  if(!low&&!custom&&!(opt.classicIcon&&bunny))batchBody(o);
+  if(!low&&!custom)batchBody(o);
   sway(o,0,0,0,true);
   low=false;if(!opt.low&&[KP,H,G,K,HE,SH].some(x=>x&&x.mk))Craft.halo(o,L);if(PL)PL();Craft.alive(o.root);return o;
  }
@@ -786,10 +792,8 @@ const Pals=(()=>{
   let w=v==='fly'?.055:.095,beak=v==='duck',ck=.17;if(Gear.pet[v]){const f=Gear.pet[v]({low,seg,add,ball,group,tube,arc,petal,shape,mat,col,dark,gold},g,m);[fx,fy,z,w]=f;beak=!!f[4];ck=f[5]||ck}if(Q.mk){Craft.dress(g,Q,false);Craft.alive(g)}
   const eyes=g.petEyes=group(fx,fy,z,g),glint=new T.MeshBasicMaterial({color:0xffffff});
   for(const s of [-1,1]){
-   const pupil=add(low?XS:LO,dark,s*w,0,0,eyes);
-   pupil.scale.set(.046,.05934,.0253);
+   ball(.046,dark,s*w,0,0,eyes,1,1.29,.55);
    ball(.016,glint,s*w-.012,.022,.024,eyes);
-   if(!low)bit(.007,glint,s*w+.017,-.012,.024,eyes);
    if(v!=='fly')ball(.04,blush,fx+s*ck,fy-.07,z-.035,g,1.21,.68,.4)
   }
   if(!beak)arc(.03,.011,dark,fx,fy-.045,z+.005,g,true);

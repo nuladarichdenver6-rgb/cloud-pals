@@ -36,47 +36,6 @@ const ModelArt = (() => {
     return geometry;
   }
 
-  // Fuse the two cheek volumes into the same surface as the forehead.
-  // Work in unit head space so that sockets, noses and eye spacing are fixed.
-  function face(compact) {
-    const rows=compact?11:26, sides=compact?20:40;
-    const geo=new T.SphereGeometry(1,sides,rows);
-    const {position:p,normal:n}=geo.attributes;
-    const shade=new Float32Array(p.count*3);
-    const v=new T.Vector3(), axis=new T.Vector3();
-    for(let i=0;i<p.count;i++){
-      v.fromBufferAttribute(p,i);
-      const x=v.x,y=v.y,z=v.z;
-      const dx=Math.abs(x)-.538,dy=y+.341,dz=z-.236;
-      const length=Math.hypot(dx/.407,dy/.414,dz/.45);
-      const gap=.42*(length-1);
-      // A smooth minimum avoids a crease where the two surfaces meet.
-      const weight=Math.max(0,Math.min(1,.5-gap/.24));
-      const lift=weight*(.12*(1-weight)-gap);
-      if(weight>0){
-        axis.set(Math.sign(x)*dx/(.407**2),dy/(.414**2),dz/(.45**2)).normalize();
-        v.lerp(axis,weight).normalize();
-        p.setXYZ(i,x+lift*v.x,y+lift*v.y,z+lift*v.z);
-        n.setXYZ(i,v.x,v.y,v.z);
-      }
-      const under=Math.max(0,-y),top=Math.max(0,y);
-      shade[3*i]=1-.13*under+.075*top+.042*weight;
-      shade[3*i+1]=1-.18*under+.04*top-.036*weight;
-      shade[3*i+2]=1-.09*under;
-    }
-    geo.setAttribute('color',new T.BufferAttribute(shade,3));
-    geo.dye=true;
-    return geo;
-  }
-
-  function scarf(compact) {
-    const fold = [[.35,-.056,.75],[.45,-.124,.75],[.55,-.098,.9],
-      [.588,-.052,1.06],[.597,.016,.96],[.566,.089,1.04],
-      [.472,.126,1],[.35,.075,.83],[.35,-.056,.75]];
-    if (!compact) fold.splice(4,0,[.596,-.036,1.13],[.593,-.021,.87]);
-    return turned(fold,compact ? 16 : 32,1);
-  }
-
   // One continuous drooping cap with a fitted cuff. The centreline can
   // bend past vertical without piling overlapping spheres on the inside.
   function nightcap(compact) {
@@ -195,5 +154,5 @@ const ModelArt = (() => {
   }
   // These two minigames derive hitboxes from the rendered props.
   const measured=game=>game?.id==='hide'||game?.id==='blend';
-  return {measured,face,scarf,nightcap,crown,slab,turned,smoothTube};
+  return {measured,nightcap,crown,slab,turned,smoothTube};
 })();
