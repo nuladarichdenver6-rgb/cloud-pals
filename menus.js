@@ -2806,7 +2806,9 @@ const runKeys=()=>{const l=['u','l','d','r'].map(k=>keyName(keyNow(k)));return l
 const UI={keys(g){const k=[];if(!g.stay||g.run)k.push(TOUCH?[Comfort.Side(true),g.run||'Run']:[runKeys(),'Run']);if(!g.nojump)k.push(TOUCH?[g.press1||'Jump',g.press1||'Jump']:[keyName(keyNow('jump')),g.press1||'Jump']);if(!g.nodive&&(!g.stay||g.dive1))k.push([TOUCH?g.dive1n||'Dive':keyName(keyNow('dive')),g.dive1n||'Dive']);if(!g.stay)k.push(TOUCH?[Comfort.Side(false),'Look']:['Drag mouse','Look']);return k.map(([a,b])=>`<span><b>${a}</b>${a===b?'':b}</span>`).join('')}};
 
 let view='home',viewT=0,after=null,rankWait=null;
-function go(v){if(v!=='home'&&typeof S==='object')Fun.clear();clearTimeout(after);if(v!=='result'){$('rankup').className='';rankWait=null}view=v;viewT=0;document.body.dataset.view=v;for(const i of['pick','spec','modes','find','result'])$(i).classList.toggle('on',i===v);$('hero').style.zIndex=''}
+function go(v){if(v!=='home'&&typeof S==='object')Fun.clear();clearTimeout(after);if(v!=='result'){$('rankup').className='';rankWait=null}view=v;viewT=0;document.body.dataset.view=v;
+ $('purse').disabled=$('gems').disabled=v!=='home';
+ for(const i of['pick','spec','modes','find','result'])$(i).classList.toggle('on',i===v);$('hero').style.zIndex=''}
 const later=(f,t)=>{clearTimeout(after);after=setTimeout(f,t)};
 // a screen to open again once you are back home, like Rewards after the wheel
 let homeNext=null;
@@ -8536,7 +8538,13 @@ function draw(){
   for(const k of['pass','recover','logout','lift','parent'])if($('ac-'+k))$('ac-'+k).onclick=()=>{Snd.play('open');into(k)};if(S.dev)paint();$('camv').value=S.camV;$('camv').oninput=()=>{S.camV=+$('camv').value;keep()};for(const[i,k]of[['cx','camFix'],['cu','camUp'],['cb','camBack']])for(const q of['on','off'])if($(i+'-'+q))$(i+'-'+q).onclick=()=>{S[k]=q==='on';keep();Snd.play('tap');draw()};let taps=0;$('ver').onclick=()=>{if(++taps>=7&&!S.dev){S.dev=true;keep();Snd.play('level');draw()}};
   for(const k of['music','fx']){$(k).value=S[k];$(k).oninput=()=>{S[k]=+$(k).value;Snd.levels();keep()}}$('fx').onchange=()=>Snd.play('tap')}
 }
-$('gems').onclick=()=>{if(view==='home'&&!snapping&&!open&&!Tutor.on)Market.open('currency')};
+function openBalance(icon){
+ if(view!=='home'||snapping||open||Tutor.on)return;
+ Market.open('currency');
+ if(view==='market'&&Market.tab==='currency')CurrencyShop.focusRow(icon)
+}
+$('purse').onclick=()=>openBalance('coin');
+$('gems').onclick=()=>openBalance('gem');
 $('market').onclick=()=>{if(Tutor.on){Tutor.did('market');return}if(view==='home'&&!snapping&&!open)Market.open()};
 function tray(v=$('tray').hidden){if(v&&(view!=='home'||open||snapping))v=false;$('tray').hidden=!v;$('more').setAttribute('aria-expanded',v);document.body.classList.toggle('tray',v)}
 $('more').onclick=()=>{Snd.play($('tray').hidden?'open':'close');tray()};

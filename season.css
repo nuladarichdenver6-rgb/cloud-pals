@@ -16,12 +16,15 @@ body #evb :is(b,small),body #news p{display:-webkit-box;-webkit-box-orient:verti
  body #evb b,body #news p{font-size:14px}
  body #evb small{font-size:12px;-webkit-line-clamp:1}
 }
-body[data-view=home] #gems{cursor:pointer;pointer-events:auto;box-shadow:inset 0 -3px #91d8eb}
+#top :is(#purse,#gems):disabled{cursor:default;opacity:1;-webkit-text-fill-color:currentColor}
+body[data-view=home] :is(#purse,#gems){cursor:pointer;pointer-events:auto;min-height:44px;touch-action:manipulation}
+body[data-view=home] #gems{box-shadow:inset 0 -3px #91d8eb}
+body[data-view=home] :is(#purse,#gems):active{filter:brightness(.95)}
 body #mktabs{display:flex!important;gap:3px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:thin}
 body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:clamp(12px,1.55vw,15px)}
 /* Currency uses the same cream sheet and mint tabs as the rest of the Market. */
 #mktabs .currencyIcon{width:49px;height:32px}
-.currencyShop{container-type:inline-size;line-height:1.12;padding-bottom:3px}
+.currencyShop{position:relative;container-type:inline-size;line-height:1.12;padding-bottom:3px}
 .currencyHead,.moneyTitle,.moneyTitle h3{display:flex;align-items:center}
 .currencyHead{justify-content:space-between;gap:6px;flex-wrap:wrap}
 .currencyHead>span{font-size:17px;font-weight:700}
@@ -31,6 +34,8 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
 .coinRow{--paper:#ffdf91;--rim:#f3b655;--price:#fff9e9}
 .moneyTitle h3{margin:0 auto 0 0;gap:5px;font-size:20px;min-width:0}
 .moneyTitle h3 svg{width:27px;height:27px}
+.moneyRow:focus{outline:none}
+.moneyRow:focus .moneyTitle h3{background:var(--paper);border-radius:16px;box-shadow:0 0 0 4px var(--paper);padding-right:6px}
 .moneyArrow{width:44px;height:44px;display:grid;place-items:center;flex:none}
 .moneyArrow svg{width:31px;height:31px;filter:drop-shadow(0 2px #ebc979)}
 .moneyArrow:disabled{opacity:.38;cursor:default}

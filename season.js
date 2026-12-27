@@ -128,7 +128,7 @@ const CurrencyShop=(()=>{
   <svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#fffaf0"/><path d="${step<0?'M19 9l-7 7 7 7':'M13 9l7 7-7 7'}" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
  </button>`;
  function shelf(name,icon,col,price){
-  return `<section class="moneyRow ${icon}Row" aria-label="${name} packs">
+  return `<section class="moneyRow ${icon}Row" tabindex="-1" aria-label="${name} packs">
    <div class="moneyTitle"><h3>${icon==='coin'?coin:gem}${name}</h3>${arrow(name,-1)}${arrow(name,1)}</div>
    <div class="moneyList">${offers.map((p,i)=>`<button type="button" data-col="${col}" data-tier="${i}" aria-pressed="false" aria-label="Preview ${p[col].toLocaleString()} ${name}, ${price[i]}">
      ${art(icon,i)}<b>${p[col].toLocaleString()}</b><span>${price[i]}</span>
@@ -194,7 +194,15 @@ const CurrencyShop=(()=>{
    packs(B);$('packregion').focus({preventScroll:true})
   }
  }
- return {packs}
+ // Only move the Market sheet, including when a phone rotates the game.
+ function focusRow(icon){
+  const body=$('mkbody'),row=body.querySelector('.'+icon+'Row');
+  if(!row)return;
+  row.focus({preventScroll:true});
+  const fitsAtTop=row.offsetTop+row.offsetHeight<=body.clientHeight;
+  body.scrollTop=icon==='gem'&&fitsAtTop?0:row.offsetTop
+ }
+ return {packs,focusRow}
 })();
 
 
@@ -276,7 +284,7 @@ const FrogLessons=(()=>{
   if(/shelf timer|new arrivals|hair timer|where.*(hair|wig)|bakit.*wala|items.*gone/.test(q))return teach(Boutique.live()?'Hair and New Arrivals stay on display for three days. Watch the little clock in Accessories. Your purchases stay in Style.':'Check Today and This week in Accessories. The old styles come around again. Everything you bought is still in Style.',[panel('Style','style'),['Box tips','box tips']]);
   if(/box tips|box cost|how much.*box|pity|box odds|animal box|mystery box/.test(q))return teach('Five boxes rotate on Monday. One costs '+Offers.price('box',15000).toLocaleString()+' coins or '+Offers.price('box',15)+' Diamonds. Legendary or better within '+(Boxes.PITY-S.pity)+' rolls. A duplicate gives Paw Tokens.');
   if(/why.*(rank|level)|diam.*(level|rank)|(level|rank).*diam/.test(q))return teach('Levels give you coins. Diamonds come from gifts and, once the shop opens, purchases.',[['View packs',packs]]);
-  if(/paypal|buy.*(gem|diam|coins)|(?:diamond|coin) packs|currency/.test(q))return teach('Tap the blue gem to see Coin and Diamond packs in the Market. Purchases are off for now.',[['View packs',packs]]);
+  if(/paypal|buy.*(gem|diam|coins)|(?:diamond|coin) packs|currency/.test(q))return teach('Tap your Coins or Diamonds on the home screen to see the matching packs. Purchases are off for now.',[['View packs',packs]]);
   if(/change.*(song|music)|menu music|menu song|soundtrack/.test(q))return teach('Go to Settings, then Sound. Choose a menu song and listen as it fades in. I like Paper boats.',[panel('Settings','gear')]);
   if(/jump rope|rope tip/.test(q))return teach('Watch the rope on its way down. Jump as the cue appears. If it changes direction, wait for the next cue.',[openG(gameOf('rope'))]);
   if(/how.*(vip|troll|creator)|private room/.test(q))return teach('Try My panels in Profile. Troll jokes only work in a private room. Everyone gets to say no.',[panel('Profile','who')]);
