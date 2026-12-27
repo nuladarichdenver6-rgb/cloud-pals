@@ -3726,7 +3726,7 @@ const Market=(()=>{
   $('mksay').classList.remove('on');
   Snd.play(icon==='coin'?'coin':'ding',{v:.55});
   s.cheer=S.calm||matchMedia('(prefers-reduced-motion: reduce)').matches?null:
-   {start:t,height:.25+i*.045,side:icon==='coin'?1:-1}
+   {start:t,height:.25+i*(icon==='coin' ? .09 : .045),side:icon==='coin'?1:-1}
  }
  function posePack(o,live){
   let y=0;
@@ -3744,7 +3744,7 @@ const Market=(()=>{
   o.root.position.set(0,y,0);o.root.rotation.y=Math.sin(t*.85)*.16*live
  }
  // ---- what the shopkeeper says ----
- const LINE={currency:['Treasure chests down below!','Tap a pack to preview your balance.'],feat:['Look at this set. I sewed it myself.','Best of the week, right here.'],boxes:['Something is moving in there.','Five boxes on the shelf this week!'],acc:['Fresh stock this morning.','That hat would look great on you.'],pals:['They can’t wait to meet you.','Pick a friend, any friend.'],made:['Look what other pals made!','Try one on!','Found a favorite?'],tokens:['Trade your Paw Tokens here.','Doubles are never wasted.'],buy:['Lovely choice!','Wear it in good health!','I knew you would like it.'],poor:['Not enough coins yet. I’ll keep it warm.','Play a match and come back.'],hi:['Mind the snow, it’s slippery.','Hot cocoa after work. That’s the plan.','Boop! That tickles.']};
+ const LINE={currency:['Tap a pack to see how many Animal Boxes it covers.','Tap a pack to preview your balance.'],feat:['Look at this set. I sewed it myself.','Best of the week, right here.'],boxes:['Something is moving in there.','Five boxes on the shelf this week!'],acc:['Fresh stock this morning.','That hat would look great on you.'],pals:['They can’t wait to meet you.','Pick a friend, any friend.'],made:['Look what other pals made!','Try one on!','Found a favorite?'],tokens:['Trade your Paw Tokens here.','Doubles are never wasted.'],buy:['Lovely choice!','Wear it in good health!','I knew you would like it.'],poor:['Not enough coins yet. I’ll keep it warm.','Play a match and come back.'],hi:['Mind the snow, it’s slippery.','Hot cocoa after work. That’s the plan.','Boop! That tickles.']};
  function say(k){$('mksay').textContent=any(LINE[k]);$('mksay').classList.add('on');sayT=4.2}
  // ---- the sheet with the goods ----
  const tile=(x,o={})=>{const own=has(x);return`<button class="good rar-${Items.rar(x)}${own?' sold':''}" data-x="${x.id}">${pic(x.hair?byId(Hair.of(x.id,previewColor)):x)}<b>${x.name}</b><span>${own?'Sold':x.cost?`${coin}${Live.was(x)}${x.cost.toLocaleString()}`:x.how&&x.how.key==='dia'?`${gem}${Live.was(x)}${x.how.n}`:'Earn it'}</span>${Deals.tag(x)}</button>`};

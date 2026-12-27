@@ -53,18 +53,15 @@ const CurrencyShop=(()=>{
  for(const row of ('AF AFN 350|AL ALL 440|AM AMD 1950|AO AOA 4500|AW AWG 9|AZ AZN 8.5|BA BAM 9|BD BDT 600|BB BBD 10|BM BMD 5|BO BOB 35|BS BSD 5|BT BTN 425|BW BWP 70|BZ BZD 10|CD CDF 14000|CV CVE 500|DJ DJF 890|DZ DZD 660|ET ETB 650|FJ FJD 11|GA XAF 3000|GM GMD 350|GN GNF 43000|GT GTQ 38|GY GYD 1050|HN HNL 125|HT HTG 655|IQ IQD 6550|JM JMD 780|KG KGS 440|KM KMF 2250|KY KYD 4.2|LA LAK 108000|LB LBP 445000|LR LRD 990|LS LSL 90|LY LYD 25|MD MDL 88|MG MGA 23000|MK MKD 280|MN MNT 17500|MO MOP 40|MU MUR 230|MV MVR 77|MW MWK 8650|MZ MZN 320|NA NAD 90|NI NIO 180|PA PAB 5|PG PGK 20|PY PYG 39000|RW RWF 7200|SB SBD 42|SC SCR 70|SL SLE 115|SR SRD 180|SZ SZL 90|TJ TJS 52|TN TND 15|TO TOP 12|TT TTD 34|TZ TZS 13000|UG UGX 18000|UZ UZS 64500|VU VUV 595|WS WST 14|ZM ZMW 135').split('|')){
   const t=row.split(' ');if(!tiers.some(a=>a[0]===t[0]))tiers.push(t)
  }
- // The two packs on each row below share a price, but are separate offers.
- // Local preview tiers are illustrative. There is no checkout or wallet operation here.
- const offers=[
-  // PHP, regional tier multiplier, Diamonds, Coins
-  [49,   .2,   100,   15000],
-  [99,   .4,   225,   60000],
-  [249,   1,   600,  175000],
-  [499,   2,  1300,  400000],
-  [999,   4,  2800,  900000],
-  [2499, 10,  7500, 2500000],
-  [4999, 20, 16000, 6000000]
- ];
+ // Preview prices only. Each shelf starts at the first regional price step.
+ const steps=[[49,.2],[99,.4],[249,1],[499,2],[999,4],[2499,10],[4999,20]];
+ const packsByIcon={
+  gem:[
+   [100,'Dewdrop'],[225,'Raindrops'],[600,'Bluebell Hill'],
+   [1300,'Sky Pouch'],[2800,'Cloud Chest'],[7500,'Tide Chest'],[16000,'Royal Chest']
+  ],
+  coin:[[6000,'Pocket Pair'],[15000,'Short Stack'],[45000,'Peach Pouch'],[105000,'Maple’s Chest']]
+ };
  const regions=new Map(tiers.map(t=>[t[0],t]));
  const cities={
   Manila:'PH',Tokyo:'JP',Seoul:'KR',Singapore:'SG',Bangkok:'TH',Kuala_Lumpur:'MY',Kuching:'MY',
@@ -100,40 +97,53 @@ const CurrencyShop=(()=>{
   return options
  }
  function prices(tier){
-  if(!tier)return offers.map(()=>({label:'—',cost:0}));
+  if(!tier)return steps.map(()=>({label:'—',cost:0}));
   const [,currency,base]=tier,php=currency==='PHP';
   const format=new Intl.NumberFormat(php?'en-PH':navigator.language,{
    style:'currency',currency,currencyDisplay:'narrowSymbol',minimumFractionDigits:0
   });
-  return offers.map(([pesos,step])=>{
+  return steps.map(([pesos,step])=>{
    const cost=php?pesos:base*step;
    return {cost,label:format.format(cost)}
   })
  }
- function shelf(name,icon,col,price){
-  const rates=offers.map((p,i)=>price[i].cost?p[col]/price[i].cost:0);
+ function shelf(name,icon,price){
+  const items=packsByIcon[icon];
+  const rates=items.map(([amount],i)=>price[i].cost?amount/price[i].cost:0);
   const best=Math.max(...rates),isCoin=icon==='coin';
   return `<section class="moneyRow ${icon}Row" tabindex="-1" aria-label="${name} packs">
    <div class="moneyTitle">
     <h3>${isCoin?coin:gem}${name}</h3>
     <button type="button" data-jump="${isCoin?'gem':'coin'}">${isCoin?'Diamonds ↑':'Coins ↓'}</button>
    </div>
-   <div class="moneyList">${offers.map((p,i)=>{
-    const badge=best>0&&rates[i]===best,amount=p[col].toLocaleString();
-    return `<button type="button" data-col="${col}" data-tier="${i}" style="--slot:${i*100/6}%" aria-pressed="false" aria-label="Preview ${amount} ${name}, ${price[i].label}${badge?', best value':''}">
-     <b>${isCoin?coin:gem}${amount}</b>
+   <div class="moneyList">${items.map(([qty,title],i)=>{
+    const badge=best>0&&rates[i]===best,amount=qty.toLocaleString();
+    return `<button type="button" data-bank="${icon}" data-tier="${i}" style="--slot:${i*100/6}%" aria-pressed="false" aria-label="Preview ${title}, ${amount} ${name}, ${price[i].label}${badge?', best value':''}">
+     <span class="packName">${title}</span>
      <span class="moneyArt" aria-hidden="true"><i></i></span>
+     <b>${isCoin?coin:gem}${amount}</b>
      ${badge?'<strong>Best value</strong>':''}
      <span class="packPrice">${price[i].label}</span>
     </button>`
    }).join('')}</div>
   </section>`
  }
+ // Compare the pack alone against the current Animal Box price, including discounts.
+ function boxValue(qty,isCoin){
+  const cost=Offers.price('box',isCoin?15000:15);
+  const count=Math.floor(qty/cost);
+  if(!count)return Math.floor(100*qty/cost)+'% of a box';
+  return (count>=100?'For ':'Covers ')+count.toLocaleString()+(count===1?' box':' boxes')
+ }
  function bindCards(B,react){
   const cards=Array.from(B.querySelectorAll('[data-tier]')),total=$('packtotal');
   let selected;
   const reset=()=>{
-   if(selected)selected.setAttribute('aria-pressed','false');
+   if(selected){
+    selected.setAttribute('aria-pressed','false');
+    const {bank,tier}=selected.dataset;
+    selected.querySelector('.packName').textContent=packsByIcon[bank][tier][1]
+   }
    selected=null;
    total.removeAttribute('aria-label');total.textContent='Preview only'
   };
@@ -151,11 +161,13 @@ const CurrencyShop=(()=>{
     reset();
     if(close)return;
     selected=b;b.setAttribute('aria-pressed','true');
-    const col=+b.dataset.col,i=+b.dataset.tier,isCoin=col===3;
-    const balance=(isCoin?S.coins:S.dia)+offers[i][col];
+    const {bank,tier}=b.dataset,isCoin=bank==='coin';
+    const [qty]=packsByIcon[bank][tier],value=boxValue(qty,isCoin);
+    b.querySelector('.packName').textContent=value;
+    const balance=(isCoin?S.coins:S.dia)+qty;
     total.innerHTML=`Preview ${isCoin?coin:gem}${balance.toLocaleString()}`;
-    total.setAttribute('aria-label',`Preview balance, ${balance.toLocaleString()} ${isCoin?'Coins':'Diamonds'}`);
-    react?.(isCoin?'coin':'gem',i)
+    total.setAttribute('aria-label',`Preview balance, ${balance.toLocaleString()} ${isCoin?'Coins':'Diamonds'}. ${value} at the current Animal Box price.`);
+    react?.(bank,+tier)
    }
   })
  }
@@ -168,8 +180,8 @@ const CurrencyShop=(()=>{
       <option value="">${auto?'Auto · '+regions.get(auto)[1]:'Choose region'}</option>${regionOptions()}
      </select>
     </div>
-    ${shelf('Diamonds','gem',2,price)}
-    ${shelf('Coins','coin',3,price)}
+    ${shelf('Diamonds','gem',price)}
+    ${shelf('Coins','coin',price)}
    </div>`;
   bindCards(B,react);
   const picker=$('packregion');

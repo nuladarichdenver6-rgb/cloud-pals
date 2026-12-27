@@ -32,34 +32,38 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
 #packtotal svg{width:18px;height:18px}
 .currencyHead small{display:block;font-size:14px;margin-top:1px}
 #packregion{width:42%;max-width:218px;flex:none;min-height:44px;border-radius:17px;background:#fffbee;border:0;padding:4px 7px;color:inherit;font:600 16px Fredoka,system-ui,sans-serif;text-overflow:ellipsis}
-.moneyRow{--paper:#b6e9ff;--rim:#78c6eb;--light:#f0fcff;--bank:0%;margin-top:2px}
-.coinRow{--paper:#ffda83;--rim:#efaf4a;--light:#fff9df;--bank:100%;margin-top:14px}
+.moneyRow{--paper:#d2edf4;--rim:#98cfdb;--light:#f7fdff;--bank:0%;margin-top:2px}
+.coinRow{--paper:#ffdda4;--rim:#ebb876;--light:#fff9e9;--bank:100%;margin-top:14px}
 .moneyRow:focus{outline:none}
 .moneyTitle{justify-content:space-between}
 .moneyTitle h3{font-size:clamp(18px,5.5cqw,23px);margin:0;gap:5px}
 .moneyTitle h3 svg{width:25px;height:25px}
 .moneyTitle button{padding:0 8px;font-size:16px;min-height:44px}
 .moneyTitle button:active{transform:translateY(2px)}
-.moneyList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px;max-width:clamp(218px,calc(var(--uh)*74),446px);margin:auto}
+.moneyList{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px;max-width:clamp(218px,calc(var(--uh)*74),446px);margin:auto;padding-bottom:19px}
 .moneyList button{
  grid-column:span 2;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
- width:100%;aspect-ratio:4/5;min-height:max-content;padding:6% 4% 7%;gap:3px;scroll-margin-block:54px 8px;
- border-radius:24px;box-shadow:inset 0 3px #ffffff8a,inset 0 -5px var(--rim);
- background:radial-gradient(ellipse at 50% 52%,var(--light),transparent 66%),var(--paper)
+ width:100%;aspect-ratio:4/5;min-height:max-content;padding:5% 4% 6%;gap:2px;scroll-margin-block:54px 8px;
+ border-radius:22px;box-shadow:inset 0 -4px var(--rim);
+ background:var(--paper)
 }
 .moneyList button>*{flex-shrink:0}
-.moneyList button:last-child{grid-column:2/span 2}
+.moneyList button:last-child:nth-child(odd){grid-column:2/span 2}
+.packName{font-size:clamp(13px,min(4.35cqw,calc(var(--uh)*3.8)),18px);font-weight:500;line-height:1.1}
+.moneyList [aria-pressed=true] .packName{color:#175847}
 .moneyList button[aria-pressed=true],.moneyList button:focus-visible{outline:3px solid #137d6b;outline-offset:-3px}
 .moneyList button:active{box-shadow:inset 0 -2px var(--rim)}
 .moneyList b{font-weight:700;font-size:clamp(17px,min(5.9cqw,calc(var(--uh)*5.35)),27px);gap:3px;letter-spacing:-.025em}
 .moneyList b svg{width:1em;height:1em;flex:none}
-.moneyArt{position:relative;display:block;width:96%;aspect-ratio:5/4;pointer-events:none;flex:none}
+.moneyArt{position:relative;display:block;width:79%;aspect-ratio:5/4;pointer-events:none;flex:none}
 .moneyArt:before{content:"";position:absolute;left:13%;width:74%;bottom:0;height:14%;border-radius:100%;background:#73412420}
-.moneyArt i{position:absolute;inset:0;background:url("currency-packs.webp?v=90fa0455b961") var(--slot) var(--bank)/700% 200% no-repeat}
-.moneyArt:after,.moneyArt i:after{content:"";position:absolute;top:5%;right:3%;width:12%;aspect-ratio:1;background:white;clip-path:polygon(50% 0,64% 35%,100% 50%,64% 65%,50% 100%,36% 65%,0 50%,36% 35%)}
-.moneyArt i:after{width:8%;top:30%;left:2%}
-.packPrice{display:block;max-width:98%;min-width:67%;font-size:clamp(15px,4.6cqw,20px);background:var(--light);padding:5px 6px;border-radius:30px;overflow-wrap:anywhere;line-height:1.08}
-.moneyList strong{font-size:clamp(14px,4cqw,17px);color:#fff;background:#8152ad;line-height:1.1;border-radius:14px;padding:3px 11px;margin-top:-4px;position:relative}
+.moneyArt i{position:absolute;inset:0;background:url("currency-packs.webp?v=53d1b675697a") var(--slot) var(--bank)/700% 200% no-repeat}
+[aria-pressed=true] .moneyArt:after{content:"";position:absolute;top:5%;right:3%;width:12%;aspect-ratio:1;background:white;clip-path:polygon(50% 0,64% 35%,100% 50%,64% 65%,50% 100%,36% 65%,0 50%,36% 35%)}
+.packPrice{display:block;max-width:98%;min-width:67%;font-size:clamp(15px,4.6cqw,20px);background:var(--light);padding:4px 6px;border-radius:14px;overflow-wrap:anywhere;line-height:1.08}
+.moneyList strong{
+ position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);white-space:nowrap;
+ background:#a1e1c6;color:#215344;font-size:clamp(13px,3.7cqw,16px);line-height:1.15;padding:3px 10px;border-radius:12px
+}
 @container (max-width:280px){
  .moneyList{gap:9px 6px}
  .moneyList button{border-radius:18px}
@@ -70,10 +74,9 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
 @media(max-height:350px){.moneyList{max-width:222px}.moneyList b{font-size:15px}.packPrice{font-size:15px;padding:4px}}
 @media(prefers-reduced-motion:no-preference){
  body:not(.calm) .moneyList [aria-pressed=true] .moneyArt i{animation:moneyLift .56s ease-out}
- body:not(.calm) .moneyList [aria-pressed=true] .moneyArt:after,
- body:not(.calm) .moneyList [aria-pressed=true] .moneyArt i:after{animation:packSparkle .72s ease-in-out}
+ body:not(.calm) .moneyList [aria-pressed=true] .moneyArt:after{animation:packSparkle .5s ease-out}
  @keyframes moneyLift{35%{transform:translateY(-6%) rotate(-4deg)}68%{transform:translateY(1%)}85%{transform:translateY(-2%) rotate(2deg)}}
- @keyframes packSparkle{25%{transform:scale(.45)}65%{transform:scale(1.6) rotate(90deg)}}
+ @keyframes packSparkle{from{transform:scale(.25)}65%{transform:scale(1.25) rotate(60deg)}}
 }
 
 #keybuy svg{width:21px;height:21px;vertical-align:middle}
