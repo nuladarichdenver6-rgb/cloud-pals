@@ -92,7 +92,8 @@ const LessonPlayer=(()=>{
   document.addEventListener('visibilitychange',visibility);
   frame.insertBefore(video,canvas);canvas.hidden=true;
   box.classList.add('filmActive');
-  video.src='tutorials/'+encodeURIComponent(g.id)+'.mp4?v=paper1';
+  // Ask WebKit for a starting frame to avoid a stalled first byte range.
+  video.src='tutorials/'+encodeURIComponent(g.id)+'.mp4?v=paper1#t=0.001';
   sync();play();
   return {unmount,suspend,get done(){return finished}};
  }
