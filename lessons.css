@@ -64,3 +64,23 @@
  #modes>header h2{display:none}
  #modes .tools{left:calc(65px + var(--el))}
 }
+
+#lesson.filmActive .lessonArt canvas[hidden]{display:none}
+#lesson.filmActive .lessonPage{width:min(100%,1100px)}
+#lesson.filmActive video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#faf5dc;border-radius:16px;margin:auto}
+#lesson.filmActive header button{pointer-events:auto;touch-action:manipulation}
+#lesson.filmActive .lessonLayout{grid-template-columns:minmax(0,1.64fr) minmax(0,1fr)}
+#lesson.filmActive.showSteps .lessonLayout{display:flex;flex-direction:column-reverse}
+#lesson.filmActive.showSteps .lessonText{max-width:760px}
+#lesson.filmActive.showSteps :is(video,.lessonBar){display:none}
+#lesson.filmActive #lessonTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:510px),(max-width:760px){
+ #lesson.filmActive .lessonPage{padding:6px 10px 7px;gap:4px;width:min(100%,calc(var(--uh)*210));border-radius:15px}
+ #lesson.filmActive .lessonLayout{display:flex;justify-content:center}
+ #lesson.filmActive header{gap:5px}
+ #lesson.filmActive header button{min-height:40px;min-width:48px;padding:4px 10px;font-size:15px}
+ #lesson.filmActive:not(.showSteps) :is(.lessonText,.lessonKeys){display:none}
+ #lesson.filmActive:not(.showSteps) .lessonArt{min-width:0;width:min(100%,calc((var(--h) - var(--et) - var(--eb) - 79px)*1.77778))}
+ #lesson.filmActive.showSteps .lessonLayout{gap:5px}
+ #lesson.filmActive .lessonBar{margin:4px 0 0}
+}

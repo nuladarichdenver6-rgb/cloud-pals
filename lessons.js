@@ -151,7 +151,7 @@ const Lessons=(()=>{
  };
  function stopFilm(){
   if(film)cancelAnimationFrame(film);
-  film=0;current=null;
+  current?.player?.unmount();film=0;current=null;
  }
  function close(){
   stopFilm();origin='';box.hidden=true;box.replaceChildren();box.className='';
@@ -233,14 +233,25 @@ const Lessons=(()=>{
   const lines=text.querySelectorAll('li');lines.forEach((li,i)=>li.textContent=spec[i+2]);
   controls(g,art.querySelector('.lessonKeys'));
   current={g,n:-1,frame:-1,still:calm(),lines,art:LessonArt.create(art.querySelector('canvas'),g.id,spec),bar:art.querySelector('i')};
+  const c=current;
+  const b=document.createElement('button');b.id='lessonPlay';b.className='puff';exit.before(b);
   if(auto){
    box.className='firstLesson';exit.textContent='Skip';exit.onclick=()=>Game.skipIntro();
-   draw(0);return;
+  }else{
+   exit.textContent=from==='list'?'Back':'Done';exit.onclick=from==='list'?shelf:close;
+   if(from==='pause'&&Game.net){
+    text.querySelector('strong').prepend('Match still running · ');
+    $('lessonTitle').textContent='Match still running';
+   }
+   exit.focus({preventScroll:true});
   }
-  const b=document.createElement('button');b.id='lessonPlay';b.className='puff';exit.before(b);
-  exit.textContent=from==='list'?'Back':'Done';exit.onclick=from==='list'?shelf:close;
-  if(from==='pause'&&Game.net)text.querySelector('strong').prepend('Match still running · ');
-  exit.focus({preventScroll:true});replay();
+  function fallback(){
+   if(c!==current)return;
+   c.player=null;c.frame=c.n=-1;c.offset=c.elapsed||0;
+   if(auto){b.remove();draw(0)}else replay();
+  }
+  if(c.still||typeof LessonPlayer==='undefined')fallback();
+  else c.player=LessonPlayer.mount({box,g,auto,button:b,exit,lines,progress:c.bar,fallback});
  }
  function team(w,card){
   const g=w.G;if(!book[g.id])return;
@@ -260,7 +271,7 @@ const Lessons=(()=>{
   paused=v;
   if(!v&&origin==='pause')close();
   panel.hidden=!v||!book[g.id]||origin==='intro'||origin==='team';
-  if(origin==='intro')box.hidden=v;
+  if(origin==='intro'){box.hidden=v;current?.player?.suspend(v)}
   if(origin==='team')$('tmcard').hidden=v;
   panel.onclick=()=>{focusBack=panel;show(g,'pause',Game.W.M)};
  }
@@ -285,6 +296,14 @@ const Lessons=(()=>{
   fresh:g=>!!book[g.id]&&!S.seen['lesson1_'+g.id],
   intro(g,map){if(!book[g.id])return false;show(g,'intro',map);return true},
   get longIntro(){return origin==='intro'},
-  tick(t){if(!paused&&(origin==='intro'||origin==='team'))draw(Math.min(1,t/(origin==='team'?5.2:7.5)))}
+  introDone(t){
+   if(origin!=='intro'||!current)return t>5.2;
+   return current.player?current.player.done:t-(current.offset||0)>7.5;
+  },
+  tick(t){
+   if(!current||paused||(origin!=='intro'&&origin!=='team'))return;
+   current.elapsed=t;
+   if(!current.player)draw(Math.min(1,(t-(current.offset||0))/(origin==='team'?5.2:7.5)));
+  }
  };
 })();
