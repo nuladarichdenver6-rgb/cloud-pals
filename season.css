@@ -153,3 +153,46 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
  .mode.lkd{--lock-size:40px}
  .mode.lkd .mgem{right:5px;padding:2px 6px}
 }
+
+/* Coin sets reuse the original pouch, chest and heart coins. */
+.moneyArt i.leftBag{inset:7% 28% 7% -6%;transform:rotate(-12deg)}
+.moneyArt i.rightBag{inset:8% -6% 4% 24%;transform:rotate(12deg)}
+.moneyArt i.frontCoins{inset:53% 18% -4% 20%}
+.moneyArt i.sideL{inset:1% 45% 26% -5%;transform:rotate(-12deg)}
+.moneyArt i.sideR{inset:1% -5% 26% 45%;transform:rotate(12deg)}
+.moneyArt i.centerChest{inset:23% 10% 0}
+.moneyArt i.frontPair{inset:61% -2% -4% 56%}
+.moneyArt .vipCrown{position:absolute;width:38%;top:-4%;left:31%;transform:rotate(-7deg)}
+.currencyShop [hidden]{display:none!important}
+#vipToggle{display:flex;flex:none;align-items:center;justify-content:center;gap:4px;min-width:66px;min-height:40px;padding:4px 9px;background:#70459b;color:#fff8dd;border-radius:20px;box-shadow:inset 0 -3px #532c81;font-size:16px}
+#vipToggle .vipCrown{width:23px}
+#vipToggle[aria-expanded=true]{background:#e5d6ff;color:#4d266b;box-shadow:inset 0 -3px #c3a4eb}
+.currencyHead .priceCurrency{max-width:26%;font-size:clamp(12px,3.6cqw,15px)}
+.vipPage{border-radius:22px;background:#fff9ef;box-shadow:inset 0 -4px #ebc885;margin:9px auto 0;overflow:hidden;color:#4e3160;max-width:460px}
+.vipBanner{position:relative;display:flex;align-items:center;justify-content:center;gap:3%;padding:10px 4%;color:#fff6de;background:radial-gradient(ellipse at 18% 90%,#bc8ce5,transparent 60%),linear-gradient(120deg,#8855ba,#533078)}
+.vipBanner:before,.vipBanner:after{content:"✦";color:#ffed97;position:absolute;left:5%;top:21%;font-size:18px}
+.vipBanner:after{left:auto;right:5%;top:65%;font-size:14px}
+.vipBanner h3{font-size:clamp(22px,7.8cqw,34px);margin:0 0 5px;letter-spacing:-.025em}
+.vipBanner b{color:#ffe588;font-size:clamp(18px,6cqw,26px);font-variant-numeric:tabular-nums}
+.vipBanner small{font-size:.72em;white-space:nowrap}
+.vipTreasure{position:relative;width:35%;aspect-ratio:1.15;flex:none}
+.vipTreasure .moneyArt{position:absolute;width:89%;bottom:0;left:0;--bank:100%}
+.vipTreasure .art1{width:58%;left:47%;bottom:-7%;--bank:0%}
+.vipTreasure>.vipCrown{position:absolute;top:-4%;width:44%;left:23%;transform:rotate(-9deg)}
+.vipBody{padding:1px 5% 12px;text-align:center}
+.vipBody h4{font-size:clamp(17px,5.2cqw,22px);margin:12px 0 7px}
+#mkbody .vipBody p,#vipBalance{font-size:clamp(14px,4.5cqw,17px);line-height:1.24;margin:8px 0}
+.vipAmounts{display:flex;gap:6px;justify-content:center}
+.vipAmounts span{display:grid;flex:1;grid-template-columns:auto auto;align-items:center;justify-content:center;column-gap:4px;background:#ffe4a2;color:#774216;border-radius:15px;padding:7px 3px;font-size:clamp(13px,4.15cqw,17px)}
+.vipAmounts span+span{background:#d2f0ff;color:#18567b}
+.vipAmounts svg{width:clamp(22px,8.4cqw,37px);height:auto;aspect-ratio:1;grid-row:1/3}
+.vipAmounts b{font-size:clamp(18px,6cqw,26px);letter-spacing:-.025em}
+#vipPreview{background:#bcebd6;box-shadow:inset 0 -3px #88cfb1;color:#185643;font-size:16px;min-height:42px;padding:6px 14px}
+#vipBalance{border-radius:12px;padding:10px;background:#e2f8ed;color:#185643}
+@container (max-width:330px){
+ .currencyHead .priceCurrency{max-width:21%;font-size:12px}
+ #vipToggle{min-width:57px;font-size:15px;padding-inline:6px;gap:3px}
+ #vipToggle .vipCrown{width:19px}
+ .vipBanner:after{display:none}
+ .coinRow .moneyList b{font-size:clamp(15px,5.8cqw,19px)}
+}

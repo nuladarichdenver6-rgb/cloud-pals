@@ -60,7 +60,8 @@ const CurrencyShop=(()=>{
    [100,'Dewdrop'],[225,'Raindrops'],[600,'Bluebell Hill'],
    [1300,'Sky Pouch'],[2800,'Cloud Chest'],[7500,'Tide Chest'],[16000,'Royal Chest']
   ],
-  coin:[[6000,'Pocket Pair'],[15000,'Short Stack'],[45000,'Peach Pouch'],[105000,'Maple’s Chest']]
+  coin:[[6000,'Pocket Pair'],[15000,'Short Stack'],[45000,'Peach Pouch'],[105000,'Maple’s Chest'],
+        [240000,'Honey Haul'],[675000,'Sunset Vault'],[1500000,'Royal Treasury']]
  };
  const regions=new Map(tiers.map(t=>[t[0],t]));
  // Preview only. A device's region is never proof of its billing country.
@@ -353,6 +354,45 @@ ZW Africa/Harare`;
    return {cost,label:format.format(cost)}
   })
  }
+ const coinLimit=9999999; // Matches the save and Gifts balance cap.
+ const vip={coins:60000,diamonds:600,priceIndex:3};
+ const crown=`<svg class="vipCrown" viewBox="0 0 64 50" aria-hidden="true">
+   <path d="M10 38 5 10l16 11L32 5l11 16 16-11-5 28Z" fill="#ffcf4b" stroke="#a95630" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M16 33 11 20l12 7 9-13 10 13 11-7-6 13Z" fill="#ffad35"/>
+   <rect x="9" y="34" width="46" height="11" rx="5" fill="#ffe17d" stroke="#a95630" stroke-width="3"/>
+   <path d="m32 20 7 8-7 8-7-8Z" fill="#ff7692" stroke="#ab423f" stroke-width="2"/>
+   <g fill="#fff0a1" stroke="#a95630" stroke-width="2"><circle cx="5" cy="10" r="4"/><circle cx="32" cy="5" r="4"/><circle cx="59" cy="10" r="4"/></g>
+  </svg>`;
+ // The original coin artwork occupies four slots. Combine those pieces for larger packs.
+ function packArt(icon,i){
+  const layer=(slot,cls)=>`<i class="${cls}" style="--slot:${slot*100/6}%"></i>`;
+  let art=layer(i,'main');
+  if(icon==='coin'&&i>=4){
+   art=i===4?layer(2,'leftBag')+layer(2,'rightBag')+layer(1,'frontCoins'):
+    layer(i===5?2:3,'sideL')+layer(i===5?2:3,'sideR')+layer(3,'centerChest')+
+    (i===6?crown:layer(0,'frontPair'))
+  }
+  return `<span class="moneyArt art${i}" aria-hidden="true">${art}</span>`
+ }
+ function vipPage(price){
+  const amount=price[vip.priceIndex].label;
+  return `<section class="vipPage" id="vipDetails" aria-labelledby="vipName" hidden>
+   <div class="vipBanner">
+    <div class="vipTreasure" aria-hidden="true">${packArt('coin',3)}${packArt('gem',1)}${crown}</div>
+    <div><h3 id="vipName">VIP Monthly</h3><b>${amount} <small>/ month</small></b></div>
+   </div>
+   <div class="vipBody">
+    <h4>Each paid month</h4>
+    <div class="vipAmounts"><span>${coin}<b>${vip.coins.toLocaleString()}</b> Coins</span><span>${gem}<b>${vip.diamonds.toLocaleString()}</b> Diamonds</span></div>
+    <p>Includes the VIP badge, name tag, entrance and colors.</p>
+    <button type="button" class="puff" id="vipPreview" aria-expanded="false" aria-controls="vipBalance">Preview my balances</button>
+    <div id="vipBalance" hidden role="status"></div>
+    <h4>How renewal works</h4>
+    <p>You pay when you join and each month after that. Collect rewards in Gifts. Cancel anytime before renewal.</p>
+    <p>If payment fails, VIP stops without a retry. You keep past rewards and VIP time you paid for.</p>
+   </div>
+  </section>`
+ }
  function shelf(name,icon,price){
   const items=packsByIcon[icon];
   const rates=items.map(([amount],i)=>price[i].cost?amount/price[i].cost:0);
@@ -366,7 +406,7 @@ ZW Africa/Harare`;
     const badge=best>0&&rates[i]===best,amount=qty.toLocaleString();
     return `<button type="button" data-bank="${icon}" data-tier="${i}" style="--slot:${i*100/6}%" aria-pressed="false" aria-label="Preview ${title}, ${amount} ${name}, ${price[i].label}${badge?', best value':''}">
      <span class="packName">${title}</span>
-     <span class="moneyArt" aria-hidden="true"><i></i></span>
+     ${packArt(icon,i)}
      <b>${isCoin?coin:gem}${amount}</b>
      ${badge?'<strong>Best value</strong>':''}
      <span class="packPrice">${price[i].label}</span>
@@ -411,23 +451,63 @@ ZW Africa/Harare`;
     const [qty]=packsByIcon[bank][tier],value=boxValue(qty,isCoin);
     b.querySelector('.packName').textContent=value;
     const balance=(isCoin?S.coins:S.dia)+qty;
+    if(isCoin&&balance>coinLimit){
+     total.textContent='Over Coin limit';
+     total.setAttribute('aria-label',`This pack would exceed the ${coinLimit.toLocaleString()} Coin limit.`);
+     return
+    }
     total.innerHTML=`Preview ${isCoin?coin:gem}${balance.toLocaleString()}`;
     total.setAttribute('aria-label',`Preview balance, ${balance.toLocaleString()} ${isCoin?'Coins':'Diamonds'}. ${value} at the current Animal Box price.`);
     react?.(bank,+tier)
    }
   })
  }
+ function bindVIP(B,react){
+  const toggle=B.querySelector('#vipToggle'),page=B.querySelector('.vipPage');
+  const preview=B.querySelector('#vipPreview'),balance=B.querySelector('#vipBalance');
+  let y=0;
+  function showBalance(show){
+   preview.setAttribute('aria-expanded',String(show));
+   preview.textContent=show?'Hide preview':'Preview my balances';
+   balance.hidden=!show;
+   const coins=S.coins+vip.coins;
+   balance.textContent=!show?'':coins>coinLimit?
+    `This reward would exceed the ${coinLimit.toLocaleString()} Coin limit.`:
+    `After one payment, you’d have ${coins.toLocaleString()} Coins and ${(S.dia+vip.diamonds).toLocaleString()} Diamonds.`;
+  }
+  toggle.onclick=()=>{
+   const enter=page.hidden;
+   if(enter)y=B.scrollTop;
+   B.querySelectorAll('.moneyRow').forEach(row=>row.hidden=enter);
+   B.querySelector('#packtotal').hidden=enter;
+   page.hidden=!enter;
+   toggle.setAttribute('aria-expanded',String(enter));
+   toggle.innerHTML=enter?'‹ Packs':crown+' VIP';
+   showBalance(false);
+   B.scrollTop=enter?0:y;
+  };
+  preview.onclick=()=>{
+   showBalance(balance.hidden);
+   if(!balance.hidden){
+    react?.('gem',3);
+    const end=balance.offsetTop+balance.offsetHeight+12;
+    if(end>B.scrollTop+B.clientHeight)B.scrollTop=end-B.clientHeight;
+   }
+  }
+ }
  function packs(B,react){
   const active=localTier(),price=prices(active);
   B.innerHTML=`<div class="currencyShop">
     <div class="currencyHead">
      <span><b id="packtotal" role="status">Preview only</b><small>Purchases are off</small></span>
+     <button type="button" id="vipToggle" aria-expanded="false" aria-controls="vipDetails">${crown} VIP</button>
      <small class="priceCurrency">${active?'Prices in '+active[1]:'Prices unavailable'}</small>
     </div>
     ${shelf('Diamonds','gem',price)}
     ${shelf('Coins','coin',price)}
+    ${vipPage(price)}
    </div>`;
-  bindCards(B,react);
+  bindCards(B,react);bindVIP(B,react);
  }
  // Offset inside the Market only, even when the game is rotated.
  function focusRow(icon){
@@ -518,6 +598,7 @@ const FrogLessons=(()=>{
   if(/shelf timer|new arrivals|hair timer|where.*(hair|wig)|bakit.*wala|items.*gone/.test(q))return teach(Boutique.live()?'Hair and New Arrivals stay on display for three days. Watch the little clock in Accessories. Your purchases stay in Style.':'Check Today and This week in Accessories. The old styles come around again. Everything you bought is still in Style.',[panel('Style','style'),['Box tips','box tips']]);
   if(/box tips|box cost|how much.*box|pity|box odds|animal box|mystery box/.test(q))return teach('Five boxes rotate on Monday. One costs '+Offers.price('box',15000).toLocaleString()+' coins or '+Offers.price('box',15)+' Diamonds. Legendary or better within '+(Boxes.PITY-S.pity)+' rolls. A duplicate gives Paw Tokens.');
   if(/why.*(rank|level)|diam.*(level|rank)|(level|rank).*diam/.test(q))return teach('Levels give you coins. Diamonds come from gifts and, once the shop opens, purchases.',[['View packs',packs]]);
+  if(/vip monthly|monthly vip|vip pack|subscription/.test(q))return teach('VIP Monthly includes 60,000 Coins and 600 Diamonds for each paid month. Open Currency and tap VIP to preview it. Purchases are off.',[['View packs',packs]]);
   if(/paypal|buy.*(gem|diam|coins)|(?:diamond|coin) packs|currency/.test(q))return teach('Tap your Coins or Diamonds on the home screen to see the matching packs. Purchases are off for now.',[['View packs',packs]]);
   if(/change.*(song|music)|menu music|menu song|soundtrack/.test(q))return teach('Go to Settings, then Sound. Choose a menu song and listen as it fades in. I like Paper boats.',[panel('Settings','gear')]);
   if(/jump rope|rope tip/.test(q))return teach('Watch the rope on its way down. Jump as the cue appears. If it changes direction, wait for the next cue.',[openG(gameOf('rope'))]);
