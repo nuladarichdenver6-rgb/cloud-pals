@@ -512,7 +512,7 @@ const FrogLessons=(()=>{
    return teach('Finish first in that round of Classic or Ranked. In a team game, your whole team can win! You’ve opened '+S.freePlay.length+' of '+GAMES.length+'.',[['Pick a game','suggest a game'],['Diamond packs',packs]])
   }
   if(/suggest a game|what can i practice|what have i unlocked/.test(q)){
-   const pool=GAMES.filter(g=>GameKeys.has(g.id)&&gameOn(g.id)),g=pool.length?any(pool):gameOf('dash');
+   const pool=GAMES.filter(g=>GameKeys.has(g.id)&&gameOn(g.id)),g=RoundGuide.choose(pool.length?pool:GAMES);
    return teach((pool.length?'Try ':'Start with ')+g.name+'. '+g.tip,[openG(g),['How to unlock','unlock games']])
   }
   if(/shelf timer|new arrivals|hair timer|where.*(hair|wig)|bakit.*wala|items.*gone/.test(q))return teach(Boutique.live()?'Hair and New Arrivals stay on display for three days. Watch the little clock in Accessories. Your purchases stay in Style.':'Check Today and This week in Accessories. The old styles come around again. Everything you bought is still in Style.',[panel('Style','style'),['Box tips','box tips']]);

@@ -407,7 +407,7 @@ const Game=(()=>{
   const opts=mode==='classic'&&!NET?ballot():null;Show.start({W,list:W.players,need:W.need,ok:r.ok,mode,round,options:opts,nextId:rounds[round+1],vote:id=>{rounds[round+1]=id;call('vote')},next(){carry=true;next();carry=false},out:over})}
  let carry=false;
  // three minigames to vote on: the one that was planned, and two more that fit this round
- const ballot=()=>{const n=round+1,ok=g=>(n===2?g.fin&&g.type!=='team':g.pool)&&!rounds.slice(0,n+1).includes(g.id);return mix([rounds[n],...mix(GAMES.filter(ok)).slice(0,2).map(g=>g.id)])};
+ const ballot=()=>RoundGuide.ballot(rounds,round+1);
  const whenDone=(f,ms)=>{whenOver=f;overT=ms/1000;if(podH.length&&!fast)overT=Math.max(overT,5.6);if(!Game.on||phase!=='podium'){whenOver=null;setTimeout(f,ms)}};
  // ---- podium: 3rd, 2nd and 1st hop up one by one, a light follows them ----
  let podH=[],spot=null;const HOP=[2.5,1.8,1.1,.6],hopE=(c,t)=>clamp((t-c.ht)/.62,0,1);
@@ -561,7 +561,9 @@ const Game=(()=>{
   $('watch').hidden=!(phase==='run'&&(m.out||m.done&&W.time-m.done>1.2)&&sure());spyHud()}
  // ---- every frame ----
  function frame(dt,real){if(!scene)return;if(NET)NET.tick(W,phase);if(paused&&!NET)dt=0;phaseT+=dt;if(phase==='replay'||phase==='watch'){playback(dt);return}if(phase==='show'&&Show.on){Show.step(dt);if(!scene)return}born+=dt;Spring.seek(W,phase,dt);if(phase==='how'||phase==='fly')introT+=dt;let d=dt;if(slow>0)slow-=dt;slowK+=((slow>0?.34:1)-slowK)*(1-Math.exp(-dt*(slow>0?16:5)));if(slowK>.995)slowK=1;d*=slowK*(demo||fast?1:Magic.slow);
-  if(phase==='how'){Lessons.tick(phaseT);if(Lessons.introDone(phaseT))fly()}if(phase==='fly'&&phaseT>(introT-phaseT>4?1.9:3.7)){phaseTo('count');shown=0}
+  if(phase==='how'){Lessons.tick(phaseT);if(Lessons.introDone(phaseT))fly();
+   else if(!NET&&Lessons.covering)return; // Leave the video clock running without drawing the hidden arena.
+  }if(phase==='fly'&&phaseT>(introT-phaseT>4?1.9:3.7)){phaseTo('count');shown=0}
   if(phase==='count'&&NET&&!NET.go(round)){if(phaseT>.5&&shown!==9){shown=9;big('Get ready','Waiting for your friends')}phaseT=Math.min(phaseT,.6)}else if(phase==='count'){if(shown===9)phaseT=0;const n=3-Math.floor(phaseT/.72);if(n!==shown){shown=n;if(n>0){big(String(n));Snd.play('count')}else{big('Go!','',700);Snd.play('go');while(NET&&W.pre<PRE)step(1/60);phaseTo('run');if(mod==='heart')for(const c of W.players)c.safe=2.5}}}
   acc+=Math.min(d,.1);if(NET&&phase==='run'){const l=NET.lag(W);acc=Math.max(0,acc+(l>.15?Math.min(l,.05):l<-.15?-d*.5:0))}let n=0;while(acc>1/60&&n++<7){step(1/60);acc-=1/60}if(n>=7)acc=0;
   judge();if(!demo&&!fast){if(phase==='run'){if(hurried)Snd.heat(clamp(1-(W.limit-W.time)/10,.15,1));tight()}Cine.air(W,phase,W.limit-W.time,!paused&&['fly','count','run','end'].includes(phase));}if(phase==='end'&&!demo&&!fast){if(phaseT>BYE&&!W.bye){W.bye=.001;Ends.start(W,W.near)}if(W.bye){W.bye=Math.max(.001,(phaseT-BYE)/2.5);Ends.step(W.bye,d)}}if(phase==='end'&&phaseT>(demo?1.5:fast?3.1:BYE+2.75)||phase==='end'&&!demo&&!fast&&!NET&&W.bye&&Ends.thin&&!paused){if(demo){W.players=[...roll];begin()}else after();if(!scene)return}

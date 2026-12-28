@@ -4,7 +4,7 @@ const LessonPlayer=(()=>{
   const frame=box.querySelector('.lessonArt'),canvas=frame.querySelector('canvas');
   const video=document.createElement('video');
   video.playsInline=true;video.setAttribute('webkit-playsinline','');
-  video.disablePictureInPicture=true;video.preload='metadata';
+  video.disablePictureInPicture=true;video.preload='auto';
   video.setAttribute('aria-label',g.name+' tutorial');
   const silent=!!S.mute||!S.music||!S.fx;
   video.defaultMuted=auto||silent;video.muted=video.defaultMuted;
@@ -14,6 +14,7 @@ const LessonPlayer=(()=>{
   };
   const sound=make('Sound'),tips=make('Steps');
   sound.disabled=silent;
+  let cue=-2;
   let stopped=false,finished=false,held=false,resume=false,duck=false,last=-1,stall=0,watch;
   function sync(){
    if(stopped)return;
@@ -43,7 +44,7 @@ const LessonPlayer=(()=>{
     if(stopped||err.name==='AbortError')return;
     if(!video.muted&&err.name==='NotAllowedError'){video.muted=true;play();return}
     if(auto||err.name!=='NotAllowedError')fail();
-    else sync();
+    else hold(true);
    });
   }
   function suspend(v){
@@ -80,7 +81,7 @@ const LessonPlayer=(()=>{
    if(stopped)return;
    const t=video.currentTime;
    const i=t>=12?-1:g.id==='rope'?(t<3?0:t<5?1:2):Math.max(0,Math.min(2,Math.floor((t*12-17)/38)));
-   lines.forEach((li,n)=>li.classList.toggle('lit',n===i));
+   if(i!==cue){cue=i;lines.forEach((li,n)=>li.classList.toggle('lit',n===i))}
    progress.style.transform='scaleX('+Math.min(1,t/(video.duration||18))+')';
   });
   watch=setInterval(()=>{

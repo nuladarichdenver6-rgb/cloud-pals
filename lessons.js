@@ -157,6 +157,7 @@ const Lessons=(()=>{
   stopFilm();origin='';box.hidden=true;box.replaceChildren();box.className='';
   if(focusBack?.isConnected)focusBack.focus({preventScroll:true});
   focusBack=null;
+  window.dispatchEvent(new Event('lessonclosed'));
  }
  function shell(html){
   box.className='';box.hidden=false;
@@ -232,7 +233,7 @@ const Lessons=(()=>{
   text.querySelector('strong').textContent=map?.goal||g.goal;
   const lines=text.querySelectorAll('li');lines.forEach((li,i)=>li.textContent=spec[i+2]);
   controls(g,art.querySelector('.lessonKeys'));
-  current={g,n:-1,frame:-1,still:calm(),lines,art:LessonArt.create(art.querySelector('canvas'),g.id,spec),bar:art.querySelector('i')};
+  current={g,n:-1,frame:-1,still:calm(),lines,art:null,bar:art.querySelector('i')};
   const c=current;
   const b=document.createElement('button');b.id='lessonPlay';b.className='puff';exit.before(b);
   if(auto){
@@ -247,6 +248,7 @@ const Lessons=(()=>{
   }
   function fallback(){
    if(c!==current)return;
+   c.art=LessonArt.create(art.querySelector('canvas'),g.id,spec);
    c.player=null;c.frame=c.n=-1;c.offset=c.elapsed||0;
    if(auto){b.remove();draw(0)}else replay();
   }
@@ -295,6 +297,7 @@ const Lessons=(()=>{
  return {detail,team,pause,endRound,endIntro,climb(){focusBack=$('twLesson');show(climbGame,'detail')},
   fresh:g=>!!book[g.id]&&!S.seen['lesson1_'+g.id],
   intro(g,map){if(!book[g.id])return false;show(g,'intro',map);return true},
+  get covering(){return !box.hidden&&!!origin&&origin!=='team'},
   get longIntro(){return origin==='intro'},
   introDone(t){
    if(origin!=='intro'||!current)return t>5.2;

@@ -71,7 +71,7 @@ const DIVEW=/^(Dive|Build|Down|Blow|Dash|Duck|Fast)$/,hw=(t,g)=>{if(TOUCH||!t||t
 const keyNow=id=>{const o=KEYS0.find(k=>k[0]===id);return window.myKeys&&window.myKeys()[id]||o[1]},keyName=k=>({' ':'Space',shift:'Shift',control:'Ctrl',alt:'Alt',enter:'Enter',tab:'Tab',arrowup:'Up',arrowdown:'Down',arrowleft:'Left',arrowright:'Right',backspace:'Back'}[k]||(k.length===1?k.toUpperCase():k[0].toUpperCase()+k.slice(1)));
 const stdKey=e=>{const k=e.key.toLowerCase(),o=KEYS0.find(x=>keyNow(x[0])===k);return o?o[1]:KEYS0.some(x=>x[1]===k)?'':k};
 </script>
-<link rel="stylesheet" href="sky.css?v=c5b00818abc2"><link rel="stylesheet" href="community.css?v=96d2a0ca5dff"><link rel="stylesheet" href="lessons.css?v=94570150d913"></head><body>
+<link rel="stylesheet" href="sky.css?v=c5b00818abc2"><link rel="stylesheet" href="community.css?v=96d2a0ca5dff"><link rel="stylesheet" href="lessons.css?v=aa84327242e3"></head><body>
 <canvas id="c" aria-hidden="true"></canvas>
 <noscript><div style="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;text-align:center;background:#bfe6fb;color:#5a3418;font:700 20px/1.5 system-ui,sans-serif">This viewer can only show a picture of the page, so the game can't start here. Open it from your website link in Safari.</div></noscript>
 <div id="oops" hidden style="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;text-align:center;background:#bfe6fb;color:#5a3418;font:700 20px/1.5 system-ui,sans-serif"></div>
@@ -201,8 +201,9 @@ else{
  const size=()=>{cv.width=Math.max(1,Math.round(scW()*q));cv.height=Math.max(1,Math.round(scH()*q));gl.viewport(0,0,cv.width,cv.height);dirty=true};
  addEventListener('resize',size);size();
  const speed=SPEED*(matchMedia('(prefers-reduced-motion:reduce)').matches?.25:1);
+ const lessonOverlay=document.getElementById('lesson');
  const draw=now=>{
-  requestAnimationFrame(draw);if(window.skyOff){if(!off){off=true;cv.style.display='none'}last=now;return}if(window.skyStill&&!dirty&&!off){last=now;slow=n=0;return}dirty=false;if(off){off=false;cv.style.display='';slow=n=0}const ms=Math.min(200,now-last);last=now;time+=Math.min(ms,60)/1000*speed;
+  requestAnimationFrame(draw);if(window.skyOff){if(!off){off=true;cv.style.display='none'}last=now;return}if((window.skyStill||!lessonOverlay.hidden)&&!dirty&&!off){last=now;slow=n=0;return}dirty=false;if(off){off=false;cv.style.display='';slow=n=0}const ms=Math.min(200,now-last);last=now;time+=Math.min(ms,60)/1000*speed;
   // lower the detail by itself on slower phones so it stays smooth
   slow+=ms;if(window.skyMax&&q>window.skyMax){q=window.skyMax;size()}rush+=((window.skyRush||0)-rush)*.08;time+=rush*ms/1000*.12;if(++n===30){const a=slow/30;if(a>24&&q>.36){q=Math.max(.35,q*.8);size()}slow=n=0}
   gl.uniform2f(U.size,cv.width,cv.height);gl.uniform1f(U.t,time);gl.uniform1f(U.cover,COVER+(window.skyMore||0));bw+=((window.skyBow||0)-bw)*.03;gl.uniform1f(U.bow,bw<.01?0:bw);gl.uniform1f(U.tilt,LOOK_UP+Math.min(.5,rush*.06));
@@ -216,7 +217,7 @@ else{
 <script src="marks.js?v=d271930348b9"></script>
 <script src="staff-access.js?v=fe0c0ff4206d"></script>
 <script src="sale-editor.js?v=55521560397f"></script>
-<script src="season.js?v=bfaa6a63c7e4"></script>
+<script src="season.js?v=33157e5fd0df"></script>
 <script src="sky-styles.js?v=608eed396619"></script>
 <script src="sky-fx.js?v=dea4f77f33b0"></script>
 <script src="tower.js?v=88e6717f5946"></script>
@@ -225,14 +226,15 @@ else{
 <script src="map-art.js?v=c8baa7631131"></script>
 <script src="plot-guide.js?v=3b5c334c70d5"></script>
 <script src="lesson-art.js?v=35a023e5dc60"></script>
-<script src="lesson-player.js?v=b69ddaa89b5c"></script>
-<script src="lessons.js?v=b16465db9198"></script>
-<script src="world.js?v=87ac787e5585"></script>
+<script src="lesson-player.js?v=8bfa01bd5c5b"></script>
+<script src="lessons.js?v=b54758934d0c"></script>
+<script src="round-guide.js?v=95339a30fb52"></script>
+<script src="world.js?v=02f1dde941bd"></script>
 <script src="games.js?v=3e0cab7db1e7"></script>
 <script src="player-search.js?v=30ec4ac4af18"></script>
 <script src="community.js?v=21a59bcb34d4"></script>
 <script src="recovery-email.js?v=759e07f7aa20"></script>
 <script src="manual-recovery.js?v=3a3a929f9e95"></script>
 <script src="safety.js?v=92519846ac77"></script>
-<script src="menus.js?v=fcc8c1cb2803"></script>
+<script src="menus.js?v=6b94e2b6bb67"></script>
 </body></html>

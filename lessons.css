@@ -84,3 +84,7 @@
  #lesson.filmActive.showSteps .lessonLayout{gap:5px}
  #lesson.filmActive .lessonBar{margin:4px 0 0}
 }
+/* Give the movie an opaque backdrop so the browser can skip the layers behind it. */
+#lesson.filmActive:not([hidden]){background:radial-gradient(ellipse at 50% 30%,#a7e2f8,#549acc)}
+#lesson.filmActive .lessonArt{contain:paint}
+#lesson.filmActive video{transform:translateZ(0)}
