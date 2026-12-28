@@ -56,7 +56,7 @@ const PalSafety=(()=>{
      }catch{return false}
    }
    let local=false,direct=false;
-   const manual=ManualRecovery.flow({call,remember,forget,begin,temporary,finish,question});
+   const manual=ManualRecovery.flow({call,proof:()=>({key:ticket.key,device:ticket.device}),remember,forget,begin,temporary,finish,question});
    function begin(){
      const saved=pending();
      show('Find your account',btn=>(saved?btn('Resume request',()=>resume(done),'blue'):'')+field('name','Username',20,'text',name)+btn('Continue',()=>{
@@ -114,7 +114,7 @@ const PalSafety=(()=>{
        ${btn('Request Password Reset',requestReset,'green')}
        <small>Ask staff to review your request.</small>
        ${btn('I Lost My Recovery Code',()=>manual.form(resetOptions),'blue')}
-       <small>Use a previous browser or a recovery friend.</small>
+       <small>Verify your account another way.</small>
      </div>`,choices)
    }
    async function requestReset(){
@@ -208,7 +208,7 @@ const PalSafety=(()=>{
 const SafetyDesk=(()=>{
  const {show,esc,field,val,say,q,rpc}=PalSheet,call=(a,x)=>Guard.pre?(say('Exit pretend mode first.'),null):rpc('safety',a,x);
  const row=s=>'<div class="psRow">'+s+'</div>',date=d=>d?esc(new Date(d).toLocaleString()):'Permanent';
- function home(){const owner=StaffAccess.role()==='owner';show('Player safety',btn=>btn('Recovery & logo requests',queue,'green')+(owner?btn('Manual requests',()=>ManualRecovery.desk(home),'blue')+btn('Network bans & history',history,'blue')+row(field('user','Player username')+btn('Find player',()=>lookup(val('user')))):'')+'<p>Approval still requires proof of ownership. Manual recovery needs owner review.</p>');if(owner)PlayerSearch.field(q('[name=user]'),{pick:lookup})}
+ function home(){const owner=StaffAccess.role()==='owner';show('Player safety',btn=>btn('Recovery & logo requests',queue,'green')+(owner?btn('Manual requests',()=>ManualRecovery.desk(home),'blue')+btn('Recovery email setup',()=>RecoveryMail.owner(home))+btn('Network bans & history',history,'blue')+row(field('user','Player username')+btn('Find player',()=>lookup(val('user')))):'')+'<p>Approval still requires proof of ownership. Manual recovery needs owner review.</p>');if(owner)PlayerSearch.field(q('[name=user]'),{pick:lookup})}
  async function queue(){const r=await call('queue');if(!r)return;
    const act=async(a,id)=>{if(await call(a,{id}))return queue()};
    show('Review requests',btn=>btn('Refresh',queue)+'<h3>Account recovery</h3>'+(r.requests.map(t=>row(`<span>${esc(t.n)}<small>${t.known?'Recognized browser':'New browser · code or manual review'}</small><small>Expires ${date(t.until)}</small></span>`+btn('Approve',()=>act('approve',t.id),'green')+btn('Decline',()=>act('deny',t.id)))).join('')||'<p>No requests.</p>')+'<h3>Logos</h3>'+(r.logos.map(t=>row(`<img alt="Submitted logo" src="${Logo.url(t.logo,144)}"><span>${esc(t.n)}</span>`+btn('Keep',()=>act('safe',t.id),'green')+btn('Replace',()=>act('replace',t.id)))).join('')||'<p>No logos waiting.</p>'),home)

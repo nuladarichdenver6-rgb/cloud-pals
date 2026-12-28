@@ -3,21 +3,29 @@ const ManualRecovery=(()=>{
  const {show,esc,field,val,q,rpc,say,after,errors}=PalSheet;
  const dates=t=>esc(new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}));
  const box=body=>'<div class="recoveryNote">'+body+'</div>';
- const facts={recent:'Recent minigame',owned:'Studio style',joined:'Joining month'};
+ const facts={recent:'Recent minigame',owned:'Studio style',joined:'Joining month',past:'Previous username',purchase:'Diamond purchase',accessory:'Owned accessory'};
  const labels={link:'Waiting for confirmation',review:'Waiting for the owner',hold:'Approved · safety hold',ready:'Temporary password issued'};
  const request=(action,x)=>rpc('safety',action,x);
  const confirm=(title,msg,label,run,back)=>show(title,b=>box(msg)+b(label,run,'red'),back);
- function flow({call,remember,forget,begin,temporary,finish,question}){
+ function flow({call,proof,remember,forget,begin,temporary,finish,question}){
   function form(back,kind='recent'){
-   const detail=kind==='joined'?'<label>When did you join? <input type="month" placeholder="YYYY-MM" name="joined" autocomplete="off"></label>':question(kind);
+   const itemQuestion=()=>{
+     const paid=kind==='purchase';
+     const items=ALL.filter(i=>!i.mk&&i.name&&(paid?i.how?.key==='dia':!['pal','eyes','outfit','color'].includes(i.kind)&&!/^[a-z]+0$/.test(i.id)));
+     const options=items.map(i=>({id:paid?'item:'+i.id:i.id,name:i.name}));
+     if(paid)for(const g of GAMES)options.push({id:'game:'+g.id,name:g.name});
+     options.sort((a,b)=>a.name.localeCompare(b.name));
+     return '<label>'+(paid?'A minigame or item bought with Diamonds':'An accessory you own')+'<select name="'+kind+'"><option value="">Choose one</option>'+options.map(i=>'<option value="'+esc(i.id)+'">'+esc(i.name)+'</option>').join('')+'</select></label>'
+   };
+   const detail=kind==='past'?field('past','Most recent previous username'):['purchase','accessory'].includes(kind)?itemQuestion():kind==='joined'?'<label>When did you join? <input type="month" placeholder="YYYY-MM" name="joined" autocomplete="off"></label>':question(kind);
    show('Manual recovery',b=>box('Confirm one detail about your account.')+
     '<div class="proofFields"><label>Account detail<select name="kind">'+Object.keys(facts).map(k=>'<option value="'+k+'" '+(kind===k?'selected':'')+'>'+facts[k]+'</option>').join('')+'</select></label>'+detail+'</div>'+
-    '<p>Your answer stays private. After owner approval, wait 24 hours.</p>'+
+    '<p>Your answer stays private. Next, confirm ownership.</p>'+
     b('Check my answer',async()=>{
       const answer=val(kind);
       if(!answer||kind==='joined'&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(answer))return say('Choose an answer first.');
       const r=await call('submitReview',{kind,answer});
-      if(r){remember(r.until);status(r)}
+      if(r)status(r)
     },'green'),back);
    q('[name=kind]').onchange=e=>form(back,e.target.value)
   }
@@ -27,6 +35,7 @@ const ManualRecovery=(()=>{
    else if(q('[role=status]')?.textContent===errors.expired)forget()
   }
   function status(r){
+   if(r.until)remember(r.until);
    if(r.stage==='ready')return finish(false,'');
    if(!['link','review','hold'].includes(r.stage)){forget();begin();return say(errors.denied)}
    const link=r.stage==='link',hold=r.stage==='hold';
@@ -36,8 +45,9 @@ const ManualRecovery=(()=>{
      (r.pin?'<output class="onePass">'+esc(r.pin.slice(0,5))+' '+esc(r.pin.slice(5))+'</output>':'')+
      '<small>Or ask your recovery friend in person to open Settings → Account → Recovery & alerts. Never share this number with staff.</small>':
      hold?'<b>'+(r.available?'Ready to reset':'Approved by the owner')+'</b><p>'+(r.available?'Use your one-time password on this browser.':'Return here after '+dates(r.release_at)+'. Your password still works during the hold.')+'</p>':
-     '<b>Ownership checks passed</b><p>The owner can now review your request. Once approved, there’s a 24-hour safety hold.</p>';
-   show('Manual recovery',b=>'<div class="recoverySteps">'+steps.map((s,i)=>'<span class="'+(i===at?'here':i<at?'done':'')+'">'+s+'</span>').join('')+'</div>'+
+     '<b>Ownership checks passed</b><p>The owner can now review your request. The safety hold after approval lasts '+(r.emailReview?'72':'24')+' hours.</p>';
+   show(r.emailReview?'Last Resort Recovery':'Manual recovery',b=>'<div class="recoverySteps">'+steps.map((s,i)=>'<span class="'+(i===at?'here':i<at?'done':'')+'">'+s+'</span>').join('')+'</div>'+
+     (link&&r.emailOption?b('Last Resort Recovery',()=>RecoveryMail.recover(()=>status(r),{call,proof,refresh:()=>refresh()}),'green')+'<small>No device or friend? Use a previously verified email.</small>':'')+
      box(note)+'<p>'+(hold?'Finish by '+dates(r.until):'Confirm and get owner approval by '+dates(r.deadline))+'</p>'+
      '<small>Keep this browser’s site data.</small><footer>'+
      (r.available?b('Get temporary password',async()=>{const c=await call('claimReview');if(c?.temporary){remember(c.until);temporary(c.temporary,c.until)}},'green'):'')+
@@ -100,7 +110,7 @@ const ManualRecovery=(()=>{
  async function settings(device){
    const back=()=>settings(device);
    show('Recovery & alerts',()=>'<p>Checking your account…</p>');
-   const r=await request('mySafety');if(!r)return;
+   const v=PalSheet.version,[r,c]=await Promise.all([request('mySafety'),RecoveryMail.config()]);if(!r||v!==PalSheet.version)return;
    if(!r.requests.length)alertBadge(null);
    const f=r.friend;
    show('Recovery & alerts',b=>r.requests.map(t=>box('<b>'+esc(labels[t.stage])+'</b><p>Started '+dates(t.at)+(t.release_at?' · Reset available '+dates(t.release_at):'')+'</p>'+
@@ -109,6 +119,7 @@ const ManualRecovery=(()=>{
        if(await request('stopRecovery',{id:t.id})){await back();say('Reset cancelled.')}
      },back),'red'))).join('')+
     (r.requests.length?'':'<p>No manual reset requests.</p>')+
+    RecoveryMail.settings(c,b,back)+
     (r.protected?'':box('<b>Recovery friend</b><p>'+(f?esc(f.n)+' · '+(!f.valid?'Unavailable':Date.parse(f.from)>Date.now()?'Active from '+dates(f.from):'Active'):'Set up a trusted friend in case you lose your code and your old device.')+'</p>'+
       b(f?'Change friend':'Choose friend',()=>chooseFriend(false,back),'green')+
       (f?b('Remove',()=>chooseFriend(true,back),'red'):'')))+
@@ -118,10 +129,11 @@ const ManualRecovery=(()=>{
    if(Guard.pre)return say('Exit pretend mode first.');
    const reload=()=>desk(back),r=await request('recoveryList');
    if(!r)return;
-   const decide=(t,yes)=>confirm(yes?'Approve recovery?':'Stop recovery?',esc(t.n)+(yes?' must wait 24 hours. They can cancel on a signed-in device.':' will keep their existing password.'),yes?'Start 24-hour hold':'Stop reset',async()=>{
+   const hours=t=>t.confirmed_by==='email'?72:24;
+   const decide=(t,yes)=>confirm(yes?'Approve recovery?':'Stop recovery?',esc(t.n)+(yes?' must wait '+hours(t)+' hours. They can cancel on a signed-in device.':' will keep their existing password.'),yes?'Start '+hours(t)+'-hour hold':'Stop reset',async()=>{
      if(await request(yes?'release':'refuse',{id:t.id}))return reload()
    },reload);
-   show('Manual requests',b=>b('Refresh',reload,'blue')+(r.list.map(t=>box('<b>'+esc(t.n)+'</b><p>'+esc(facts[t.evidence])+' verified · '+(t.confirmed_by==='browser'?'Previous browser':'Recovery friend')+'</p>'+
+   show('Manual requests',b=>b('Refresh',reload,'blue')+(r.list.map(t=>box('<b>'+esc(t.n)+'</b><p>'+esc(facts[t.evidence])+' verified · '+(t.confirmed_by==='email'?'Verified email · 72 hours':t.confirmed_by==='browser'?'Previous browser':'Recovery friend')+'</p>'+
      '<small>'+esc(labels[t.stage])+' · '+(t.release_at?'Release '+dates(t.release_at):'Review by '+dates(Date.parse(t.at)+86400000))+'</small>'+
      (t.stage==='review'?b('Approve',()=>decide(t,true),'green'):'')+b(t.stage==='review'?'Decline':'Stop reset',()=>decide(t,false),'red'))).join('')||'<p>No manual requests waiting.</p>'),back)
  }

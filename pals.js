@@ -2254,6 +2254,21 @@ const Account=(()=>{
  const URL0='https://roooybcogubkwndyxzkq.supabase.co',KEY='sb_publishable_A7OtFF3tcaVRRYzpNJodkQ_3-8YYiU4';
  let skew=+disk.get('cp_skew')||0;const stamp=r=>{if(r&&typeof r.now==='string'){const n=Date.parse(r.now);if(n){skew=n-Date.now();disk.set('cp_skew',String(skew));disk.set('cp_seen',String(n))}}return r};
  async function rpc(f,a,quick){const c=typeof AbortController!=='undefined'?new AbortController():null,t=c&&setTimeout(()=>c.abort(),quick?5000:12000),body=JSON.stringify(a);try{const r=await fetch(`${URL0}/rest/v1/rpc/ca_${f}`,{method:'POST',signal:c&&c.signal,keepalive:!!quick&&body.length<60000,headers:{apikey:KEY,'content-type':'application/json'},body});if(!r.ok)return{e:'down'};const j=await r.json();return j&&typeof j==='object'?stamp(j):{e:'down'}}catch(e){return{e:'down'}}finally{clearTimeout(t)}}
+ // Recovery mail uses a separate, short-lived Auth session.
+ async function mail(action,body,bearer){
+  const path={send:'auth/v1/otp',verify:'auth/v1/verify',confirm:'rest/v1/rpc/ca_mail_confirm',logout:'auth/v1/logout?scope=local'}[action];
+  if(!path)return {e:'bad'};
+  const headers={apikey:KEY,'content-type':'application/json'};
+  if(bearer)headers.Authorization='Bearer '+bearer;
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
+  try{
+   const r=await fetch(URL0+'/'+path,{method:'POST',signal:c.signal,headers,body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error'});
+   if(!r.ok)return {e:r.status===429?'slow':'down'};
+   if(action==='logout'||action==='send')return {ok:true};
+   const data=await r.json();
+   return action==='verify'?{access_token:data.access_token}:data
+  }catch{return {e:'down'}}finally{clearTimeout(timer)}
+ }
  const pre=p=>slow(p,'436c6f75642050616c732062792074686520736b79',20000);
  const WHY={down:'Can\u2019t reach the game server. Check your internet and try again',slow:'That was a lot at once. Try again later',rude:'Please pick a friendlier username',private:'Keep your real name, birthday and contacts private',kept:'That username is kept for the game',name:'Use 5 to 20 letters, numbers or _',bad:'That didn\u2019t work. Try again',who:'Please log in again',off:'This account is taking a break right now',unclaimed:'This account is not ready yet'};
  const says=(r,wrong)=>r.e==='wait'?{ok:false,wait:r.w}:r.e==='taken'?{ok:false,taken:true}:{ok:false,e:r.e,why:r.e==='wrong'?wrong:r.e==='off'&&r.why?`This account is taking a break: ${r.why}. ${r.till?`It ends ${endsAt(r.till)}`:'It has no end date'}. Your progress is safe`:WHY[r.e]||WHY.bad,field:['rude','private','kept','name','none'].includes(r.e)?'name':''};
@@ -2305,7 +2320,7 @@ const Account=(()=>{
   if(r.rev===w.rev||!r.save){if(!r.save)note(me.id,{rev:r.rev});tell('ok');later(1500);return'ok'}
   met({e:'rev',rev:r.rev,save:r.save,at:r.at},disk.get(slot())||'{}');return state}
  if(typeof document!=='undefined'){document.addEventListener('visibilitychange',()=>{if(document.hidden)push(true);else if(me&&me.s&&state==='away')push()});addEventListener('pagehide',()=>push(true));addEventListener('online',()=>push())}
- return{plainJS:false,solid,nameSays,passSays,pre,slow,code,rpc,sum,two:null,reason:'',on:f=>hear.push(f),get state(){return state},get online(){return!!(me&&me.s)},get session(){return me&&me.s||null},
+ return{plainJS:false,solid,nameSays,passSays,pre,slow,code,rpc,mail,sum,two:null,reason:'',on:f=>hear.push(f),get state(){return state},get online(){return!!(me&&me.s)},get session(){return me&&me.s||null},
   // the time on the server, so changing the clock of the phone doesn't help. Never earlier than a time we already saw
   now:()=>Math.max(Date.now()+skew,+disk.get('cp_seen')||0),
   get me(){return me},
