@@ -2235,7 +2235,17 @@ const Account=(()=>{
   return{has:user,moved:(n,id)=>edit(n,u=>{u.moved=id}),
    async signUp(n,pass){if(user(n))return{ok:false,taken:true};const c=code(),[p,r]=await Promise.all([seal(pass),seal(tidy(c))]);const a=all();if(user(n))return{ok:false,taken:true};const id=hex(random(8));a[key(n)]={id,name:n,pass:p,code:r,made:Date.now(),wrong:0,until:0};if(!put(a))return{ok:false,why:'This browser is out of space for saves'};return{ok:true,id,name:n,code:c}},
    logIn:(n,pass)=>guarded(n,u=>opens(pass,u.pass),'That password is not right'),
-   async reset(n,c,pass){const r=await guarded(n,u=>opens(tidy(c),u.code),'That recovery code is not right');if(!r.ok)return r;const k=code(),[p,q]=await Promise.all([seal(pass),seal(tidy(k))]);edit(n,u=>{u.pass=p;u.code=q});return{...r,code:k}},
+   async reset(n,c,pass){
+    const before=user(n);
+    const r=await guarded(n,u=>opens(tidy(c),u.code),'That recovery code is not right');
+    if(!r.ok)return r;
+    const k=code(),[p,q]=await Promise.all([seal(pass),seal(tidy(k))]);
+    // A different tab may have reset, renamed or moved this save during verification.
+    const latest=user(n);
+    if(!latest||latest.id!==r.id||latest.code.hash!==before.code.hash)return{ok:false,why:'This account changed. Start again.'};
+    if(!edit(n,u=>{u.pass=p;u.code=q}))return FULL;
+    return{...r,code:k}
+   },
    async change(n,old,pass){const r=await guarded(n,u=>opens(old,u.pass),'That is not your password now');if(!r.ok)return r;const p=await seal(pass);edit(n,u=>{u.pass=p});return r},
    async newCode(n,pass){const r=await guarded(n,u=>opens(pass,u.pass),'That password is not right');if(!r.ok)return r;const c=code(),q=await seal(tidy(c));edit(n,u=>{u.code=q});return{...r,code:c}},
    async rename(n,to){const a=all(),u=a[key(n)];if(!u)return{ok:false};if(key(n)!==key(to)&&user(to))return{ok:false,taken:true};delete a[key(n)];u.name=to;a[key(to)]=u;return{ok:put(a)}},
@@ -2318,10 +2328,22 @@ const Account=(()=>{
    return r.e==='none'?{ok:false,why:'There is no account with that username',field:'name'}:says(r,'That password is not right')},
   // the official account is set up once, with a code that only works one time
 seal1:p=>pre(p),async claim(c,p){const r=await rpc('claim',{c,p:await pre(p)});return r.e?says(r,'That code is not right, or it is too old'):seat(r)?{ok:true,code:r.code}:FULL},
-  async recoverVerified(n,ticket,p){const h=await pre(p),r=await rpc('safety',{s:null,act:'finish',x:{...ticket,p:h}});
-   if(!r.e){if(r.save&&!disk.set('lobby@'+r.id,r.save))return FULL;note(r.id,{rev:r.rev,mark:r.save?sum(r.save):''});return seat(r)?{ok:true,code:r.code}:FULL}
-   if(r.e==='wrong'&&ticket.code&&Local.has(n)){const u=Local.has(n),l=await Local.reset(n,ticket.code,p);if(l.ok)return move(u,h)}
-   return {ok:false,e:r.e}},
+  hasDeviceAccount:n=>!!Local.has(n),
+  async recoverDevice(n,c,p){
+   if(!solid)return{ok:false,why:'Allow this browser to save data, then try again.'};
+   const r=await Local.reset(n,c,p);
+   if(!r.ok)return r;
+   // Keep the original save key. Recovery must never sign up or migrate an account.
+   return {...r,signedIn:disk.set('cp_who',r.id)}
+  },
+  async recoverVerified(n,ticket,p){
+   const h=await pre(p),r=await rpc('safety',{s:null,act:'finish',x:{...ticket,p:h}});
+   if(r.e)return {ok:false,e:r.e};
+   if(!r.id||!r.s||!r.code||r.n?.toLowerCase()!==n.toLowerCase())return{ok:false,e:'down'};
+   // Preserve an unsynced save for the normal conflict resolver, as on sign-in.
+   const signedIn=seat(r)&&disk.get('cp_who')===r.id&&rec(r.id)?.s===r.s;
+   return {ok:true,code:r.code,signedIn}
+  },
   async reset(n,c,p){const h=await pre(p),r=await rpc('reset',{n,c,p:h}),u=Local.has(n);if(!r.e)return seat(r)?{ok:true,code:r.code}:FULL;if(u){const l=await Local.reset(n,c,p);if(l.ok){if(r.e==='down'||r.e==='slow'){disk.set('cp_who',u.id);return l}return move(u,h)}if(r.e!=='wait')return l}return r.e==='none'?{ok:false,why:'There is no account with that username',field:'name'}:says(r,'That recovery code is not right')},
   // the player who is already in with a device account types the password once, and it moves online
   async lift(p){const u=me&&!me.s&&Local.has(me.name);if(!u)return{ok:false,why:WHY.bad};const l=await Local.logIn(u.name,p);return l.ok?move(u,await pre(p)):l},
