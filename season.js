@@ -376,7 +376,7 @@ ZW Africa/Harare`;
  }
  function vipPage(price){
   const amount=price[vip.priceIndex].label;
-  return `<section class="vipPage" id="vipDetails" aria-labelledby="vipName" hidden>
+  return `<section class="vipPage" id="vipDetails" aria-labelledby="vipName">
    <div class="vipBanner">
     <div class="vipTreasure" aria-hidden="true">${packArt('coin',3)}${packArt('gem',1)}${crown}</div>
     <div><h3 id="vipName">VIP Monthly</h3><b>${amount} <small>/ month</small></b></div>
@@ -431,7 +431,7 @@ ZW Africa/Harare`;
     selected.querySelector('.packName').textContent=packsByIcon[bank][tier][1]
    }
    selected=null;
-   total.removeAttribute('aria-label');total.textContent='Preview only'
+   total.removeAttribute('aria-label');total.textContent=''
   };
   B.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{
    reset();focusRow(b.dataset.jump)
@@ -454,19 +454,22 @@ ZW Africa/Harare`;
     if(isCoin&&balance>coinLimit){
      total.textContent='Over Coin limit';
      total.setAttribute('aria-label',`This pack would exceed the ${coinLimit.toLocaleString()} Coin limit.`);
-     return
+    }else{
+     total.innerHTML=`Pack preview ${isCoin?coin:gem}${balance.toLocaleString()}`;
+     total.setAttribute('aria-label',`Preview balance, ${balance.toLocaleString()} ${isCoin?'Coins':'Diamonds'}. ${value} at the current Animal Box price.`);
+     react?.(bank,+tier)
     }
-    total.innerHTML=`Preview ${isCoin?coin:gem}${balance.toLocaleString()}`;
-    total.setAttribute('aria-label',`Preview balance, ${balance.toLocaleString()} ${isCoin?'Coins':'Diamonds'}. ${value} at the current Animal Box price.`);
-    react?.(bank,+tier)
+    // The preview may have just appeared above a partly scrolled card.
+    const top=b.offsetTop-total.offsetHeight-4;
+    if(B.scrollTop>top)B.scrollTop=top
    }
-  })
+  });
+  return reset
  }
- function bindVIP(B,react){
-  const toggle=B.querySelector('#vipToggle'),page=B.querySelector('.vipPage');
+ function bindVIP(B,react,resetPack){
   const preview=B.querySelector('#vipPreview'),balance=B.querySelector('#vipBalance');
-  let y=0;
-  function showBalance(show){
+  preview.onclick=()=>{
+   const show=balance.hidden;
    preview.setAttribute('aria-expanded',String(show));
    preview.textContent=show?'Hide preview':'Preview my balances';
    balance.hidden=!show;
@@ -474,21 +477,8 @@ ZW Africa/Harare`;
    balance.textContent=!show?'':coins>coinLimit?
     `This reward would exceed the ${coinLimit.toLocaleString()} Coin limit.`:
     `After one payment, you’d have ${coins.toLocaleString()} Coins and ${(S.dia+vip.diamonds).toLocaleString()} Diamonds.`;
-  }
-  toggle.onclick=()=>{
-   const enter=page.hidden;
-   if(enter)y=B.scrollTop;
-   B.querySelectorAll('.moneyRow').forEach(row=>row.hidden=enter);
-   B.querySelector('#packtotal').hidden=enter;
-   page.hidden=!enter;
-   toggle.setAttribute('aria-expanded',String(enter));
-   toggle.innerHTML=enter?'‹ Packs':crown+' VIP';
-   showBalance(false);
-   B.scrollTop=enter?0:y;
-  };
-  preview.onclick=()=>{
-   showBalance(balance.hidden);
-   if(!balance.hidden){
+   if(show){
+    resetPack();
     react?.('gem',3);
     const end=balance.offsetTop+balance.offsetHeight+12;
     if(end>B.scrollTop+B.clientHeight)B.scrollTop=end-B.clientHeight;
@@ -496,25 +486,24 @@ ZW Africa/Harare`;
   }
  }
  function packs(B,react){
-  const active=localTier(),price=prices(active);
+  const price=prices(localTier());
   B.innerHTML=`<div class="currencyShop">
-    <div class="currencyHead">
-     <span><b id="packtotal" role="status">Preview only</b><small>Purchases are off</small></span>
-     <button type="button" id="vipToggle" aria-expanded="false" aria-controls="vipDetails">${crown} VIP</button>
-     <small class="priceCurrency">${active?'Prices in '+active[1]:'Prices unavailable'}</small>
+    <div class="packShelves">
+     <b id="packtotal" role="status"></b>
+     ${shelf('Diamonds','gem',price)}
+     ${shelf('Coins','coin',price)}
     </div>
-    ${shelf('Diamonds','gem',price)}
-    ${shelf('Coins','coin',price)}
     ${vipPage(price)}
    </div>`;
-  bindCards(B,react);bindVIP(B,react);
+  const resetPack=bindCards(B,react);
+  bindVIP(B,react,resetPack);
  }
  // Offset inside the Market only, even when the game is rotated.
  function focusRow(icon){
   const body=$('mkbody'),row=body.querySelector('.'+icon+'Row');
   if(!row)return;
   row.focus({preventScroll:true});
-  body.scrollTop=icon==='gem'?0:Math.max(0,row.offsetTop-body.querySelector('.currencyHead').offsetHeight)
+  body.scrollTop=icon==='gem'?0:Math.max(0,row.offsetTop-body.querySelector('#packtotal').offsetHeight)
  }
  return {packs,focusRow}
 })();
@@ -598,7 +587,7 @@ const FrogLessons=(()=>{
   if(/shelf timer|new arrivals|hair timer|where.*(hair|wig)|bakit.*wala|items.*gone/.test(q))return teach(Boutique.live()?'Hair and New Arrivals stay on display for three days. Watch the little clock in Accessories. Your purchases stay in Style.':'Check Today and This week in Accessories. The old styles come around again. Everything you bought is still in Style.',[panel('Style','style'),['Box tips','box tips']]);
   if(/box tips|box cost|how much.*box|pity|box odds|animal box|mystery box/.test(q))return teach('Five boxes rotate on Monday. One costs '+Offers.price('box',15000).toLocaleString()+' coins or '+Offers.price('box',15)+' Diamonds. Legendary or better within '+(Boxes.PITY-S.pity)+' rolls. A duplicate gives Paw Tokens.');
   if(/why.*(rank|level)|diam.*(level|rank)|(level|rank).*diam/.test(q))return teach('Levels give you coins. Diamonds come from gifts and, once the shop opens, purchases.',[['View packs',packs]]);
-  if(/vip monthly|monthly vip|vip pack|subscription/.test(q))return teach('VIP Monthly includes 60,000 Coins and 600 Diamonds for each paid month. Open Currency and tap VIP to preview it. Purchases are off.',[['View packs',packs]]);
+  if(/vip monthly|monthly vip|vip pack|subscription/.test(q))return teach('VIP Monthly includes 60,000 Coins and 600 Diamonds for each paid month. Scroll below the Coin packs in Currency to see VIP Monthly. Purchases are off.',[['View packs',packs]]);
   if(/paypal|buy.*(gem|diam|coins)|(?:diamond|coin) packs|currency/.test(q))return teach('Tap your Coins or Diamonds on the home screen to see the matching packs. Purchases are off for now.',[['View packs',packs]]);
   if(/change.*(song|music)|menu music|menu song|soundtrack/.test(q))return teach('Go to Settings, then Sound. Choose a menu song and listen as it fades in. I like Paper boats.',[panel('Settings','gear')]);
   if(/jump rope|rope tip/.test(q))return teach('Watch the rope on its way down. Jump as the cue appears. If it changes direction, wait for the next cue.',[openG(gameOf('rope'))]);

@@ -25,13 +25,11 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
 /* Currency stays inside the existing landscape sheet. */
 #mktabs .currencyIcon{width:49px;height:32px}
 .currencyShop{position:relative;container-type:inline-size;line-height:1.1;padding-bottom:4px}
-.currencyHead,.moneyTitle,.moneyTitle h3,.moneyList b,#packtotal{display:flex;align-items:center}
-.currencyHead{min-height:44px;position:sticky;top:0;z-index:2;justify-content:space-between;gap:5px;background:var(--cream);box-shadow:0 -12px var(--cream),0 3px var(--cream)}
-.currencyHead>span{flex:auto;overflow-wrap:anywhere}
-#packtotal{gap:2px;font-size:clamp(14px,4.35cqw,18px);flex-wrap:wrap}
+.moneyTitle,.moneyTitle h3,.moneyList b,#packtotal{display:flex;align-items:center}
+/* A selected pack's balance follows the packs only, leaving VIP unobstructed. */
+#packtotal{position:sticky;top:0;z-index:2;justify-content:center;min-height:32px;gap:3px;font-size:clamp(14px,4.35cqw,18px);flex-wrap:wrap;background:var(--cream);box-shadow:0 -12px var(--cream)}
+#packtotal:empty{display:none}
 #packtotal svg{width:18px;height:18px}
-.currencyHead small{display:block;font-size:14px;margin-top:1px}
-.currencyHead .priceCurrency{flex:none;max-width:42%;text-align:right;font-weight:600;line-height:1.2}
 .moneyRow{--paper:#d2edf4;--rim:#98cfdb;--light:#f7fdff;--bank:0%;margin-top:2px}
 .coinRow{--paper:#ffdda4;--rim:#ebb876;--light:#fff9e9;--bank:100%;margin-top:14px}
 .moneyRow:focus{outline:none}
@@ -73,9 +71,7 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
 @media(max-height:480px){
  #mktabs .currencyIcon{height:29px}
  #mkbody:has(>.currencyShop){padding:4px 8px 14px;overscroll-behavior-y:contain}
- .currencyHead{min-height:34px}
  #packtotal{font-size:clamp(14px,4.1cqw,16px)}
- .currencyHead small{font-size:13px}
  .moneyRow{margin-top:0}
  .coinRow{margin-top:12px}
  .moneyList{
@@ -103,8 +99,6 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
 }
 /* Keep prices in the first row visible on shallow landscape screens. */
 @media(max-height:380px) and (min-width:761px){
- .currencyHead{min-height:21px}
- .currencyHead>span{display:flex;align-items:center;gap:2px 8px;flex-wrap:wrap}
  .moneyList button{aspect-ratio:6/7;padding-block:3% 7%;gap:1px}
 }
 @media(max-height:330px) and (min-width:761px){
@@ -164,11 +158,7 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
 .moneyArt i.frontPair{inset:61% -2% -4% 56%}
 .moneyArt .vipCrown{position:absolute;width:38%;top:-4%;left:31%;transform:rotate(-7deg)}
 .currencyShop [hidden]{display:none!important}
-#vipToggle{display:flex;flex:none;align-items:center;justify-content:center;gap:4px;min-width:66px;min-height:40px;padding:4px 9px;background:#70459b;color:#fff8dd;border-radius:20px;box-shadow:inset 0 -3px #532c81;font-size:16px}
-#vipToggle .vipCrown{width:23px}
-#vipToggle[aria-expanded=true]{background:#e5d6ff;color:#4d266b;box-shadow:inset 0 -3px #c3a4eb}
-.currencyHead .priceCurrency{max-width:26%;font-size:clamp(12px,3.6cqw,15px)}
-.vipPage{border-radius:22px;background:#fff9ef;box-shadow:inset 0 -4px #ebc885;margin:9px auto 0;overflow:hidden;color:#4e3160;max-width:460px}
+.vipPage{border-radius:22px;background:#fff9ef;box-shadow:inset 0 -4px #ebc885;margin:20px auto 0;overflow:hidden;color:#4e3160;max-width:460px}
 .vipBanner{position:relative;display:flex;align-items:center;justify-content:center;gap:3%;padding:10px 4%;color:#fff6de;background:radial-gradient(ellipse at 18% 90%,#bc8ce5,transparent 60%),linear-gradient(120deg,#8855ba,#533078)}
 .vipBanner:before,.vipBanner:after{content:"✦";color:#ffed97;position:absolute;left:5%;top:21%;font-size:18px}
 .vipBanner:after{left:auto;right:5%;top:65%;font-size:14px}
@@ -190,9 +180,6 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
 #vipPreview{background:#bcebd6;box-shadow:inset 0 -3px #88cfb1;color:#185643;font-size:16px;min-height:42px;padding:6px 14px}
 #vipBalance{border-radius:12px;padding:10px;background:#e2f8ed;color:#185643}
 @container (max-width:330px){
- .currencyHead .priceCurrency{max-width:21%;font-size:12px}
- #vipToggle{min-width:57px;font-size:15px;padding-inline:6px;gap:3px}
- #vipToggle .vipCrown{width:19px}
  .vipBanner:after{display:none}
  .coinRow .moneyList b{font-size:clamp(15px,5.8cqw,19px)}
 }
