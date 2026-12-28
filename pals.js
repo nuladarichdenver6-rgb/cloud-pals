@@ -2373,8 +2373,14 @@ seal1:p=>pre(p),async claim(c,p){const r=await rpc('claim',{c,p:await pre(p)});r
    if(b&&!Names.rude(b))for(let i=0;i<14&&out.length<3;i++)await add([()=>b+(2+Math.floor(Math.random()*97)),()=>b+'_'+['Star','Cloud','Pal','Puff'][i%4],()=>['Happy','Lucky','Super','Jolly'][i%4]+b[0].toUpperCase()+b.slice(1)][i%3]());
    for(let i=0;i<60&&out.length<3;i++)await add(Names.make(new Set()));return out}};
 })();
-// ==== Sound: layered effects, pal voices and songs, all made in code ====
+// ==== Sound: page music, layered effects, pal voices and game songs ====
 const Snd=(()=>{
+ // Page scores share this context, music slider, ducking and visibility handling.
+ let pageKey='',pages;
+ function syncPage(){
+  if(pages)pages.select(S.pageMusic&&!S.mute&&S.music>0&&!document.hidden?pageKey:'')
+ }
+ function page(key){pageKey=key;syncPage()}
  let ac,out,musBus,duck,fxBus,wet,noiseBuf,live=0,steps=0,quietAll=false;
  const mtof=m=>440*Math.pow(2,(m-69)/12),rnd=(a,b)=>a+Math.random()*(b-a);
  function build(c){ac=c;out=ac.createDynamicsCompressor();out.threshold.value=-14;out.ratio.value=5;out.attack.value=.004;out.release.value=.18;const master=ac.createGain();master.gain.value=.95;out.connect(master).connect(ac.destination);
@@ -2384,8 +2390,12 @@ const Snd=(()=>{
   const n=Math.floor(ac.sampleRate*1.1),ir=ac.createBuffer(2,n,ac.sampleRate);for(let k=0;k<2;k++){const b=ir.getChannelData(k);let lp=0;for(let i=0;i<n;i++){lp+=(Math.random()*2-1-lp)*.45;b[i]=lp*Math.pow(1-i/n,3.2)}}
   const cv=ac.createConvolver();cv.buffer=ir;wet=ac.createGain();wet.gain.value=.55;const ret=ac.createGain();ret.gain.value=.5;wet.connect(cv).connect(ret).connect(fxBus);levels()}
  let softK=1;const soft=k=>{if(k===softK)return;softK=k;if(ac)musBus.gain.setTargetAtTime((S.mute?0:1)*Math.pow(S.music/100,1.5)*1.3*k,ac.currentTime,.12)};
- const levels=()=>{if(!ac)return;const m=S.mute?0:1;musBus.gain.cancelScheduledValues(0);musBus.gain.value=softK*m*Math.pow(S.music/100,1.5)*1.3;fxBus.gain.value=m*Math.pow(S.fx/100,1.5)*2.1};
- const wake=()=>{if(ac){if(ac.state==='suspended'&&!document.hidden)ac.resume();return}try{build(new(window.AudioContext||window.webkitAudioContext)());next=ac.currentTime+.15}catch(e){}};
+ const levels=()=>{if(!ac)return;const m=S.mute?0:1;musBus.gain.cancelScheduledValues(0);musBus.gain.value=softK*m*Math.pow(S.music/100,1.5)*1.3;fxBus.gain.value=m*Math.pow(S.fx/100,1.5)*2.1;syncPage()};
+ const wake=()=>{if(ac){if(ac.state==='suspended'&&!document.hidden)ac.resume();return}try{build(new(window.AudioContext||window.webkitAudioContext)());next=ac.currentTime+.15;
+  if(typeof PageMusic!=='undefined'){
+   pages=PageMusic.create(ac,musBus,()=>retire(.32));
+   syncPage()
+  }}catch(e){}};
  // ---- layers ----
  const end=(src,when,n)=>{live++;src.onended=()=>{live--}};
  // o: f start, to end pitch, t length, v volume, type, at delay, a attack, pan, wet amount, fm
@@ -2498,7 +2508,13 @@ const Snd=(()=>{
  const heat=x=>{hot=x;rate=1+.2*x;if(cur&&ac&&x>0)cur.g.gain.setTargetAtTime((cur.s.vol||1)*(1+.22*x),ac.currentTime,.3)};
  // two quiet loops behind a match: wind and a crowd far away
  function air(w,c){if(!ac||ac.state!=='running'){return}if(!airN){if(!w&&!c)return;const mk=(f,q)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;s.loop=true;s.playbackRate.value=f<600?.7:1;b.type='bandpass';b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b).connect(g).connect(fxBus);s.start();return{b,g}};airN={ac,w:mk(420,.7),c:mk(760,1.6),c2:mk(1150,2.2)}}if(airN.ac!==ac)return;const n=ac.currentTime,q=1+.25*Math.sin(n*1.7)+.15*Math.sin(n*4.3);airN.w.g.gain.setTargetAtTime(.05*w*w,n,.18);airN.w.b.frequency.setTargetAtTime(340+520*w,n,.2);airN.c.g.gain.setTargetAtTime(.02*c*q,n,.12);airN.c2.g.gain.setTargetAtTime(.012*c*(2-q),n,.12)}
- function song(id){want=id;if(!ac)return;if(cur&&cur.id===id)return;const n=ac.currentTime;if(cur){const g=cur.g;g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(g.gain.value,n);g.gain.linearRampToValueAtTime(0,n+1.1);setTimeout(()=>g.disconnect(),1700)}
+ function retire(duration){
+  if(!cur)return;
+  const n=ac.currentTime,g=cur.g,level=g.gain.value;cur=null;
+  g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(level,n);g.gain.linearRampToValueAtTime(0,n+duration);
+  setTimeout(()=>g.disconnect(),duration*1000+300)
+ }
+ function song(id){want=id;if(!ac||pages?.playing||cur?.id===id)return;const n=ac.currentTime;retire(1.1);
   if(!SONGS[id]){cur=null;return}const g=ac.createGain();g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(SONGS[id].vol||1,n+.7);g.connect(musBus);cur={id,s:SONGS[id],g,i:0};next=n+.08;rate=1;hot=0}
  const DR={soft:['x.......x.......','........x.......','..x...x...x...x.',.5],pop:['x.....x.x.......','....x.......x...','x.x.x.x.x.x.x.x.',.8],tick:['x.......x.......','............x...','x..xx..xx..xx..x',.6],drive:['x...x...x...x...','....x.......x..x','..x...x...x...x.',1],stomp:['x..x..x.x..x....','....x.......x...','x.xxx.xxx.xxx.xx',1]};
  const BS={walk:[[0,1],[4,3],[8,5],[12,3]],bounce:[[0,1],[3,1],[6,5],[8,1],[12,5]],long:[[0,1],[8,5]],drive:[[0,1],[2,1],[4,1],[6,1],[8,1],[10,5],[12,1],[14,5]]};
@@ -2523,12 +2539,12 @@ const Snd=(()=>{
   return six}
  // every song has 8 chords and 8 lines of 8 notes. Used by the tests
  const checkSongs=()=>Object.keys(SONGS).filter(k=>{const s=SONGS[k];return!s.ch||s.ch.length!==8||!s.ch.every(Number.isFinite)||!s.lead||s.lead.length!==8||!s.lead.every(l=>/^[0-9a-f.]{8}$/i.test(l))||!DR[s.drum]||!BS[s.bass]||!(s.bpm>40)||!(s.key>30)});
- const pump=()=>{if(!ac||ac.state!=='running'||document.hidden)return;if(want&&(!cur||cur.id!==want))song(want);if(!cur)return;if(next<ac.currentTime-.3)next=ac.currentTime+.06;let n=0;while(next<ac.currentTime+.26&&n++<12)next+=beat(next,rate)};
+ const pump=()=>{if(pages?.playing||!ac||ac.state!=='running'||document.hidden)return;if(want&&(!cur||cur.id!==want))song(want);if(!cur)return;if(next<ac.currentTime-.3)next=ac.currentTime+.06;let n=0;while(next<ac.currentTime+.26&&n++<12)next+=beat(next,rate)};
  setInterval(pump,80);
- document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true);
+ document.addEventListener('visibilitychange',()=>{if(ac){document.hidden?ac.suspend():ac.resume();if(!document.hidden)syncPage()}});addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true);
  // offline check of loudness (used while testing)
  async function measure(fn,sec){const keepAc=[ac,out,musBus,duck,fxBus,wet,noiseBuf,cur,next,live];const c=new OfflineAudioContext(2,Math.floor(44100*sec),44100);live=-9999;build(c);fn({song:id=>{const g=c.createGain();g.gain.value=SONGS[id].vol||1;g.connect(musBus);cur={id,s:SONGS[id],g,i:0};let t=.05;while(t<sec-.1)t+=beat(t,1)},play,voice});const b=await c.startRendering();[ac,out,musBus,duck,fxBus,wet,noiseBuf,cur,next,live]=keepAc;const d=b.getChannelData(0);let s=0,pk=0,win=0,best=0;const W=4410;for(let i=0;i<d.length;i++){s+=d[i]*d[i];win+=d[i]*d[i];pk=Math.max(pk,Math.abs(d[i]));if(i%W===W-1){best=Math.max(best,win/W);win=0}}const db=x=>+(10*Math.log10(x+1e-9)).toFixed(1);return{avg:db(s/d.length),loud:db(best),peak:+pk.toFixed(2)}}
- return{checkSongs,play,voice,song,levels,soft,wake,lower,tone,hiss,runUp,measure,FX,SONGS,VOX,speed:r=>rate=r,heat,air,hush:q=>quietAll=q,still:v=>{if(cur&&ac)cur.g.gain.setTargetAtTime(v?.0001:cur.s.vol||1,ac.currentTime,v?.03:.12)},get cur(){return cur&&cur.id}};
+ return{checkSongs,play,voice,song,page,levels,soft,wake,lower,tone,hiss,runUp,measure,FX,SONGS,VOX,speed:r=>rate=r,heat,air,hush:q=>quietAll=q,still:v=>{if(pageKey||!v)pages?.still(v);if(cur&&ac)cur.g.gain.setTargetAtTime(v?.0001:cur.s.vol||1,ac.currentTime,v?.03:.12)},get cur(){return pages?.playing||cur?.id||null}};
 })();
 // ==== Comfort: bigger text, shapes next to colours, less shaking and flashing, and where the buttons sit ====
 const Comfort=(()=>{

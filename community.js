@@ -6,15 +6,15 @@ const PalSheet=(()=>{
  const field=(k,label,len=20,type='text',v='')=>`<label>${esc(label)}<input type="${type}" name="${k}" maxlength="${len}" value="${esc(v)}" autocapitalize="off" autocomplete="${type==='password'?'new-password':'off'}" spellcheck="false"></label>`;
  const errors={active:'A review is already open. Return to the browser that started it.',evidence:'That detail didn’t match. Try a different account detail.',friend:'Choose a friend from your list.',review:'Waiting for staff review. Your current logo stays for now.',name:'Try a different name with 5–20 letters, digits or underscores.',confirm:'Type the exact username and give a reason of at least four characters.',protected:'That account is protected or unavailable.',networkUnavailable:'That network is unavailable or protected.',gone:'This is no longer available.',wrong:'That didn’t match. Please try again.',unmatched:'No active online account matches. Check your username. For a device-only save, open the original browser.',other:'Use your recovery code or a signed-in device for this account.',denied:'Request declined or too many attempts. Start again with your recovery code.',proof:'Use your saved recovery code.',expired:'Start again. This request has expired.',slow:'Please wait a little before trying again.',no:'You can’t do that right now.',who:'Sign in and connect to Friends first.',down:'Couldn’t connect. Please try again.',bad:'Check your entry and try again.',puzzle:'Try a fresh set.'};
  let version=0,tm,origin;
- function close(){version++;clearTimeout(tm);const h=host();h.hidden=true;h.replaceChildren();if(origin?.isConnected)origin.focus({preventScroll:true})}
+ function close(){version++;clearTimeout(tm);const h=host();h.hidden=true;h.replaceChildren();scorePage();if(origin?.isConnected)origin.focus({preventScroll:true})}
  function say(s){const el=q('[role=status]');if(el)el.textContent=s}
  function after(ms,f){clearTimeout(tm);const v=version;tm=setTimeout(()=>{if(version===v&&!host().hidden)f()},ms)}
- function show(title,render,back){
+ function show(title,render,back,music='safety'){
    const h=host(),v=++version,actions=[];clearTimeout(tm);if(h.hidden)origin=document.activeElement;
    const btn=(name,fn,c='')=>`<button type="button" data-go="${actions.push(fn)-1}" class="${c}">${esc(name)}</button>`;
    const body=render(btn);
    h.innerHTML=`<section role="dialog" aria-modal="true" aria-label="${esc(title)}"><header>${back?btn('‹ Back',back):''}<strong>${esc(title)}</strong>${btn('Close',close)}</header><div class="psBody">${body}</div><div aria-live="polite" role="status"></div></section>`;
-   h.hidden=false;
+   h.hidden=false;h.dataset.score=music;scorePage();
    h.onclick=async e=>{const b=e.target.closest('[data-go]');if(!b||b.disabled||!h.contains(b))return;const area=q('.psBody');if(area.contains(b)&&area.dataset.busy)return;
      if(area.contains(b)){area.dataset.busy='yes';area.inert=true}b.disabled=true;say('');
      try{await actions[b.dataset.go]()}catch(err){if(v===version)say('Couldn’t finish. Try again.')}finally{b.disabled=false;area.inert=false;delete area.dataset.busy}};
@@ -27,7 +27,8 @@ const PalSheet=(()=>{
  return{show,close,esc,field,val,say,q,after,rpc,errors,get version(){return version}};
 })();
 const ClubCabin=(()=>{
- const {show,close,esc,field,val,say,q,after,rpc}=PalSheet,call=(a,x)=>rpc('social',a,x),row=s=>'<div class="psRow">'+s+'</div>',card=c=>Club.pic(Club.card(c))+`<span><b>${esc(c.n)}</b><small>Level ${+c.L} · ${+c.num} pals</small></span>`;
+ const {close,esc,field,val,say,q,after,rpc}=PalSheet,call=(a,x)=>rpc('social',a,x),row=s=>'<div class="psRow">'+s+'</div>',card=c=>Club.pic(Club.card(c))+`<span><b>${esc(c.n)}</b><small>Level ${+c.L} · ${+c.num} pals</small></span>`;
+ const show=(title,render,back,music='directory')=>PalSheet.show(title,render,back,music);
  const pages=(btn,off,n,size,fn)=>`<footer>${off?btn('Previous',()=>fn(Math.max(0,off-size))):''}${n===size?btn('More',()=>fn(off+size)):''}</footer>`;
  async function pick(id,act='switch'){
    const v=PalSheet.version,r=await Club.rpc(act,{id});if(v!==PalSheet.version)return;if(r.e)return say(Club.why(r));
@@ -57,13 +58,13 @@ const ClubCabin=(()=>{
    if(Talk.off())return say('Chat is turned off.');
    const r=await call('rooms');if(!r)return;
    show('Group chats',btn=>row(field('name','New group name')+btn('Create free',async()=>{const a=await call('create',{name:val('name')});if(a)return chat(a.id)},'green'))+
-    '<p>Invite friends and use quick messages. Groups don’t count toward your clubs.</p>'+r.rows.map(g=>row('<span>'+esc(g.n)+(g.unread?' • New':'')+'</span>'+(g.joined?btn('Open',()=>chat(g.id),'blue'):btn('Accept',async()=>{if(await call('accept',{id:g.id}))return chat(g.id)},'green')+btn('Decline',async()=>{if(await call('leave',{id:g.id}))return rooms()})))).join('')+btn('Refresh',rooms))
+    '<p>Invite friends and use quick messages. Groups don’t count toward your clubs.</p>'+r.rows.map(g=>row('<span>'+esc(g.n)+(g.unread?' • New':'')+'</span>'+(g.joined?btn('Open',()=>chat(g.id),'blue'):btn('Accept',async()=>{if(await call('accept',{id:g.id}))return chat(g.id)},'green')+btn('Decline',async()=>{if(await call('leave',{id:g.id}))return rooms()})))).join('')+btn('Refresh',rooms),null,'groups')
  }
  async function chat(id,line){
    if(Talk.off())return close();
    const r=await call(line==null?'chat':'say',{id,line});if(!r)return;
    const log=a=>a.filter(m=>!Talk.muted(m.player)).reverse().map(m=>`<p class="${m.mine?'mine':''}"><b>${esc(m.n)}</b> ${esc(Talk.LINES.get(+m.l))}</p>`).join('')||'<p>Say hello!</p>';
-   show(r.name,btn=>row((r.logo?`<img alt="" src="${Logo.url(r.logo,96)}">`:'')+btn('Members',()=>members(id))+`<select aria-label="Quick message" name="line">${[...Talk.LINES].filter(([i])=>i>=0&&i<48).map(([i,t])=>`<option value="${i}">${esc(t)}</option>`).join('')}</select>`+btn('Send',()=>chat(id,+val('line')),'green'))+'<div class="psLog">'+log(r.lines)+'</div>',rooms);
+   show(r.name,btn=>row((r.logo?`<img alt="" src="${Logo.url(r.logo,96)}">`:'')+btn('Members',()=>members(id))+`<select aria-label="Quick message" name="line">${[...Talk.LINES].filter(([i])=>i>=0&&i<48).map(([i,t])=>`<option value="${i}">${esc(t)}</option>`).join('')}</select>`+btn('Send',()=>chat(id,+val('line')),'green'))+'<div class="psLog">'+log(r.lines)+'</div>',rooms,'conversation');
    const box=q('.psBody');box.scrollTop=0;
    const poll=async()=>{if(Talk.off())return close();if(!document.hidden){const a=await call('chat',{id});if(!a)return;q('.psLog').innerHTML=log(a.lines)}after(6500,poll)};after(6500,poll)
  }
@@ -72,7 +73,7 @@ const ClubCabin=(()=>{
    const run=async(act,x={})=>{if(await call(act,{id,...x}))return members(id,offset)};
    show(r.name,btn=>(r.owner?row(field('friend','Friend’s username')+btn('Invite',()=>run('invite',{name:val('friend')}),'green'))+row('<label>Group logo<input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>'+btn('Check & save',()=>logo(id))):'')+
      r.people.map(p=>row('<span>'+esc(p.n)+'</span>'+(p.owner?'Owner':p.joined?'Member':'Invited')+(r.owner&&!p.owner?btn('Remove',()=>run('kick',{who:p.id})):''))).join('')+pages(btn,offset,r.people.length,25,n=>members(id,n))+
-     btn(r.owner?'Archive group':'Leave group',()=>show('Are you sure?',go=>go(r.owner?'Archive for everyone':'Leave group',async()=>{if(await call(r.owner?'archive':'leave',{id,name:r.name}))return rooms()},'red'),()=>members(id)),'red'),()=>chat(id))
+     btn(r.owner?'Archive group':'Leave group',()=>show('Are you sure?',go=>go(r.owner?'Archive for everyone':'Leave group',async()=>{if(await call(r.owner?'archive':'leave',{id,name:r.name}))return rooms()},'red'),()=>members(id)),'red'),()=>chat(id),'members')
    if(r.owner)PlayerSearch.field(q('[name=friend]'),{invite:true})
  }
  async function logo(id){
