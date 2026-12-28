@@ -92,9 +92,9 @@ const Tower=(()=>{
    <section class="twSheet"><div><h2>${won?'Summit reached!':'Survival Tower'}</h2>
    <p>${won?format(a.ms)+(a.pb?' · Personal best!':''):'Jump up 30 floors. Land on a flag every six floors to save your spot.'}</p>
    <small>${won?'Best time · '+format(a.record):'Striped ledges move. Pink cracks give way. Dodge the swinging bells!'}</small>
-   <button id="twStart" class="puff">${won?'Climb again':'Start climbing'}</button></div>
+   <div class="climbActions"><button id="twLesson" class="puff">How to play</button><button id="twStart" class="puff">${won?'Climb again':'Start climbing'}</button></div></div>
    <div><h3>Fastest climbs</h3><div id="towerBoard"></div><small id="twStatus">${a.record?'Best · '+format(a.record):''}</small></div></section>`;
-  $('twExit').onclick=leave;$('twStart').onclick=()=>begin(a);
+  $('twExit').onclick=leave;$('twStart').onclick=()=>begin(a);$('twLesson').onclick=()=>Lessons.climb();
   if(a.board)ranks(a,{top:a.board});else $('towerBoard').textContent=a.session?'Checking times…':'Sign in online for the leaderboard.';
   if(won)$('twStatus').textContent=a.status||'Checking time…'
  }

@@ -1,0 +1,66 @@
+#lessonShelf,#lessonPause,#lessonDetail,#lesson .puff{font-size:17px;min-height:42px;padding:6px 18px;white-space:nowrap}
+#lessonDetail{margin:5px 0 10px}
+#pausebox .fcard{max-height:calc(var(--h) - var(--et) - var(--eb));overflow-y:auto;overscroll-behavior:contain}
+#lessonPause{margin:4px auto;grid-column:1/-1}
+#lesson:not([hidden]){display:grid;position:fixed;inset:0;place-items:center;z-index:201;background:rgba(24,84,123,.56);padding:var(--et) var(--er) var(--eb) var(--el)}
+#lesson.firstLesson:not([hidden]){z-index:6;pointer-events:none;background:rgba(24,84,123,.33)}
+#lesson.firstLesson #lessonClose{pointer-events:auto}
+#lesson .lessonPage{background:var(--cream);border-radius:32px;width:min(100%,915px);max-height:calc(var(--h) - var(--et) - var(--eb));box-shadow:0 8px 0 #e9bd68,0 14px 32px #20507642;padding:18px 24px 24px;display:flex;flex-direction:column;gap:16px;overflow:auto;overscroll-behavior:contain;text-align:left}
+#lesson header{display:flex;align-items:center;gap:10px}
+#lessonTitle{flex:1;min-width:0;margin:0;font-size:clamp(19px,calc(var(--uh)*5),32px);line-height:1.1}
+.lessonLayout{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:20px;align-items:center}
+.lessonArt canvas,.teamArt canvas{position:static;inset:auto;height:auto;width:100%;aspect-ratio:16/9;display:block;border-radius:18px;background:#fffcf3}
+.lessonBar{height:7px;margin:7px 0;border-radius:8px;overflow:hidden;background:#eac988}
+.lessonBar i{background:#14aa91;display:block;height:100%;transform-origin:left}
+.lessonKeys{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;font-size:15px}
+.lessonKeys span{background:#fffaf0;padding:4px 9px;border-radius:16px;white-space:nowrap}
+.lessonKeys b{color:#176b79}
+.lessonText strong{display:block;font-size:22px;line-height:1.14}
+.lessonText ol{list-style:none;counter-reset:step;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.lessonText li{counter-increment:step;display:flex;border-radius:16px;align-items:center;gap:10px;padding:9px;line-height:1.18;font-size:18px}
+.lessonText li::before{content:counter(step);display:grid;place-items:center;flex:none;width:1.6em;height:1.6em;background:#fffaf0;border-radius:50%;font-weight:900}
+.lessonText li.lit{background:#9ce8d1;color:#164b42}
+#lessonFind{box-sizing:border-box;background:#fffaf0;border:0;border-radius:24px;font:inherit;color:inherit;font-size:18px;padding:10px 20px;min-height:42px;flex:none}
+#lessonList{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:9px;padding:4px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#lessonList button{border:none;border-radius:18px;font:inherit;font-weight:bold;font-size:17px;text-align:left;background:#fffaf0;color:inherit;padding:10px 14px;cursor:pointer}
+#lessonList small{font-weight:500;color:#29635c;display:block}
+#lessonList button:is(:focus-visible,:hover){background:#a5ecd8}
+#tmcard.how:has(.teamArt){width:min(calc(var(--uw)*94),880px);display:grid;grid-template-columns:38% 1fr;align-items:center;column-gap:15px}
+.teamArt{grid-row:1/5;align-self:center}
+.teamArt b{font-size:16px;display:block;margin-top:5px}
+@media(max-height:510px),(max-width:760px){
+ #lesson .lessonPage{width:min(100%,calc(var(--uh)*215));padding:9px 15px 13px;gap:8px;border-radius:23px}
+ #lesson .puff,#lessonShelf,#lessonPause,#lessonDetail{padding:5px 13px;font-size:15px;min-height:38px}
+ .lessonLayout{gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .lessonArt canvas{width:min(100%,calc(var(--uh)*95));margin:auto}
+ .lessonText strong{font-size:17px}
+ .lessonText ol{gap:2px;margin-top:5px}
+ .lessonText li{font-size:15px;gap:6px;padding:5px}
+ .lessonKeys{font-size:13px}
+ .lessonKeys span{padding:3px 7px}
+ .lessonBar{margin:4px 0;height:5px}
+ .teamArt b{font-size:14px}
+ #pausebox .fcard:has(#lessonPause:not([hidden])){grid-template-columns:1fr 1fr;display:grid;gap:6px 12px;width:min(100%,550px)}
+ #pausebox .fcard:has(#lessonPause:not([hidden])) :is(h2,#lessonPause,#presume){grid-column:auto;align-self:center;margin:0}
+}
+@media(max-height:345px){
+ .lessonText li{font-size:14px;padding:3px}
+ .lessonArt canvas{width:min(100%,calc(var(--uh)*87))}
+}
+#modes .tools{align-items:center}
+#modes .tools #lessonShelf{height:52px}
+#modes #mseek{min-width:0}
+.climbActions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px auto 6px}
+.climbActions #twStart,.climbActions #twLesson{font-size:clamp(13px,calc(var(--uw)*1.8),18px);margin:0;min-height:42px;padding:5px 10px}
+@media(max-height:480px){
+ #modes .tools{right:calc(118px + var(--er));gap:7px;left:calc(223px + var(--el))}
+ #modes .tools #lessonShelf,#modes .tools #msurprise{height:46px;font-size:15px;padding:0 12px}
+ #modes .tools #mseek{padding-inline:12px}
+}
+@media(max-height:480px) and (max-width:800px){
+ #modes .tools{right:var(--er)}
+}
+@media(max-height:480px) and (max-width:670px){
+ #modes>header h2{display:none}
+ #modes .tools{left:calc(65px + var(--el))}
+}
