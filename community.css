@@ -53,3 +53,17 @@
 #community .proofCard footer{gap:4px}
 #community .proofCard button{min-width:45px;font-size:17px}
 #community .proofCard input{max-width:144px;text-align:center;letter-spacing:.22em;font-weight:bold}
+
+#community .proofFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px;align-items:end}
+#community .proofFields label,#community .proofFields select{width:100%;margin:auto}
+.onePass{display:block;margin:8px auto;padding:10px;border-radius:15px;background:#fffdf0;color:#42321b;letter-spacing:.04em;font:700 clamp(17px,2.7vw,26px) monospace;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+.playerResults{margin:6px auto 10px;text-align:center;max-width:100%;min-width:0}
+.playerResults:empty{display:none}
+.playerResults small{display:block;margin:5px;font-size:15px;color:#653d27}
+.playerChips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(154px,100%),1fr));gap:7px;max-height:154px;overflow-y:auto;touch-action:pan-y;padding:3px 4px 6px;overscroll-behavior:contain}
+.playerPages{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:8px 0}
+.playerChips button,.playerPages button,#community .playerChips button,#community .playerPages button{min-height:44px;min-width:0;font:600 16px/1.12 Fredoka,sans-serif;overflow-wrap:anywhere;white-space:normal;padding:6px 10px;border-radius:16px;color:#59371e;background:#fff9de;box-shadow:0 3px #e7b960;touch-action:manipulation}
+.playerPages button,#community .playerPages button{background:#b1eaff;box-shadow:0 3px #6db9db}
+.playerChips button:is(:hover,:focus-visible),#community .playerChips button:is(:hover,:focus-visible){background:#97e2c5;box-shadow:0 3px #4daa87}
+#fres:empty{display:none}
+#fsmsg{height:auto;white-space:normal}

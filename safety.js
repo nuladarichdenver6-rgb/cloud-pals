@@ -31,11 +31,33 @@ const PalSafety=(()=>{
    }
    return{paint,matches:answer=>answer===digits+count+big+square}
  }
- function recover(name,done){
-   const ticket={device:device(),key:hex()},call=(a,x)=>rpc('safety',a,{...ticket,...x});
+ const pendingKey='cp_reset_request';
+ function pending(){
+   try{
+     const p=JSON.parse(localStorage.getItem(pendingKey));
+     if(p&&typeof p.name==='string'&&p.name.length<=20&&/^[a-f0-9-]{36}$/.test(p.id)&&/^[a-f0-9]{64}$/.test(p.key)&&p.expiry>Date.now())return p;
+     localStorage.removeItem(pendingKey)
+   }catch{}
+ }
+ function resume(done){
+   const p=pending();
+   if(p&&!Account.me&&!stopped)recover(p.name,done,p)
+ }
+ function recover(name,done,prior){
+   const ticket={device:device(),key:prior?prior.key:hex()},call=(a,x)=>rpc('safety',a,{...ticket,...x});
+   function forget(){try{if(pending()?.id===ticket.id)localStorage.removeItem(pendingKey)}catch{}}
+   function remember(until){
+     try{
+       const expiry=Date.parse(until);
+       if(!Number.isFinite(expiry))return false;
+       localStorage.setItem(pendingKey,JSON.stringify({name,id:ticket.id,key:ticket.key,expiry}));
+       return pending()?.id===ticket.id
+     }catch{return false}
+   }
    let local=false,direct=false;
    function begin(){
-     show('Find your account',btn=>field('name','Username',20,'text',name)+btn('Continue',()=>{
+     const saved=pending();
+     show('Find your account',btn=>(saved?btn('Resume request',()=>resume(done),'blue'):'')+field('name','Username',20,'text',name)+btn('Continue',()=>{
        name=val('name');if(!name)return say('Enter a username.');
        if(!Account.hasDeviceAccount(name))return startChecks(false);
        show('Choose your account',b=>`<p>There’s a save for <b>${esc(name)}</b> in this browser.</p>
@@ -77,44 +99,91 @@ const PalSafety=(()=>{
      page(0);if(retry)say('That set didn’t match or expired. Try this one.')
    }
    function choices(){show('Forgot password',btn=>`<div class="psChoices">
-     ${btn('Reset Password',async()=>{if(direct)return finish(true);const r=await call('staff');if(r)wait('',r.code)},'green')}<small>${direct?'Use your saved code for this protected account.':'Ask staff for help. New browsers need your recovery code after approval.'}</small>
+     ${btn('Reset Password',async()=>{if(direct)return finish(true);const r=await call('staff');if(r)wait('',r.code,remember(r.until))},'green')}<small>${direct?'Use your saved code for this protected account.':'Ask staff for help. New browsers need your recovery code after approval.'}</small>
      ${btn('Enter The Code',()=>finish(true),'blue')}<small>Use your saved recovery code.</small>
      ${btn('Use another device',async()=>{const r=await call('pair');if(r)wait(r.pin)})}<small>Approve from a device that’s still signed in.</small></div>`,begin)}
-   function wait(pin,code){
-     show('Waiting for approval',()=>pin?`<strong>${esc(pin)}</strong><p>On your other device, open Settings → Account and choose Approve a device. Keep this number private.</p>`:'<p>Request sent to staff. Keep this screen open.</p><p>'+(code?'Get your saved recovery code ready for this new browser.':'After approval, confirm your last pal.')+'</p><small>Requests expire 12 minutes after the human check.</small>',begin);
+   function wait(pin,code,stored=false){
+     show('Waiting for approval',()=>pin?`<strong>${esc(pin)}</strong><p>Open Settings → Account → Approve a device on your signed-in device. Keep this number private.</p>`:
+       `<b>Request sent for ${esc(name)}</b><p>${stored?'Return to this browser to finish.':'Keep this screen open.'} Requests last 12 minutes from the human check.</p>
+       <small>${code?'Have your recovery code ready.':'We’ll check your past play or your saved recovery code.'}</small>`,begin);
      const check=async()=>{
+       if(document.hidden){after(2000,check);return}
        const v=PalSheet.version,r=await call('status');
        if(v!==PalSheet.version)return;
-       if(!r){if(q('[role=status]').textContent===errors.down)after(5000,check);return}
-       if(r.stage==='ready')return finish(false);if(r.stage==='denied')return say('Request declined. Try your recovery code.');
-       if(r.stage==='check')return r.code?finish(true,true):verify();if(r.stage==='expired')return say(errors.expired);after(5000,check)};
-     after(3000,check)
+       if(!r){
+         if(q('[role=status]').textContent===errors.down)after(5000,check);
+         else if(q('[role=status]').textContent===errors.expired)forget();
+         return
+       }
+       if(r.stage==='ready')return pin?finish(false):finish(false,'');
+       if(r.stage==='check')return prove(r);
+       if(r.stage==='waiting'||r.stage==='pair')return after(5000,check);
+       forget();say(r.stage==='denied'?errors.denied:errors.expired)
+     };
+     after(prior?10:2500,check)
    }
-   function verify(){show('One last check',btn=>`<p>Which pal did you last wear?</p><select name="pal" aria-label="Last pal"><option value="">Pick a pal</option>${ALL.filter(p=>p.kind==='pal').map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>${btn('Confirm',async()=>{if(!val('pal'))return say('Pick your last pal.');if(await call('verify',{pal:val('pal')}))finish(false)},'green')}`,begin)}
-   function finish(code,approved=false){show('New password',btn=>(local?'<small>Device-only save · Enter the code you saved in this browser.</small>':approved?'<p>Staff approved your request. Enter your saved code to prove this account is yours.</p>':'')+(code?field('code','Recovery code',32):'')+field('pw','New password',80,'password')+field('again','Type it again',80,'password')+btn('Save password',async()=>{
+   const labels={recent:'One minigame in your last three matches',owned:'A style you own',outfit:'Your last outfit',hat:'Your last hat',pal:'Your last pal'};
+   function question(k){
+     const pool=k==='recent'?GAMES:k==='owned'?[...PalStudio.catalog.values()]:ALL.filter(x=>x.kind===k&&!x.mk);
+     const opts=pool.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+     return `<label>${labels[k]}<select name="${k}"><option value="">Choose one</option>${opts}</select></label>`
+   }
+   function prove(r,useCode=r.code){
+     const prompts=Array.isArray(r.prompts)?r.prompts.filter(k=>Object.hasOwn(labels,k)):[];
+     useCode=useCode||prompts.length!==2;
+     show('Confirm ownership',btn=>`<b>Reset approved for ${esc(name)}</b>
+       <div class="proofFields">${useCode?field('code','Saved recovery code',32):prompts.map(question).join('')}</div>
+       <footer>${!useCode?btn('Use my code',()=>prove(r,true),'blue'):!r.code&&prompts.length===2?btn('Answer questions',()=>prove(r,false),'blue'):''}
+       ${btn('Confirm',async()=>{
+         const answers=Object.fromEntries((useCode?['code']:prompts).map(k=>[k,val(k)]));
+         if(Object.values(answers).some(a=>!a))return say(useCode?'Enter your recovery code.':'Choose both answers.');
+         const res=await call('verify',answers);
+         if(res?.temporary){remember(res.until);temporary(res.temporary,res.until)}
+         else if(res?.ok)finish(false);
+         else if(q('[role=status]')?.textContent===errors.denied)forget()
+       },'green')}</footer>`,begin)
+   }
+   function temporary(password,until){
+     let revealed=false;
+     show('Temporary password',btn=>`<b>${esc(name)}</b><p>Only this browser can use it. Keep it private.</p>
+       <output class="onePass" aria-live="polite">••••  ••••  ••••  ••••</output>
+       <footer>${btn('Reveal',()=>{revealed=!revealed;q('.onePass').textContent=revealed?password:'••••  ••••  ••••  ••••';q('footer button').textContent=revealed?'Hide':'Reveal'})}
+       ${btn('Copy',async()=>{try{await navigator.clipboard.writeText(password);say('Copied. Keep it private.')}catch{say('Reveal it and hold to copy.')}},'blue')}
+       ${btn('Use & change password',()=>finish(false,password),'green')}</footer>
+       <small>Shown once. Expires at ${esc(new Date(until).toLocaleTimeString())}.</small>`);
+     after(Math.max(1,Date.parse(until)-Date.now()),()=>{forget();begin();say(errors.expired)})
+   }
+   function finish(code,temporary){
+     const staff=temporary!==undefined;
+     show('New password',btn=>(local?'<small>Device-only save · Enter the code you saved in this browser.</small>':staff&&temporary?'<small>Temporary password ready. Choose a permanent one.</small>':'')+
+     (staff&&!temporary?field('temporary','Temporary password',32,'password'):'')+(code?field('code','Recovery code',32):'')+
+     '<div class="proofFields">'+field('pw','New password',80,'password')+field('again','Type it again',80,'password')+'</div>'+btn('Save password',async()=>{
+     const one=staff?(temporary||val('temporary')):null;
+     if(staff&&!one)return say('Enter your temporary password.');
      const p=q('[name=pw]').value,why=Account.passSays(p,name);if(why)return say(why);
      if(q('[name=again]').value!==p)return say('Passwords don’t match.');
+     if(one&&p.toUpperCase().replace(/[^A-Z0-9]/g,'')===one.toUpperCase().replace(/[^A-Z0-9]/g,''))return say('Choose a different permanent password.');
      const saved=code?val('code'):null;
      if(code&&!saved)return say('Enter your recovery code.');
      const panel=PalSheet.version;
      say('Saving your password…');
-     const r=local?await Account.recoverDevice(name,saved,p):await Account.recoverVerified(name,{...ticket,code:saved},p);
+     const r=local?await Account.recoverDevice(name,saved,p):await Account.recoverVerified(name,{...ticket,code:saved,temporary:one},p);
      if(panel!==PalSheet.version)return;
      if(!r.ok)return say(r.wait?'Try again in '+r.wait+' seconds.':r.e==='wrong'&&code?'Check your recovery code and try again.':errors[r.e]||r.why||'Try again.');
-     close();done(r);
+     forget();close();done(r);
      if(r.signedIn===false){
        const help=document.querySelector('#gbody p');
        if(help)help.textContent='Password changed. Save your new recovery code. Free some browser storage and sign in with the new password.'
      }
-   },'green'),code&&!approved&&!local?choices:begin)}
-   begin()
+   },'green'),code&&!local?choices:begin)}
+   if(prior){ticket.id=prior.id;wait('',false,true)}else begin()
  }
- return{recover,start,gate,allow,get stopped(){return stopped}};
+ return{recover,resume,start,gate,allow,get stopped(){return stopped}};
 })();
 const SafetyDesk=(()=>{
  const {show,esc,field,val,say,q,rpc}=PalSheet,call=(a,x)=>Guard.pre?(say('Exit pretend mode first.'),null):rpc('safety',a,x);
  const row=s=>'<div class="psRow">'+s+'</div>',date=d=>d?esc(new Date(d).toLocaleString()):'Permanent';
- function home(){const owner=StaffAccess.role()==='owner';show('Player safety',btn=>btn('Recovery & logo requests',queue,'green')+(owner?btn('Network bans & history',history,'blue')+row(field('user','Player username')+btn('Find player',()=>lookup(val('user')))):'')+'<p>Approval still requires proof of ownership. New browsers need the saved code.</p>')}
+ function home(){const owner=StaffAccess.role()==='owner';show('Player safety',btn=>btn('Recovery & logo requests',queue,'green')+(owner?btn('Network bans & history',history,'blue')+row(field('user','Player username')+btn('Find player',()=>lookup(val('user')))):'')+'<p>Approval still requires proof of ownership. New browsers need the saved code.</p>');if(owner)PlayerSearch.field(q('[name=user]'),{pick:lookup})}
  async function queue(){const r=await call('queue');if(!r)return;
    const act=async(a,id)=>{if(await call(a,{id}))return queue()};
    show('Review requests',btn=>btn('Refresh',queue)+'<h3>Account recovery</h3>'+(r.requests.map(t=>row(`<span>${esc(t.n)}<small>${t.known?'Recognized browser':'New browser · code required'}</small><small>Expires ${date(t.until)}</small></span>`+btn('Approve',()=>act('approve',t.id),'green')+btn('Decline',()=>act('deny',t.id)))).join('')||'<p>No requests.</p>')+'<h3>Logos</h3>'+(r.logos.map(t=>row(`<img alt="Submitted logo" src="${Logo.url(t.logo,144)}"><span>${esc(t.n)}</span>`+btn('Keep',()=>act('safe',t.id),'green')+btn('Replace',()=>act('replace',t.id)))).join('')||'<p>No logos waiting.</p>'),home)
