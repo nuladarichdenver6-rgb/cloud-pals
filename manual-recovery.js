@@ -10,9 +10,9 @@ const ManualRecovery=(()=>{
  function flow({call,remember,forget,begin,temporary,finish,question}){
   function form(back,kind='recent'){
    const detail=kind==='joined'?'<label>When did you join? <input type="month" placeholder="YYYY-MM" name="joined" autocomplete="off"></label>':question(kind);
-   show('Manual recovery',b=>box('<b>Lost your recovery code?</b><p>Confirm one account detail, then use a previous browser or a recovery friend you set up earlier.</p>')+
+   show('Manual recovery',b=>box('Confirm one detail about your account.')+
     '<div class="proofFields"><label>Account detail<select name="kind">'+Object.keys(facts).map(k=>'<option value="'+k+'" '+(kind===k?'selected':'')+'>'+facts[k]+'</option>').join('')+'</select></label>'+detail+'</div>'+
-    '<p>Only the game checks your answer. Owner approval starts a 24-hour safety hold.</p>'+
+    '<p>Your answer stays private. After owner approval, wait 24 hours.</p>'+
     b('Check my answer',async()=>{
       const answer=val(kind);
       if(!answer||kind==='joined'&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(answer))return say('Choose an answer first.');

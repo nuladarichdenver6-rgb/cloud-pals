@@ -100,15 +100,35 @@ const PalSafety=(()=>{
      }
      page(0);if(retry)say('That set didn’t match or expired. Try this one.')
    }
-   function choices(){show('Forgot password',btn=>`<div class="psChoices">
-     ${btn('Reset Password',async()=>{if(direct)return finish(true);const r=await call('staff');if(r)wait('',r.code,remember(r.until))},'green')}<small>${direct?'Use your saved code for this protected account.':'Ask staff for help, then verify ownership.'}</small>
-     ${btn('Enter The Code',()=>finish(true),'blue')}<small>Use your saved recovery code.</small>
-     ${btn('Use another device',async()=>{const r=await call('pair');if(r)wait(r.pin)})}<small>Approve from a device that’s still signed in.</small>
-     ${direct?'':btn('Manual recovery',()=>manual.form(choices),'blue')+'<small>No code? Use a previous browser or a recovery friend.</small>'}</div>`,begin)}
+   function choices(){
+     show('Forgot Password',btn=>`<div class="psChoices">
+       ${btn('Reset Password',direct?()=>finish(true):resetOptions,'green')}
+       ${btn('Enter Recovery Code',()=>finish(true),'blue')}
+       ${btn('Use Another Device',pairDevice)}
+       ${direct?'<small>Protected accounts need a code or a signed-in device.</small>':''}
+     </div>`,begin)
+   }
+   function resetOptions(){
+     show('Reset Password',btn=>`<div class="psChoices">
+       <b>${esc(name)}</b>
+       ${btn('Request Password Reset',requestReset,'green')}
+       <small>Ask staff to review your request.</small>
+       ${btn('I Lost My Recovery Code',()=>manual.form(resetOptions),'blue')}
+       <small>Use a previous browser or a recovery friend.</small>
+     </div>`,choices)
+   }
+   async function requestReset(){
+     const r=await call('staff');
+     if(r)wait('',r.code,remember(r.until))
+   }
+   async function pairDevice(){
+     const r=await call('pair');
+     if(r)wait(r.pin)
+   }
    function wait(pin,code,stored=false){
      show('Waiting for approval',()=>pin?`<strong>${esc(pin)}</strong><p>Open Settings → Account → Approve a device on your signed-in device. Keep this number private.</p>`:
        `<b>Checking the request for ${esc(name)}</b><p>${stored?'Return to this browser to finish.':'Keep this screen open.'}${prior?'':' Requests last 12 minutes from the human check.'}</p>
-       <small>${prior?'Checking your latest status…':code?'Have your recovery code ready, or choose manual recovery after approval.':'We’ll check your past play or your saved recovery code.'}</small>`,begin);
+       <small>${prior?'Checking your latest status…':code?'After approval, verify your account here.':'We’ll check your past play or your saved recovery code.'}</small>`,begin);
      const check=async()=>{
        if(document.hidden){after(2000,check);return}
        const v=PalSheet.version,r=await call('status');
@@ -138,7 +158,7 @@ const PalSafety=(()=>{
      show('Confirm ownership',btn=>`<b>Reset approved for ${esc(name)}</b>
        <div class="proofFields">${useCode?field('code','Saved recovery code',32):prompts.map(question).join('')}</div>
        <footer>${!useCode?btn('Use my code',()=>prove(r,true),'blue'):!r.code&&prompts.length===2?btn('Answer questions',()=>prove(r,false),'blue'):''}
-       ${btn('Lost my code',()=>manual.form(()=>prove(r,useCode)))}
+       ${useCode?btn('I Lost My Recovery Code',()=>manual.form(()=>prove(r,true))):''}
        ${btn('Confirm',async()=>{
          const answers=Object.fromEntries((useCode?['code']:prompts).map(k=>[k,val(k)]));
          if(Object.values(answers).some(a=>!a))return say(useCode?'Enter your recovery code.':'Choose both answers.');

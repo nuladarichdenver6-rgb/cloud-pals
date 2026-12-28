@@ -33,7 +33,11 @@
 #community .psRow>img,#community .psRow>.cbad{width:55px;height:55px;object-fit:contain;border-radius:16px}
 .psChips b{background:#b8e7f6;padding:6px 12px;border-radius:15px}
 .psNav{margin:6px 0 12px}.psNav button{min-height:44px;flex:1}
-#community .psChoices{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:9px;text-align:left}
+#community section:has(.psChoices){width:min(480px,100%);min-width:0}
+#community .psChoices{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:390px;margin:4px auto;padding:2px 3px 5px}
+#community .psChoices button{min-height:48px;margin:0;max-width:100%;font-weight:650}
+#community .psChoices b{overflow-wrap:anywhere}
+#community .psChoices button+small{margin-top:-3px}
 #community .psLog p{border-radius:16px 16px 16px 4px;max-width:83%;width:fit-content;padding:9px 15px;background:#fffdf0;text-align:left;overflow-wrap:anywhere}
 #community .psLog p.mine{background:#b4e8d4;margin-left:auto;border-radius:16px 16px 4px}
 @media(max-height:390px),(max-width:430px){#community section{width:100%}#community header{padding:3px 10px}.psBody{padding:6px 10px 13px}#community .psRow{gap:4px;padding:6px}}
