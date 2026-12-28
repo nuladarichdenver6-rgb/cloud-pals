@@ -1,0 +1,47 @@
+/* Use the game's rotated landscape viewport, including Safari's inline safe area. */
+#community:not([hidden]),#networkHold:not([hidden]){
+ position:absolute;inset:0;z-index:2147483600;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;
+ padding:3px max(6%,var(--sal,0px),var(--sar,0px),var(--sat,0px),var(--sab,0px));
+ background:#23476585;pointer-events:auto;color:#603a24;touch-action:pan-y;
+ font:500 clamp(15px,calc(3.6 * var(--uh)),20px)/1.24 Fredoka,sans-serif
+}
+#networkHold:not([hidden]){background:#89d3ef;z-index:2147483610}
+:is(#community,#networkHold) section{
+ display:flex;flex-direction:column;max-height:calc(93 * var(--uh));width:min(680px,84%);min-width:min(470px,100%);max-width:100%;
+ box-sizing:border-box;background:#fff1bd;border-radius:24px;overflow:hidden;box-shadow:0 6px #e6bd70,0 12px 34px #28475a47}
+#networkHold section{padding:22px}
+#community header,.psRow,.psNav,#community footer,.psChips{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+#community header{background:#94daf2;padding:7px 12px;flex-wrap:nowrap}
+#community strong,#networkHold strong{font-size:1.34em;text-align:center;flex:1;overflow-wrap:anywhere}
+.psBody{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;touch-action:pan-y;padding:10px 15px 16px;text-align:center}
+#community [role=status]:not(:empty){padding:8px 14px;background:#ffd7b7;text-align:center}
+.psRow{background:#fffbeb;margin:7px 0;padding:8px 10px;border-radius:18px;text-align:left}
+.psRow span,#community label{min-width:0;flex:1 1 126px;overflow-wrap:anywhere}
+#community label{display:block;margin:5px auto;max-width:420px;text-align:left}
+#community small{display:block;font-size:.89em}
+#community p,#community h3{margin:.45em 0}
+:is(#community,#networkHold) button,#community input,#community select{font:600 max(16px,1em)/1.12 Fredoka,sans-serif;color:inherit;border:0;min-height:44px;box-sizing:border-box;max-width:100%;padding:8px 14px;border-radius:18px;background:#ffde83;box-shadow:0 3px #dbab50;margin:3px;touch-action:manipulation}
+#community select,#community input{background:white;border:2px solid #efce8a;border-radius:13px;box-shadow:none;width:100%;margin:2px 0;font-size:16px;user-select:text;-webkit-user-select:text}
+#community input[type=checkbox]{width:24px;vertical-align:middle}
+#community select{width:auto;min-width:0;max-width:100%}
+#community button.green{background:#87ddbf;box-shadow:0 3px #51ad92;color:#245746}
+#community button.blue{background:#afe6fa;box-shadow:0 3px #69b7d4}
+#community button.red{background:#ffad94;box-shadow:0 3px #dd7c60}
+#community header button{background:#fff9dc;box-shadow:0 3px #70b4d1}
+#community button:active{transform:translateY(2px);box-shadow:none}
+#community canvas{position:static;display:block;width:210px;height:auto;margin:auto;background:white;border-radius:10px;image-rendering:pixelated}
+#community .psRow>img,#community .psRow>.cbad{width:55px;height:55px;object-fit:contain;border-radius:16px}
+.psChips b{background:#b8e7f6;padding:6px 12px;border-radius:15px}
+.psNav{margin:6px 0 12px}.psNav button{min-height:44px;flex:1}
+#community .psChoices{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:9px;text-align:left}
+#community .psLog p{border-radius:16px 16px 16px 4px;max-width:83%;width:fit-content;padding:9px 15px;background:#fffdf0;text-align:left;overflow-wrap:anywhere}
+#community .psLog p.mine{background:#b4e8d4;margin-left:auto;border-radius:16px 16px 4px}
+@media(max-height:390px),(max-width:430px){#community section{width:100%}#community header{padding:3px 10px}.psBody{padding:6px 10px 13px}#community .psRow{gap:4px;padding:6px}}
+
+#community .psBody input,#community .psBody select{min-width:0;max-width:100%;margin-inline:0}
+#community .psBody select{width:clamp(130px,48%,320px)}
+#community .psBody button{white-space:normal;overflow-wrap:anywhere;max-width:calc(100% - 6px)}
+#community .psChoices small{overflow-wrap:anywhere}
+#community header strong{min-width:0}
+#community header button{margin:0;padding:6px 11px}
+#community :focus-visible{outline:3px solid #28799b;outline-offset:2px}
