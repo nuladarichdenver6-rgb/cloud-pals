@@ -8,6 +8,7 @@ const PalSafety=(()=>{
    if(stopped||document.hidden)return;
    if(polling){rerun=true;return}polling=true;
    try{const r=await Account.rpc('safety',{s:Account.session,act:'gate',x:{device:device()}});
+   if(!r.e)ManualRecovery.alertBadge(r.valid?r.alert:null);
    if(r.e==='network'){
      stopped=true;close();const h=document.getElementById('networkHold');h.hidden=false;
      h.innerHTML=`<section><strong>Network blocked</strong><p>Cloud Pals is unavailable on this connection${r.until?' until '+esc(new Date(r.until).toLocaleString()):''}.</p><button>Check again</button></section>`;h.querySelector('button').onclick=()=>location.reload()
@@ -55,6 +56,7 @@ const PalSafety=(()=>{
      }catch{return false}
    }
    let local=false,direct=false;
+   const manual=ManualRecovery.flow({call,remember,forget,begin,temporary,finish,question});
    function begin(){
      const saved=pending();
      show('Find your account',btn=>(saved?btn('Resume request',()=>resume(done),'blue'):'')+field('name','Username',20,'text',name)+btn('Continue',()=>{
@@ -63,7 +65,7 @@ const PalSafety=(()=>{
        show('Choose your account',b=>`<p>There’s a save for <b>${esc(name)}</b> in this browser.</p>
         <footer>${b('Reset Password',()=>startChecks(true),'green')}${b('Use online account',()=>startChecks(false),'blue')}</footer>
         <small>Reset this device-only save with its recovery code. Choose online only for a separate cloud account.</small>`,begin)
-     },'green'))
+     },'green')+btn('Confirm a request',()=>ManualRecovery.link(device,begin,false,val('name')),'blue')+'<small>Use this browser to confirm a reset started on another device.</small>')
    }
    function startChecks(onDevice){
      local=onDevice;direct=false;delete ticket.id;return challenge()
@@ -99,13 +101,14 @@ const PalSafety=(()=>{
      page(0);if(retry)say('That set didn’t match or expired. Try this one.')
    }
    function choices(){show('Forgot password',btn=>`<div class="psChoices">
-     ${btn('Reset Password',async()=>{if(direct)return finish(true);const r=await call('staff');if(r)wait('',r.code,remember(r.until))},'green')}<small>${direct?'Use your saved code for this protected account.':'Ask staff for help. New browsers need your recovery code after approval.'}</small>
+     ${btn('Reset Password',async()=>{if(direct)return finish(true);const r=await call('staff');if(r)wait('',r.code,remember(r.until))},'green')}<small>${direct?'Use your saved code for this protected account.':'Ask staff for help, then verify ownership.'}</small>
      ${btn('Enter The Code',()=>finish(true),'blue')}<small>Use your saved recovery code.</small>
-     ${btn('Use another device',async()=>{const r=await call('pair');if(r)wait(r.pin)})}<small>Approve from a device that’s still signed in.</small></div>`,begin)}
+     ${btn('Use another device',async()=>{const r=await call('pair');if(r)wait(r.pin)})}<small>Approve from a device that’s still signed in.</small>
+     ${direct?'':btn('Manual recovery',()=>manual.form(choices),'blue')+'<small>No code? Use a previous browser or a recovery friend.</small>'}</div>`,begin)}
    function wait(pin,code,stored=false){
      show('Waiting for approval',()=>pin?`<strong>${esc(pin)}</strong><p>Open Settings → Account → Approve a device on your signed-in device. Keep this number private.</p>`:
-       `<b>Request sent for ${esc(name)}</b><p>${stored?'Return to this browser to finish.':'Keep this screen open.'} Requests last 12 minutes from the human check.</p>
-       <small>${code?'Have your recovery code ready.':'We’ll check your past play or your saved recovery code.'}</small>`,begin);
+       `<b>Checking the request for ${esc(name)}</b><p>${stored?'Return to this browser to finish.':'Keep this screen open.'}${prior?'':' Requests last 12 minutes from the human check.'}</p>
+       <small>${prior?'Checking your latest status…':code?'Have your recovery code ready, or choose manual recovery after approval.':'We’ll check your past play or your saved recovery code.'}</small>`,begin);
      const check=async()=>{
        if(document.hidden){after(2000,check);return}
        const v=PalSheet.version,r=await call('status');
@@ -115,6 +118,7 @@ const PalSafety=(()=>{
          else if(q('[role=status]').textContent===errors.expired)forget();
          return
        }
+       if(r.manual)return manual.status(r);
        if(r.stage==='ready')return pin?finish(false):finish(false,'');
        if(r.stage==='check')return prove(r);
        if(r.stage==='waiting'||r.stage==='pair')return after(5000,check);
@@ -134,6 +138,7 @@ const PalSafety=(()=>{
      show('Confirm ownership',btn=>`<b>Reset approved for ${esc(name)}</b>
        <div class="proofFields">${useCode?field('code','Saved recovery code',32):prompts.map(question).join('')}</div>
        <footer>${!useCode?btn('Use my code',()=>prove(r,true),'blue'):!r.code&&prompts.length===2?btn('Answer questions',()=>prove(r,false),'blue'):''}
+       ${btn('Lost my code',()=>manual.form(()=>prove(r,useCode)))}
        ${btn('Confirm',async()=>{
          const answers=Object.fromEntries((useCode?['code']:prompts).map(k=>[k,val(k)]));
          if(Object.values(answers).some(a=>!a))return say(useCode?'Enter your recovery code.':'Choose both answers.');
@@ -178,15 +183,15 @@ const PalSafety=(()=>{
    },'green'),code&&!local?choices:begin)}
    if(prior){ticket.id=prior.id;wait('',false,true)}else begin()
  }
- return{recover,resume,start,gate,allow,get stopped(){return stopped}};
+ return{recover,resume,start,gate,allow,device,get stopped(){return stopped}};
 })();
 const SafetyDesk=(()=>{
  const {show,esc,field,val,say,q,rpc}=PalSheet,call=(a,x)=>Guard.pre?(say('Exit pretend mode first.'),null):rpc('safety',a,x);
  const row=s=>'<div class="psRow">'+s+'</div>',date=d=>d?esc(new Date(d).toLocaleString()):'Permanent';
- function home(){const owner=StaffAccess.role()==='owner';show('Player safety',btn=>btn('Recovery & logo requests',queue,'green')+(owner?btn('Network bans & history',history,'blue')+row(field('user','Player username')+btn('Find player',()=>lookup(val('user')))):'')+'<p>Approval still requires proof of ownership. New browsers need the saved code.</p>');if(owner)PlayerSearch.field(q('[name=user]'),{pick:lookup})}
+ function home(){const owner=StaffAccess.role()==='owner';show('Player safety',btn=>btn('Recovery & logo requests',queue,'green')+(owner?btn('Manual requests',()=>ManualRecovery.desk(home),'blue')+btn('Network bans & history',history,'blue')+row(field('user','Player username')+btn('Find player',()=>lookup(val('user')))):'')+'<p>Approval still requires proof of ownership. Manual recovery needs owner review.</p>');if(owner)PlayerSearch.field(q('[name=user]'),{pick:lookup})}
  async function queue(){const r=await call('queue');if(!r)return;
    const act=async(a,id)=>{if(await call(a,{id}))return queue()};
-   show('Review requests',btn=>btn('Refresh',queue)+'<h3>Account recovery</h3>'+(r.requests.map(t=>row(`<span>${esc(t.n)}<small>${t.known?'Recognized browser':'New browser · code required'}</small><small>Expires ${date(t.until)}</small></span>`+btn('Approve',()=>act('approve',t.id),'green')+btn('Decline',()=>act('deny',t.id)))).join('')||'<p>No requests.</p>')+'<h3>Logos</h3>'+(r.logos.map(t=>row(`<img alt="Submitted logo" src="${Logo.url(t.logo,144)}"><span>${esc(t.n)}</span>`+btn('Keep',()=>act('safe',t.id),'green')+btn('Replace',()=>act('replace',t.id)))).join('')||'<p>No logos waiting.</p>'),home)
+   show('Review requests',btn=>btn('Refresh',queue)+'<h3>Account recovery</h3>'+(r.requests.map(t=>row(`<span>${esc(t.n)}<small>${t.known?'Recognized browser':'New browser · code or manual review'}</small><small>Expires ${date(t.until)}</small></span>`+btn('Approve',()=>act('approve',t.id),'green')+btn('Decline',()=>act('deny',t.id)))).join('')||'<p>No requests.</p>')+'<h3>Logos</h3>'+(r.logos.map(t=>row(`<img alt="Submitted logo" src="${Logo.url(t.logo,144)}"><span>${esc(t.n)}</span>`+btn('Keep',()=>act('safe',t.id),'green')+btn('Replace',()=>act('replace',t.id)))).join('')||'<p>No logos waiting.</p>'),home)
  }
  async function history(){const r=await call('bans');if(!r)return;
    show('Network bans',btn=>(r.bans.map(t=>row(`<span>${esc(t.n)} · ${date(t.until)}<small>${esc(t.why)}</small></span>`+btn('Lift ban',()=>show('Lift this ban?',go=>go('Lift ban',async()=>{if(await call('lift',{id:t.id}))return history()},'green'),history)))).join('')||'<p>No active bans.</p>')+'<h3>Recent decisions</h3>'+r.audit.map(t=>row(`<span>${esc(t.action)} · ${esc(t.n)}<small>${date(t.at)} ${esc(t.why)}</small></span>`)).join(''),home)

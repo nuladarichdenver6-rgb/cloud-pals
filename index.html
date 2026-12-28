@@ -71,7 +71,7 @@ const DIVEW=/^(Dive|Build|Down|Blow|Dash|Duck|Fast)$/,hw=(t,g)=>{if(TOUCH||!t||t
 const keyNow=id=>{const o=KEYS0.find(k=>k[0]===id);return window.myKeys&&window.myKeys()[id]||o[1]},keyName=k=>({' ':'Space',shift:'Shift',control:'Ctrl',alt:'Alt',enter:'Enter',tab:'Tab',arrowup:'Up',arrowdown:'Down',arrowleft:'Left',arrowright:'Right',backspace:'Back'}[k]||(k.length===1?k.toUpperCase():k[0].toUpperCase()+k.slice(1)));
 const stdKey=e=>{const k=e.key.toLowerCase(),o=KEYS0.find(x=>keyNow(x[0])===k);return o?o[1]:KEYS0.some(x=>x[1]===k)?'':k};
 </script>
-<link rel="stylesheet" href="sky.css?v=c5b00818abc2"><link rel="stylesheet" href="community.css?v=952503c11a26"></head><body>
+<link rel="stylesheet" href="sky.css?v=c5b00818abc2"><link rel="stylesheet" href="community.css?v=fc3f21a242ec"></head><body>
 <canvas id="c" aria-hidden="true"></canvas>
 <noscript><div style="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;text-align:center;background:#bfe6fb;color:#5a3418;font:700 20px/1.5 system-ui,sans-serif">This viewer can only show a picture of the page, so the game can't start here. Open it from your website link in Safari.</div></noscript>
 <div id="oops" hidden style="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;text-align:center;background:#bfe6fb;color:#5a3418;font:700 20px/1.5 system-ui,sans-serif"></div>
@@ -220,13 +220,14 @@ else{
 <script src="sky-styles.js?v=608eed396619"></script>
 <script src="sky-fx.js?v=dea4f77f33b0"></script>
 <script src="tower.js?v=b71b05fad4a4"></script>
-<script src="pals.js?v=b3f69473f662"></script>
+<script src="pals.js?v=1d8ba97ac810"></script>
 <script src="bots.js?v=3d7c7dc7b365"></script>
 <script src="map-art.js?v=c8baa7631131"></script>
 <script src="world.js?v=cd5e35c7017a"></script>
 <script src="games.js?v=3e0cab7db1e7"></script>
 <script src="player-search.js?v=30ec4ac4af18"></script>
-<script src="community.js?v=921e9d774db7"></script>
-<script src="safety.js?v=759963417fff"></script>
-<script src="menus.js?v=d4fe05ace361"></script>
+<script src="community.js?v=21a59bcb34d4"></script>
+<script src="manual-recovery.js?v=5102c9aebd1f"></script>
+<script src="safety.js?v=dd36a92d22f0"></script>
+<script src="menus.js?v=0eb75b1e1d80"></script>
 </body></html>

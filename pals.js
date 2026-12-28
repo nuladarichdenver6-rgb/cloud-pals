@@ -2305,7 +2305,7 @@ const Account=(()=>{
   if(r.rev===w.rev||!r.save){if(!r.save)note(me.id,{rev:r.rev});tell('ok');later(1500);return'ok'}
   met({e:'rev',rev:r.rev,save:r.save,at:r.at},disk.get(slot())||'{}');return state}
  if(typeof document!=='undefined'){document.addEventListener('visibilitychange',()=>{if(document.hidden)push(true);else if(me&&me.s&&state==='away')push()});addEventListener('pagehide',()=>push(true));addEventListener('online',()=>push())}
- return{plainJS:false,solid,nameSays,passSays,slow,code,rpc,sum,two:null,reason:'',on:f=>hear.push(f),get state(){return state},get online(){return!!(me&&me.s)},get session(){return me&&me.s||null},
+ return{plainJS:false,solid,nameSays,passSays,pre,slow,code,rpc,sum,two:null,reason:'',on:f=>hear.push(f),get state(){return state},get online(){return!!(me&&me.s)},get session(){return me&&me.s||null},
   // the time on the server, so changing the clock of the phone doesn't help. Never earlier than a time we already saw
   now:()=>Math.max(Date.now()+skew,+disk.get('cp_seen')||0),
   get me(){return me},

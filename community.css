@@ -7,7 +7,7 @@
 }
 #networkHold:not([hidden]){background:#89d3ef;z-index:2147483610}
 :is(#community,#networkHold) section{
- display:flex;flex-direction:column;max-height:calc(93 * var(--uh));width:min(680px,84%);min-width:min(470px,100%);max-width:100%;
+ display:flex;flex-direction:column;max-height:min(100%,calc(93 * var(--uh)));width:min(680px,84%);min-width:min(470px,100%);max-width:100%;
  box-sizing:border-box;background:#fff1bd;border-radius:24px;overflow:hidden;box-shadow:0 6px #e6bd70,0 12px 34px #28475a47}
 #networkHold section{padding:22px}
 #community header,.psRow,.psNav,#community footer,.psChips{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
@@ -67,3 +67,20 @@
 .playerChips button:is(:hover,:focus-visible),#community .playerChips button:is(:hover,:focus-visible){background:#97e2c5;box-shadow:0 3px #4daa87}
 #fres:empty{display:none}
 #fsmsg{height:auto;white-space:normal}
+
+#community .recoveryNote{background:#fffbeb;border-radius:18px;margin:7px auto;padding:12px 14px;overflow-wrap:anywhere}
+#community .recoveryNote b{font-size:1.1em}
+#community .recoverySteps{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+#community .recoverySteps span{padding:5px 9px;border-radius:13px;font-size:.9em;background:#ffdfa0}
+#community .recoverySteps .done{background:#b4edd8;color:#205844}
+#community .recoverySteps .here{background:#b7ecff;color:#205073;box-shadow:inset 0 -3px #75c4df}
+#community .proofFields label select{width:100%;text-overflow:ellipsis}
+#community .recoveryNote .onePass{letter-spacing:.11em;background:#d5f4ff;color:#184f65}
+#recoveryAlert{display:none}
+body[data-view=home] #recoveryAlert{display:block;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sab,0px) + 8px);z-index:2147483000;max-width:65%;min-height:44px;font-size:16px;padding:6px 15px}
+@media(max-height:420px){
+ #community .recoveryNote{padding:7px 10px;margin:5px auto}
+ #community .recoveryNote p{margin:.28em 0}
+ #community .recoveryNote .onePass{margin:4px auto;padding:6px}
+ #community .recoverySteps span{padding:4px 8px}
+}
