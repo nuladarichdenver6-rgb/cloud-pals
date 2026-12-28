@@ -45,3 +45,11 @@
 #community header strong{min-width:0}
 #community header button{margin:0;padding:6px 11px}
 #community :focus-visible{outline:3px solid #28799b;outline-offset:2px}
+
+/* Keep answer positions aligned with the four shapes, even in rotated landscape. */
+#community .proofCard{text-align:center}
+#community .proofCard canvas,#community .proofIndex{width:min(254px,90%);margin:5px auto}
+#community .proofIndex{display:grid;grid-template-columns:repeat(4,1fr);margin-top:-4px;font-weight:bold}
+#community .proofCard footer{gap:4px}
+#community .proofCard button{min-width:45px;font-size:17px}
+#community .proofCard input{max-width:144px;text-align:center;letter-spacing:.22em;font-weight:bold}

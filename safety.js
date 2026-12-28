@@ -2,57 +2,78 @@
 const PalSafety=(()=>{
  const {show,close,esc,field,val,say,q,after,rpc,errors}=PalSheet;
  const hex=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
- let stopped=false,dev='',polling=false;
+ let stopped=false,dev='',polling=false,rerun=false;
  function device(){if(!dev){dev=hex();try{const old=localStorage.getItem('cp_device_proof');if(/^[0-9a-f]{64}$/.test(old))dev=old;else localStorage.setItem('cp_device_proof',dev)}catch{}}return dev}
  async function gate(){
-   if(stopped||polling||document.hidden)return;polling=true;
+   if(stopped||document.hidden)return;
+   if(polling){rerun=true;return}polling=true;
    try{const r=await Account.rpc('safety',{s:Account.session,act:'gate',x:{device:device()}});
    if(r.e==='network'){
      stopped=true;close();const h=document.getElementById('networkHold');h.hidden=false;
      h.innerHTML=`<section><strong>Network blocked</strong><p>Cloud Pals is unavailable on this connection${r.until?' until '+esc(new Date(r.until).toLocaleString()):''}.</p><button>Check again</button></section>`;h.querySelector('button').onclick=()=>location.reload()
-   }}finally{polling=false}
+   }}finally{polling=false;if(rerun){rerun=false;gate()}}
  }
  function start(){gate();setInterval(gate,65000);document.addEventListener('visibilitychange',gate)}
  function allow(){show('Approve a device',btn=>'<p>Only enter a number shown on your own device. This lets it change your password.</p>'+field('pin','Six digits',6)+btn('Approve my device',async()=>{if(await rpc('safety','allow',{device:device(),pin:val('pin')}))show('Device approved',()=>'<p>Finish on the other device.</p>')},'green'));q('input').inputMode='numeric'}
  function recover(name,done){
    const ticket={device:device(),key:hex()},call=(a,x)=>rpc('safety',a,{...ticket,...x});
    const begin=()=>show('Find your account',btn=>field('name','Username',20,'text',name)+btn('Continue',()=>{name=val('name');if(!name)return say('Enter a username.');return challenge()},'green'));
-   async function challenge(){
+   async function challenge(retry=false){
      const r=await call('puzzle',{name});if(!r)return;
-     show('Human check',btn=>`<canvas width="94" height="28" aria-label="Five digits"></canvas>${field('digits','Type the five numbers',5)}${btn('New numbers',challenge)}${btn('Check',async()=>{
-       const t=await call('solve',{id:r.id,digits:val('digits')});if(!t){if(q('canvas')){await challenge();say('Try again with the new numbers.')}return}ticket.id=t.id;choices()
-     },'green')}`,begin);
-     q('input').inputMode='numeric';const g=q('canvas').getContext('2d');g.fillStyle='#443228';for(let i=0;i<r.pic.length;i++)if(r.pic[i]==='1')g.fillRect(i%94,Math.floor(i/94),1,1)
+     if(!Array.isArray(r.pics)||r.pics.length!==4)return say('Refresh Cloud Pals and try again.');
+     const prompts=['Type the five numbers','How many dots do you see?','Which dot is biggest?','Where is the square?'];
+     const answers=[];
+     function page(i){
+       const title='Human check · '+(i+1)+' of 4';
+       const next=async answer=>{
+         answers[i]=answer;
+         if(i<3)return page(i+1);
+         const version=PalSheet.version;
+         const t=await call('solve',{id:r.id,digits:answers.join('')});
+         if(version!==PalSheet.version)return;
+         if(!t){if(q('[role=status]').textContent===errors.puzzle)await challenge(true);return}
+         ticket.id=t.id;choices()
+       };
+       show(title,btn=>`<div class="proofCard"><b>${prompts[i]}</b>
+        <canvas width="94" height="28" aria-label="${prompts[i]}"></canvas>
+        ${i>1?'<div class="proofIndex" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span></div>':''}
+        <footer>${i?[1,2,3,4].map(n=>{const v=i===1?n+1:n;return btn(String(v),()=>next(v),'green')}).join(''):
+          '<input name="digits" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="Five digits">'+btn('Next',()=>/^[0-9]{5}$/.test(val('digits'))?next(val('digits')):say('Enter all five digits.'),'green')}
+          ${btn('New set',()=>challenge())}</footer></div>`,i?()=>page(i-1):begin);
+       const g=q('canvas').getContext('2d'),pic=r.pics[i];g.fillStyle=i?'#226aa2':'#443228';
+       for(let p=0;p<pic.length;p++)if(pic[p]==='1')g.fillRect(p%94,Math.floor(p/94),1,1)
+     }
+     page(0);if(retry)say('That set didn’t match or expired. Try this one.')
    }
    function choices(){show('Forgot password',btn=>`<div class="psChoices">
-     ${btn('Reset Password',async()=>{if(await call('staff'))wait()},'green')}<small>Ask staff for help on a device you used before.</small>
+     ${btn('Reset Password',async()=>{const r=await call('staff');if(r)wait('',r.code)},'green')}<small>Ask staff on any device. New devices need your recovery code after approval.</small>
      ${btn('Enter The Code',()=>finish(true),'blue')}<small>Use your saved recovery code.</small>
      ${btn('Use another device',async()=>{const r=await call('pair');if(r)wait(r.pin)})}<small>Approve from a device that’s still signed in.</small></div>`,begin)}
-   function wait(pin){
-     show('Waiting for approval',()=>pin?`<strong>${esc(pin)}</strong><p>On your other device, open Settings → Account and choose Approve a device. Keep this number private.</p>`:'<p>Staff can now review your request. Keep this screen open. Requests expire in 12 minutes.</p>',begin);
+   function wait(pin,code){
+     show('Waiting for approval',()=>pin?`<strong>${esc(pin)}</strong><p>On your other device, open Settings → Account and choose Approve a device. Keep this number private.</p>`:'<p>Request sent to staff. Keep this screen open.</p><p>'+(code?'Get your saved recovery code ready for this new browser.':'After approval, confirm your last pal.')+'</p><small>Requests expire 12 minutes after the human check.</small>',begin);
      const check=async()=>{const r=await call('status');if(!r)return;
        if(r.stage==='ready')return finish(false);if(r.stage==='denied')return say('Request declined. Try your recovery code.');
-       if(r.stage==='check')return verify();after(5000,check)};
+       if(r.stage==='check')return r.code?finish(true,true):verify();if(r.stage==='expired')return say(errors.expired);after(5000,check)};
      after(3000,check)
    }
    function verify(){show('One last check',btn=>`<p>Which pal did you last wear?</p><select name="pal" aria-label="Last pal"><option value="">Pick a pal</option>${ALL.filter(p=>p.kind==='pal').map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>${btn('Confirm',async()=>{if(val('pal')&&await call('verify',{pal:val('pal')}))finish(false)},'green')}`,begin)}
-   function finish(code){show('New password',btn=>(code?field('code','Recovery code',32):'')+field('pw','New password',80,'password')+field('again','Type it again',80,'password')+btn('Save password',async()=>{
+   function finish(code,approved=false){show('New password',btn=>(approved?'<p>Staff approved your request. Enter your saved code to prove this account is yours.</p>':'')+(code?field('code','Recovery code',32):'')+field('pw','New password',80,'password')+field('again','Type it again',80,'password')+btn('Save password',async()=>{
      const p=q('[name=pw]').value,why=Account.passSays(p,name);if(why)return say(why);
      if(q('[name=again]').value!==p)return say('Passwords don’t match.');
      const r=await Account.recoverVerified(name,{...ticket,code:code?val('code'):null},p);
      if(!r.ok)return say(errors[r.e]||r.why||'Try again.');close();done(r)
-   },'green'),code?choices:begin)}
+   },'green'),code&&!approved?choices:begin)}
    begin()
  }
- return{recover,start,allow,get stopped(){return stopped}};
+ return{recover,start,gate,allow,get stopped(){return stopped}};
 })();
 const SafetyDesk=(()=>{
  const {show,esc,field,val,say,q,rpc}=PalSheet,call=(a,x)=>Guard.pre?(say('Exit pretend mode first.'),null):rpc('safety',a,x);
  const row=s=>'<div class="psRow">'+s+'</div>',date=d=>d?esc(new Date(d).toLocaleString()):'Permanent';
- function home(){const owner=StaffAccess.role()==='owner';show('Player safety',btn=>btn('Recovery & logo requests',queue,'green')+(owner?btn('Network bans & history',history,'blue')+row(field('user','Player username')+btn('Find player',()=>lookup(val('user')))):'')+'<p>Approving recovery still requires a check on the original device.</p>')}
+ function home(){const owner=StaffAccess.role()==='owner';show('Player safety',btn=>btn('Recovery & logo requests',queue,'green')+(owner?btn('Network bans & history',history,'blue')+row(field('user','Player username')+btn('Find player',()=>lookup(val('user')))):'')+'<p>Approval still requires proof of ownership. New browsers need the saved code.</p>')}
  async function queue(){const r=await call('queue');if(!r)return;
    const act=async(a,id)=>{if(await call(a,{id}))return queue()};
-   show('Review requests',btn=>btn('Refresh',queue)+'<h3>Account recovery</h3>'+(r.requests.map(t=>row(`<span>${esc(t.n)}<small>Expires ${date(t.until)}</small></span>`+btn('Approve',()=>act('approve',t.id),'green')+btn('Decline',()=>act('deny',t.id)))).join('')||'<p>No requests.</p>')+'<h3>Logos</h3>'+(r.logos.map(t=>row(`<img alt="Submitted logo" src="${Logo.url(t.logo,144)}"><span>${esc(t.n)}</span>`+btn('Keep',()=>act('safe',t.id),'green')+btn('Replace',()=>act('replace',t.id)))).join('')||'<p>No logos waiting.</p>'),home)
+   show('Review requests',btn=>btn('Refresh',queue)+'<h3>Account recovery</h3>'+(r.requests.map(t=>row(`<span>${esc(t.n)}<small>${t.known?'Recognized browser':'New browser · code required'}</small><small>Expires ${date(t.until)}</small></span>`+btn('Approve',()=>act('approve',t.id),'green')+btn('Decline',()=>act('deny',t.id)))).join('')||'<p>No requests.</p>')+'<h3>Logos</h3>'+(r.logos.map(t=>row(`<img alt="Submitted logo" src="${Logo.url(t.logo,144)}"><span>${esc(t.n)}</span>`+btn('Keep',()=>act('safe',t.id),'green')+btn('Replace',()=>act('replace',t.id)))).join('')||'<p>No logos waiting.</p>'),home)
  }
  async function history(){const r=await call('bans');if(!r)return;
    show('Network bans',btn=>(r.bans.map(t=>row(`<span>${esc(t.n)} · ${date(t.until)}<small>${esc(t.why)}</small></span>`+btn('Lift ban',()=>show('Lift this ban?',go=>go('Lift ban',async()=>{if(await call('lift',{id:t.id}))return history()},'green'),history)))).join('')||'<p>No active bans.</p>')+'<h3>Recent decisions</h3>'+r.audit.map(t=>row(`<span>${esc(t.action)} · ${esc(t.n)}<small>${date(t.at)} ${esc(t.why)}</small></span>`)).join(''),home)

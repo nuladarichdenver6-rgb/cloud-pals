@@ -67,26 +67,49 @@ const PalStudio=(()=>{
  }
  const urls=new Map();
  function artURL(n){if(!urls.has(n))urls.set(n,icon(n).toDataURL());return urls.get(n)}
- let shelf=0,chosen=null,confirm='',pending=false;
- function show(B,preview){
-  const price=x=>Offers.price(x.dia?'mode':'acc',x.cost);
+ // Independent of the older accessory and hair timers. No item is removed from the save.
+ const lifetime=48*3600000;
+ function start(){
+  if(!Number.isSafeInteger(S.skyLaunch)||S.skyLaunch<1||S.skyLaunch>Date.now()){
+   S.skyLaunch=Date.now();keep()
+  }
+ }
+ const left=()=>Math.max(0,S.skyLaunch+lifetime-Date.now());
+ const live=()=>!S.skyLaunch||left()>0;
+ // Step through all motifs in a stable order. The two pools never overlap.
+ const wheel=[...catalog.values()].map((_,i,all)=>all[(i*37)%all.length]);
+ const daily=wheel.slice(0,80),weekly=wheel.slice(80);
+ function rotation(key){
+  if(live())return [];
+  const day=key==='d',pool=day?daily:weekly,n=day?4:3;
+  const epoch=day?Market.dayN():Boxes.week();
+  return Array.from({length:n},(_,i)=>pool[((epoch*n+i)%pool.length+pool.length)%pool.length])
+ }
+ const offered=x=>live()||rotation('d').includes(x)||rotation('w').includes(x);
+ const price=x=>Offers.price(x.dia?'mode':'acc',x.cost);
+ function tiles(items,selected){
+  return '<div class="skyTiles">'+items.map(q=>`<button data-sky="${q.id}" aria-pressed="${selected===q}" style="--wash:${q.k===3?q.tint[0]:colors[q.motif][0]+'44'}"><img alt="" src="${artURL(q.motif)}"><b>${q.name}</b><span>${S.sky[q.k]===q.id?'Wearing':has(q)?'Owned':(q.dia?gem:coin)+price(q).toLocaleString()}</span></button>`).join('')+'</div>'
+ }
+ let pending=false;
+ function show(B,preview,first,source,back){
+  let chosen=first,confirm='';
   function draw(reset=false){
-   if(!chosen||chosen.k!==shelf)chosen=rows[shelf].find(x=>S.sky[shelf]===x.id)||rows[shelf][0];
-   const x=chosen,owned=has(x),active=S.sky[shelf]===x.id,cost=price(x),yes=confirm===x.id+'/'+cost;
+   const items=source();
+   if(!items.includes(chosen)){back();return}
+   const x=chosen,owned=has(x),active=S.sky[x.k]===x.id,cost=price(x),yes=confirm===x.id+'/'+cost;
    const y=reset?0:B.scrollTop;
-   const tabScroll=B.querySelector('.skyTabs')?.scrollLeft||0;
-   B.innerHTML=`<div class="studio"><div class="studioTop"><div class="skyTabs">${shelves.map((n,i)=>`<button data-shelf="${i}" aria-pressed="${i===shelf}">${n}</button>`).join('')}</div>
-   <div class="skyBuy"><strong>${x.name}</strong><button data-action>${active?'Take off':owned?'Wear it':(yes?'Confirm ':'Get ')+(x.dia?gem:coin)+cost.toLocaleString()}</button></div></div>
-   <div class="skyTiles">${rows[shelf].map(q=>`${shelf===3&&q.i%6===0?'<strong>'+['Spring','Summer','Autumn','Winter'][q.i/6]+'</strong>':''}<button data-sky="${q.id}" aria-pressed="${x===q}" style="--wash:${shelf===3?q.tint[0]:colors[q.motif][0]+'44'}"><img alt="" src="${artURL(q.motif)}"><b>${q.name}</b><span>${S.sky[shelf]===q.id?'Wearing':has(q)?'Owned':(q.dia?gem:coin)+price(q).toLocaleString()}</span></button>`).join('')}</div></div>`;
+   B.innerHTML=`<div class="studio"><div class="studioTop">
+    <div class="skyBuy"><button data-return aria-label="Back to accessories">‹</button><strong>${x.name}</strong><button data-action>${active?'Take off':owned?'Wear it':(yes?'Confirm ':'Get ')+(x.dia?gem:coin)+cost.toLocaleString()}</button></div>
+    </div>${tiles(items,x)}</div>`;
    B.scrollTop=y;
-   B.querySelector('.skyTabs').scrollLeft=tabScroll;
+   B.querySelector('[data-return]').onclick=back;
    preview(x,clean(S.sky).map((id,k)=>k===x.k?x.id:id));
-   B.querySelectorAll('[data-shelf]').forEach(b=>b.onclick=()=>{shelf=+b.dataset.shelf;confirm='';draw(true)});
    B.querySelectorAll('[data-sky]').forEach(b=>b.onclick=()=>{chosen=catalog.get(b.dataset.sky);confirm='';Snd.play('tap');draw()});
    const b=B.querySelector('[data-action]');
    b.onclick=async()=>{
-    if(pending)return;
-    if(!owned){
+    if(pending||!b.isConnected||!source().includes(x))return;
+    if(!owned&&!has(x)){
+     if(!offered(x)){toast('This style has left the shelf.');back();return}
      if(!yes||price(x)!==cost){confirm=x.id+'/'+price(x);draw();return}
      pending=true;
      try{
@@ -96,7 +119,7 @@ const PalStudio=(()=>{
        if(!has(x)){S.coins-=cost;S.skyHave.push(x.id);keep()}
       }
      }finally{pending=false;confirm='';if(b.isConnected&&chosen===x)draw()}
-     if(!has(x)||chosen!==x||view!=='market'||!B.querySelector('.studio'))return
+     if(!has(x)||chosen!==x||view!=='market'||!B.querySelector('.studio')||!source().includes(x))return
     }
     S.sky[x.k]=active?'':x.id;keep();paint();Snd.play('ding');confirm='';draw();
     if(active)preview(null,clean(S.sky))
@@ -104,5 +127,5 @@ const PalStudio=(()=>{
   }
   confirm='';draw(true);Modes.sync()
  }
- return{catalog,rows,colors,icon,get,show,clean,restore,mend}
+ return{start,live,left,rotation,tiles,shelves,has,offered,catalog,rows,colors,icon,get,show,clean,restore,mend}
 })();

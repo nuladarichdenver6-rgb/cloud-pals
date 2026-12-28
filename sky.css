@@ -40,7 +40,21 @@ body[data-view=tower] #hero{pointer-events:none}
 
 
 body[data-view=tower] #top{display:none!important}
-#mkbody .toStudio{width:100%;padding:8px 14px;display:flex;align-items:center;gap:10px;border-radius:18px;background:#d5f3ff;font-size:23px}
-.toStudio span{text-align:left;flex:1;font-size:18px}
-.toStudio small{display:block;margin-top:3px;font-size:14px;font-weight:500}
-.toStudio .ic{width:36px;height:36px}
+.skyWardrobe{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;border-radius:16px;background:#c4eefb;color:#63391f;font-size:clamp(15px,1.9vw,19px)}
+.skyWardrobe .ic{width:27px;height:27px}
+.skyWardrobe span{font-size:23px}
+.skyTiles svg,.skyTiles .ic{width:1.2em;height:1.2em}
+.skyTiles{padding-bottom:8px}
+.skyTiles button{min-width:0;overflow-wrap:anywhere}
+.skyBuy [data-return]{min-width:44px;font-size:24px;background:#ffe196}
+.skyBuy strong{line-height:1.1;overflow-wrap:anywhere}
+.skyBuy [data-action]{flex-shrink:0}
+#mktabs .msm{display:none}
+#mktabs .mlg{display:inline}
+.studio{container-type:inline-size}
+@container (max-width:324px){
+ .skyBuy{display:grid;grid-template-columns:44px minmax(0,1fr);gap:3px 8px;padding:0}
+ .skyBuy [data-return]{grid-row:1/3;height:100%}
+ .skyBuy strong{font-size:15px;text-align:center}
+ .skyBuy [data-action]{padding:4px 8px}
+}
