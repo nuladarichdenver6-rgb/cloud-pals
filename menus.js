@@ -4580,7 +4580,35 @@ const Fun=(()=>{
  function code(raw){const t=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,20),now=Date.now();if(rest>now)return['no',`Take a short break. Try again in ${Math.ceil((rest-now)/1000)} seconds`];if(!t)return['no','Type a code first'];const k=mash(t),g=Object.prototype.hasOwnProperty.call(CODES,k)&&CODES[k];
   if(!g){if(++bad>=5){bad=0;rest=now+3e4}return['no','That is not a code']}if(S.codes.includes(k))return['no','You already used this code'];bad=0;S.codes.push(k);earn(g.c,10,`${g.c} coins`);return['ok',`It works! ${g.c} coins`]}
  let said=['',''];const codeBox=()=>`<form id="cform" class="cform">${Icons.img('gift2')}<label for="cinp">Type a secret code</label><input type="text" id="cinp" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="puff mint big">Use code</button><p id="cmsg" role="status" class="${said[0]}">${said[1]||'Each code works once.'}</p></form>`;
- const codeWire=()=>{const f=$('cform');if(f)f.onsubmit=e=>{e.preventDefault();const w=$('cinp').value;said=code(w);if(said[1]==='That is not a code'&&Account.online){const n=$('cform').querySelector('button');n.disabled=true;Live.code(w).then(r=>{if(r[0]==='ok'){bad=0;Snd.play('win')}else Snd.play('no');said=r;if($('cform'))draw();rest1()});return}if(said[0]==='no')Snd.play('no');draw();rest1()}};let r1=0;const rest1=()=>{clearTimeout(r1);r1=setTimeout(()=>said=['',''],6000)};
+ let sending=false;
+ function codeWire(){
+  const form=$('cform');
+  if(!form)return;
+  const input=$('cinp'),button=form.querySelector('button');
+  button.disabled=sending;
+  if(gearTab==='code'&&GiftLink.draft){
+   input.value=GiftLink.draft;
+   input.oninput=()=>GiftLink.draft=input.value;
+  }
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   if(sending)return;
+   const w=input.value;
+   let result=code(w);
+   if(result[1]==='That is not a code'&&Account.online){
+    sending=button.disabled=true;
+    try{result=await Live.code(w)}
+    finally{sending=button.disabled=false}
+    if(result[0]==='ok'){bad=0;Snd.play('win')}
+   }
+   if(result[0]==='no')Snd.play('no');
+   if(result[0]==='ok')GiftLink.clear();
+   said=result;
+   if($('cform'))draw();
+   rest1();
+  }
+ }
+ let r1=0;const rest1=()=>{clearTimeout(r1);r1=setTimeout(()=>said=['',''],6000)};
  // ---- small moments at home ----
  const M=(c,o)=>X.mat(c,o);
  let sc=null,cam=null,ctx=null,mine=[],taps=[],dizzy=0,dec=null,decId='',visit=null,note=null,nextVisit=26,cakeG=null,glowG=null,tt=0;
@@ -8752,8 +8780,35 @@ addEventListener('keydown',e=>{if(!keyWait)return;if(open!=='gear'){keyWait='';r
 const keyMarks=()=>{for(const[i,k]of[['jump','jump'],['dive','dive'],['usepw','use']])$(i).dataset.k=keyName(keyNow(k))};
 addEventListener('hands',()=>{keyMarks();if(open==='gear')draw();if(Game.on&&Game.W.G&&!$('how').hidden)$('howkeys').innerHTML=UI.keys(Game.W.G)});
 function show(p,deep){if(!deep)stack=[];if(pick&&p!=='item'){pick=null;wear(look())}open=p;document.body.classList.add('win');const s=SIDE.includes(p)&&view==='home';side=s;$('panel').className=s?'side':'mid';$('panel').dataset.p=p;$('panel').style.setProperty('--a',HUE[p][0]);$('panel').style.setProperty('--b',HUE[p][1]);$('veil').classList.toggle('on',!s);for(const i of['dock','corner','fr'])$(i).classList.toggle('away',s);{const i=$('picon'),k=PICON[p];i.hidden=!k;if(k)i.src=Icons.get(p==='admin'&&StaffAccess.role()?StaffAccess.role():k)}backBtn();draw();$('body').scrollTop=0;$('shut').focus({preventScroll:true})}
-function close(q){if(!open)return;stack=[];if(open==='item'||open==='set'||pick)act('');Lobby.face&&Lobby.face(0);nameDone=q?nameDone:null;if(!q)Snd.play('close');open='';scorePage();document.body.classList.remove('win');side=false;if(pick)wear(look());pick=null;$('panel').classList.add('shut');$('veil').classList.remove('on');for(const i of['dock','corner','fr'])$(i).classList.remove('away');if(opener)opener.focus({preventScroll:true});q?Goods.stay():Goods.closed()}
+function close(q){if(!open)return;if(open==='gear')GiftLink.clear();stack=[];if(open==='item'||open==='set'||pick)act('');Lobby.face&&Lobby.face(0);nameDone=q?nameDone:null;if(!q)Snd.play('close');open='';scorePage();document.body.classList.remove('win');side=false;if(pick)wear(look());pick=null;$('panel').classList.add('shut');$('veil').classList.remove('on');for(const i of['dock','corner','fr'])$(i).classList.remove('away');if(opener)opener.focus({preventScroll:true});q?Goods.stay():Goods.closed()}
 let gearTab='sound';
+// A fragment survives sign-in reloads without sending the gift to the web host.
+// Only show the existing form. A scan must never submit a claim.
+const GiftLink=(()=>{
+ let timer,draft='';
+ function clear(){draft='';if($('cinp'))$('cinp').value=''}
+ function check(){
+  clearTimeout(timer);
+  const match=/^#gift=([A-Z0-9]{15})$/.exec(location.hash);
+  if(!match||!Account.me||PalSafety.stopped)return;
+  if(!$('gate').hidden||Tutor.on||(gl&&S.tut!==Tutor.DONE)||view!=='home'||
+     (open&&open!=='gear')||Game.on&&!Game.demo||document.hidden){
+   timer=setTimeout(check,500);
+   return;
+  }
+  if(!Account.online){
+   toast('Sign in to an online account to use this code');
+   return;
+  }
+  draft=match[1];
+  gearTab='code';
+  show('gear');
+  history.replaceState(history.state,'',location.pathname+location.search);
+  requestAnimationFrame(()=>{if(open==='gear'&&gearTab==='code')$('cform')?.scrollIntoView({block:'nearest'})});
+ }
+ addEventListener('hashchange',check);
+ return{check,clear,get draft(){return draft},set draft(value){draft=value}};
+})();
 function draw(){
  $('pcoin').lastChild.textContent=S.coins.toLocaleString();const B=$('body'),F=$('foot'),title=t=>{$('ptitle').textContent=t;$('ptitle').classList.toggle('long',t.length>9)};F.innerHTML='';
  if(PANEL[open])PANEL[open](B,F,title);
@@ -8835,7 +8890,7 @@ function takePhoto(){if(open||snapping||view!=='home')return;snapping=true;opene
 $('panback').onclick=back;keyMarks();Icons.money();Icons.fill();$('shut').onclick=()=>{close();if(Tutor.on)Tutor.did('shut')};$('veil').onclick=()=>{if(!Tutor.on)close()};addEventListener('keydown',e=>{if(Tutor.on)return;if(e.key==='Escape'&&open&&!nameDone&&!/TEXTAREA/.test(document.activeElement.tagName)){if(stack.length)back();else close()}else if(e.key==='Escape'&&open)close()});
 document.body.classList.toggle('calm',S.calm);Snd.song('menu'+S.tune);if(gl){Gfx.set();wear(look());wirePlay();Dig.wire(gl);Boxes.wire(gl);Unbox.wire(gl);Market.wire(gl);Isle.wire();Hand.wire();Desk.wire();Live.prices(ALL,MODES);Talk.wire();Pass.wire();$('passb').onclick=()=>{if(view!=='home'||snapping||open)return;Snd.play('open');Pass.open()}}else $('play').onclick=()=>toast('This game needs a browser with 3D graphics turned on');
 // what happens once someone is logged in
-function begin(){PalSafety.gate();go('home');Pass.turn();if(gl&&S.tut!==Tutor.DONE){Quest.check();Items.check();paint();setTimeout(()=>Tutor.start(),350);return}Quest.check();Items.check();Lobby.retag&&Lobby.retag();if(gl)Net.start();setTimeout(()=>Tutor.quick(),1500);if(gl){Leave.resume();Fun.hello();Pal.start()}if(S.spinMsg){toast(`From the prize wheel: ${S.spinMsg}`);S.spinMsg='';keep()}
+function begin(){PalSafety.gate();go('home');Pass.turn();setTimeout(GiftLink.check,0);if(gl&&S.tut!==Tutor.DONE){Quest.check();Items.check();paint();setTimeout(()=>Tutor.start(),350);return}Quest.check();Items.check();Lobby.retag&&Lobby.retag();if(gl)Net.start();setTimeout(()=>Tutor.quick(),1500);if(gl){Leave.resume();Fun.hello();Pal.start()}if(S.spinMsg){toast(`From the prize wheel: ${S.spinMsg}`);S.spinMsg='';keep()}
  {const m=Boxes.missed();if(m)toast(m);else if(S.movedC>0){const n=S.movedC;setTimeout(()=>{toast(`Your room and garden became Treasure Dig. You got ${n.toLocaleString()} coins back!`)},2600)}if(S.movedC){S.movedC=0;keep()}}
  try{if(sessionStorage.getItem('cp_hello')){sessionStorage.removeItem('cp_hello');act('wave');toast(`Welcome back, ${S.name}!`)}}catch(e){}paint()}
 PalSafety.start();

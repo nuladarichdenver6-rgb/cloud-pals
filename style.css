@@ -949,3 +949,15 @@ html.kidsColors #panel .languageRow{background:#e9ecfc}
  html.localized #lesson.filmActive:not(.showSteps) .lessonCaption:not([hidden]){display:block;line-height:1.18;font-size:15px;text-align:center;padding-top:5px;overflow-wrap:anywhere}
  html.localized #lesson.filmActive:not(.showSteps) .lessonArt{width:min(100%,calc((var(--h) - var(--et) - var(--eb) - 127px)*1.77778))}
 }
+
+/* Codes is the only control on this tab. Use both settings columns. */
+#panel[data-p=gear] .sec>.cform{grid-column:1/-1;min-width:0}
+@media(max-height:480px){
+ .cform input{min-width:0;font-size:clamp(16px,3vw,20px);letter-spacing:.02em}
+ .cform button.big{padding-inline:14px}
+}
+@media(max-width:620px) and (max-height:480px){
+ .cform .ic{display:none}
+ .cform{grid-template-columns:minmax(0,1fr) auto}
+ .cform label,.cform p{grid-column:1/-1}
+}
