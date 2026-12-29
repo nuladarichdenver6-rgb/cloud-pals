@@ -885,3 +885,18 @@ body.pz #big{left:4px;right:auto;top:calc(var(--et) + 100px);width:max(calc(var(
 #adb .split-numbers output{font-weight:700;font-variant-numeric:tabular-nums}
 #adb .split-row input[type=range]{width:100%;min-height:44px;padding:0;margin:0;border:0;background:transparent;accent-color:#188774}
 #adb .split-box [data-status]:empty{display:none}
+
+/* Puff uses the native mouse hotspot. Keep the game's grab handles and text cursors. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html, body {cursor:url("puff/breeze.png") 2 2, auto}
+  body :is(button:enabled, a[href], [role="button"]:not([aria-disabled="true"]), .fwho, .bmk, #mkcategory:enabled, #puz),
+  body[data-view=home] #top :is(#purse,#gems):enabled {
+    cursor:url("puff/sunbeam.png") 2 2, pointer
+  }
+  body :is(button:enabled, a[href], [role="button"]:not([aria-disabled="true"]), .fwho, .bmk, #mkcategory:enabled, #puz):active,
+  body[data-view=home] #top :is(#purse,#gems):enabled:active {
+    cursor:url("puff/pop.png") 2 2, pointer
+  }
+  body :is(button:disabled,[aria-disabled="true"]) {cursor:default}
+  body :is(textarea,input,[contenteditable="true"]) {cursor:auto}
+}
