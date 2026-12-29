@@ -202,21 +202,16 @@ const Lessons=(()=>{
  function replay(){
   if(film)cancelAnimationFrame(film);
   const c=current;c.frame=c.n=-1;
-  const b=$('lessonPlay');b.textContent='Pause';
+  const b=$('lessonPlay');b.hidden=true;
   let last=performance.now();c.ms=0;c.playing=true;
   function step(now){
    film=0;if(c!==current||!c.playing)return;
    if(!document.hidden)c.ms+=Math.min(150,now-last);last=now;
    draw(Math.min(1,c.ms/7500));
    if(c.ms<7500)film=requestAnimationFrame(step);
-   else{b.textContent='Replay';c.playing=false}
+   else{b.hidden=false;c.playing=false}
   }
-  b.onclick=()=>{
-   if(c.ms>=7500){replay();return}
-   c.playing=!c.playing;b.textContent=c.playing?'Pause':'Play';
-   if(c.playing){last=performance.now();film=requestAnimationFrame(step)}
-   else{cancelAnimationFrame(film);film=0}
-  };
+  b.onclick=replay;
   draw(0);film=requestAnimationFrame(step);
  }
  function show(g,from,map){
@@ -235,7 +230,7 @@ const Lessons=(()=>{
   controls(g,art.querySelector('.lessonKeys'));
   current={g,n:-1,frame:-1,still:calm(),lines,art:null,bar:art.querySelector('i')};
   const c=current;
-  const b=document.createElement('button');b.id='lessonPlay';b.className='puff';exit.before(b);
+  const b=document.createElement('button');b.id='lessonPlay';b.className='puff';b.textContent='Replay';b.hidden=true;exit.before(b);
   if(auto){
    box.className='firstLesson';exit.textContent='Skip';exit.onclick=()=>Game.skipIntro();
   }else{
@@ -288,7 +283,7 @@ const Lessons=(()=>{
   e.stopImmediatePropagation();
   if(e.key==='Escape'){e.preventDefault();$('lessonClose').click()}
   if(e.key==='Tab'){
-   const nodes=box.querySelectorAll('button,input'),a=nodes[0],z=nodes[nodes.length-1];
+   const nodes=box.querySelectorAll('button:not([hidden]),input:not([hidden])'),a=nodes[0],z=nodes[nodes.length-1];
    if(e.shiftKey&&document.activeElement===a||!e.shiftKey&&document.activeElement===z){
     e.preventDefault();(e.shiftKey?z:a).focus()
    }

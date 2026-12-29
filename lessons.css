@@ -88,3 +88,8 @@
 #lesson.filmActive:not([hidden]){background:radial-gradient(ellipse at 50% 30%,#a7e2f8,#549acc)}
 #lesson.filmActive .lessonArt{contain:paint}
 #lesson.filmActive video{transform:translateZ(0)}
+
+/* Keep match controls out of the tutorial, including touch targets below the overlay. */
+body:has(#lesson:not([hidden])) :is(#hpause,#hmute){visibility:hidden;pointer-events:none}
+#lesson.filmActive video{pointer-events:none}
+#lessonPlay[hidden]{display:none!important}
