@@ -75,7 +75,7 @@ const DIVEW=/^(Dive|Build|Down|Blow|Dash|Duck|Fast)$/,hw=(t,g)=>{if(TOUCH||!t||t
 const keyNow=id=>{const o=KEYS0.find(k=>k[0]===id);return window.myKeys&&window.myKeys()[id]||o[1]},keyName=k=>({' ':'Space',shift:'Shift',control:'Ctrl',alt:'Alt',enter:'Enter',tab:'Tab',arrowup:'Up',arrowdown:'Down',arrowleft:'Left',arrowright:'Right',backspace:'Back'}[k]||(k.length===1?k.toUpperCase():k[0].toUpperCase()+k.slice(1)));
 const stdKey=e=>{const k=e.key.toLowerCase(),o=KEYS0.find(x=>keyNow(x[0])===k);return o?o[1]:KEYS0.some(x=>x[1]===k)?'':k};
 </script>
-<link rel="stylesheet" href="sky.css?v=c5b00818abc2"><link rel="stylesheet" href="community.css?v=e5993018ba06"><link rel="stylesheet" href="lessons.css?v=1d7ce71c99a6"></head><body>
+<link rel="stylesheet" href="sky.css?v=c5b00818abc2"><link rel="stylesheet" href="community.css?v=1f78220f69ad"><link rel="stylesheet" href="lessons.css?v=1d7ce71c99a6"></head><body>
 <canvas id="c" aria-hidden="true"></canvas>
 <noscript><div style="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;text-align:center;background:#bfe6fb;color:#5a3418;font:700 20px/1.5 system-ui,sans-serif">This viewer can only show a picture of the page, so the game can't start here. Open it from your website link in Safari.</div></noscript>
 <div id="oops" hidden style="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;text-align:center;background:#bfe6fb;color:#5a3418;font:700 20px/1.5 system-ui,sans-serif"></div>
@@ -238,7 +238,7 @@ else{
 <script src="world.js?v=ab155f33a551"></script>
 <script src="games.js?v=0217a3a52c74"></script>
 <script src="player-search.js?v=30ec4ac4af18"></script>
-<script src="community.js?v=319fca092554"></script>
+<script src="community.js?v=da9af336365e"></script>
 <script src="recovery-email.js?v=759e07f7aa20"></script>
 <script src="manual-recovery.js?v=3a3a929f9e95"></script>
 <script src="safety.js?v=92519846ac77"></script>
@@ -248,5 +248,5 @@ else{
 <script src="scout-map.js?v=1195a77d2e12"></script>
 <script src="scout.js?v=be88e8bcea36"></script>
 <script src="scout-model.js?v=678d996e7946"></script>
-<script src="menus.js?v=5f17a26a4872"></script>
+<script src="menus.js?v=b1d4196cae8f"></script>
 </body></html>

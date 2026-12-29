@@ -110,3 +110,13 @@ body[data-view=home] #recoveryAlert{display:block;position:absolute;left:50%;tra
 .skyAwards img{width:26px;height:26px}
 .cgrp button.skyType{background:#97f1dc;color:#294461}
 #calls{max-height:calc(100% - var(--et) - 78px);overflow:auto;touch-action:pan-y}
+
+#community .clubBio{background:#fffbeb;border-radius:18px;padding:10px 14px 13px;margin:8px 0}
+#community .clubBio h3{margin:0 0 6px}
+#community .bioPreview p{white-space:pre-wrap;overflow-wrap:anywhere;text-align:start;max-height:9em;overflow-y:auto;touch-action:pan-y}
+#community .clubBio textarea{box-sizing:border-box;max-width:100%;margin:0 0 5px;padding:9px 12px;font:500 max(16px,1em)/1.25 Fredoka,sans-serif;user-select:text;-webkit-user-select:text;touch-action:pan-y;background:white;border:2px solid #efce8a;border-radius:13px}
+#community .clubBio textarea:focus{outline:3px solid #3186b4}
+#community #bioCount{font-variant-numeric:tabular-nums;margin-inline-end:auto}
+#community .clubBio textarea[aria-invalid=true]{border-color:#b13d2e}
+#community .clubBio textarea[aria-invalid=true]+footer small{color:#a02818;font-weight:650}
+#community .bioSave:disabled{opacity:.55}

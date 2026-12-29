@@ -20,9 +20,9 @@ const PalSheet=(()=>{
      try{await actions[b.dataset.go]()}catch(err){if(v===version)say('Couldn’t finish. Try again.')}finally{b.disabled=false;area.inert=false;delete area.dataset.busy}};
    h.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')close()};
  }
- async function rpc(service,act,x={}){
+ async function rpc(service,act,x={},messages={}){
    const v=version,r=await Account.rpc(service,{s:Account.session,act,x});if(v!==version)return null;
-   if(r.e){say(errors[r.e]||'Please try again.');return null}return r
+   if(r.e){say(messages[r.e]||errors[r.e]||'Please try again.');return null}return r
  }
  return{show,close,esc,field,val,say,q,after,rpc,errors,get version(){return version}};
 })();
@@ -45,11 +45,56 @@ const ClubCabin=(()=>{
    const r=await call('browse',{name,offset});if(!r)return;
    show('Club directory',btn=>row(field('search','Club name',20,'text',name)+btn('Search',()=>browse(val('search')),'green')+btn('Clear',()=>browse()))+(r.rows.filter(c=>PalSocial.directory(c,name)).map(c=>row(card(c)+btn('View',()=>profile(c.id,()=>browse(name,offset)),'blue'))).join('')||'<p>No clubs found.</p>')+pages(btn,offset,r.rows.length,20,n=>browse(name,n)),clubs)
  }
+ // Club descriptions are public. The server checks this club's role again on save.
+ const bioWords={
+  en:['Club description','Edit Club Description','No description yet.','Save','Cancel','Description saved.','Use friendly words and leave out links and contact details.','Someone edited this description. Copy your draft and reopen the club.'],
+  fil:['Paglalarawan ng club','I-edit ang paglalarawan ng club','Wala pang paglalarawan.','I-save','Kanselahin','Na-save na.','Gumamit ng magagalang na salita. Huwag maglagay ng mga link o detalye sa pakikipag-ugnayan.','May nag-edit ng paglalarawan. Kopyahin ang isinulat mo at buksan ulit ang club.'],
+  es:['Descripción del club','Editar descripción del club','Aún no hay descripción.','Guardar','Cancelar','Descripción guardada.','Usa palabras amables y evita enlaces y datos de contacto.','Alguien cambió la descripción. Copia tu texto y vuelve a abrir el club.'],
+  'pt-BR':['Descrição do clube','Editar descrição do clube','Ainda sem descrição.','Salvar','Cancelar','Descrição salva.','Use palavras gentis e evite links e dados de contato.','Alguém alterou a descrição. Copie seu texto e abra o clube de novo.'],
+  fr:['Description du club','Modifier la description du club','Aucune description pour le moment.','Enregistrer','Annuler','Description enregistrée.','Reste aimable et évite les liens et les coordonnées.','La description a changé. Copie ton texte et rouvre le club.'],
+  de:['Clubbeschreibung','Clubbeschreibung bearbeiten','Noch keine Beschreibung.','Speichern','Abbrechen','Beschreibung gespeichert.','Bleib freundlich und lass Links und Kontaktdaten weg.','Die Beschreibung wurde geändert. Kopiere deinen Entwurf und öffne den Club erneut.'],
+  ja:['クラブ紹介','クラブ紹介を編集','紹介文はまだありません。','保存','キャンセル','保存しました。','やさしい言葉を使い、リンクや連絡先は書かないでね。','紹介文が変更されました。下書きをコピーしてクラブを開き直してください。'],
+  ko:['클럽 소개','클럽 소개 수정','아직 소개가 없어요.','저장','취소','저장했어요.','친절한 표현을 사용하고 링크와 연락처는 빼 주세요.','다른 사람이 소개를 수정했어요. 초안을 복사하고 클럽을 다시 열어 주세요.'],
+  'zh-Hans':['俱乐部简介','编辑俱乐部简介','暂无简介。','保存','取消','简介已保存。','请使用友善的语言，请勿填写链接或联系方式。','有人修改了简介。请复制草稿并重新打开俱乐部。'],
+  id:['Deskripsi klub','Edit deskripsi klub','Belum ada deskripsi.','Simpan','Batal','Deskripsi disimpan.','Gunakan kata-kata sopan tanpa tautan atau info kontak.','Deskripsi sudah diubah. Salin drafmu dan buka kembali klub.']
+ };
+ const words=()=>bioWords[PalLanguage.current]||bioWords.en;
+ function description(btn,id,r){
+   const [title,edit,empty,save,cancel,saved,bioText,bioChanged]=words();
+   const preview=()=>q('.clubBio .bioPreview'),form=()=>q('.clubBio .bioForm'),input=()=>q('.clubBio textarea');
+   let previous=r.bio??'';
+   function count(){
+     // PostgreSQL counts Unicode code points, including emoji, not UTF-16 units.
+     const n=Array.from(input().value).length;
+     q('#bioCount').textContent=n+' / 300';
+     input().setAttribute('aria-invalid',String(n>300));
+     q('.bioSave').disabled=n>300;
+   }
+   function toggle(editing){
+     preview().hidden=editing;form().hidden=!editing;
+     if(editing){input().value=previous;input().oninput=count;count()}
+     // The shared sheet makes the buttons inert until the action finishes.
+     after(0,()=>{(editing?input():q('.bioEdit')).focus()})
+   }
+   async function submit(){
+     const name=input().value.trim();
+     const result=await rpc('social','bio',{id,name,previous},{bioText,bioChanged});
+     if(!result?.ok)return;
+     previous=result.bio??name;
+     q('.bioPreview p').textContent=previous||empty;
+     toggle(false);say(saved)
+   }
+   const canEdit=r.editBio??r.owner;
+   return `<div class="clubBio"><h3 id="bioTitle">${esc(title)}</h3>
+    <div class="bioPreview"><p dir="auto" translate="no">${esc(previous||empty)}</p>${canEdit?btn(edit,()=>toggle(true),'blue bioEdit'):''}</div>
+    ${canEdit?`<div class="bioForm" hidden><textarea name="bio" aria-labelledby="bioTitle" aria-describedby="bioCount" dir="auto" rows="3"></textarea>
+    <footer><small id="bioCount"></small>${btn(cancel,()=>toggle(false))}${btn(save,submit,'green bioSave')}</footer></div>`:''}</div>`
+ }
  async function profile(id,back,offset=0){
    const r=await call('profile',{id,offset});if(!r)return;const c=r.card,roles=r.roles||[],role=i=>esc(roles.find(t=>t.id===i)?.n||'Member');
    show(c.n,btn=>(r.member&&!Talk.off()?btn('Club chat',()=>PalSocial.chat('club',id,c.n,()=>profile(id,back,offset)),'blue'):'')+row(card(c)+(r.member?btn('Open',()=>pick(id),'green'):r.rival?'Rivals of '+esc(r.rival):r.asked?btn('Cancel request',async()=>{await Club.rpc('cancel',{id});return profile(id,back)}):!r.invite&&c.jn==='invite'?'Invite only':btn(r.invite?'Accept invite':c.jn==='ask'?'Request to join':'Join',()=>pick(id,'join'),'green')))+
      `<p>${+c.pts} points this week · ${+c.tot} all time</p>`+
-     (r.owner?row(field('bio','About this club',100,'text',r.bio)+btn('Save',async()=>{if(await call('bio',{id,name:val('bio')}))say('Saved.')})):`<p>${esc(r.bio)}</p>`)+
+     description(btn,id,r)+
      '<h3>Roles</h3><div class="psChips">'+roles.map(t=>'<b>'+role(t.id)+'</b>').join('')+'</div><h3>Members</h3>'+
      r.people.map(p=>row('<span>'+esc(p.n)+'</span>'+role(p.r))).join('')+pages(btn,offset,r.people.length,25,n=>profile(id,back,n)),back)
  }
@@ -87,5 +132,5 @@ const ClubCabin=(()=>{
  function nav(W,club){const bar=document.createElement('div');bar.className='psNav';W.prepend(bar);
  for(const [label,fn] of (club?[['My clubs',clubs],['Browse clubs',()=>browse()],['Group chats',rooms]]:[['Group chats',rooms]])){
  const b=document.createElement('button');b.className='puff mint';b.textContent=label;b.onclick=()=>start(fn);bar.append(b)}}
- return{nav};
+ return{nav,get editBioLabel(){return words()[1]}};
 })();
