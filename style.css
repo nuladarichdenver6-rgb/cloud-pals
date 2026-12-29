@@ -918,3 +918,34 @@ html.kidsColors #body :is(.tabs,.htabs) button[aria-pressed=true]{background:#af
 html.kidsColors #body :is(.item,.good,.hubc){background-color:#f4eeff}
 html.kidsColors :is(#dock,#corner,#panel,#fr) .new,html.kidsColors #play{animation:none}
 .currencyShop .previewNote{text-align:center;font-size:calc(14px*var(--tx,1));line-height:1.25;padding:5px 0 8px}
+
+/* Native language picker supports touch, keyboards and platform screen readers. */
+#panel[data-p=gear] .languageRow{display:flex;align-items:center;gap:9px;background:#fff1cd;color:#563821;padding:5px 8px 5px 12px;border-radius:20px;margin:0 0 10px;font-size:calc(17px * var(--tx,1))}
+#palLanguage{min-width:0;max-width:61%;margin-left:auto;min-height:44px;border:2px solid #8cbabd;border-radius:15px;color:#184d58;background:#f7ffff;padding:4px 10px;font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#palLanguage:focus-visible{outline:3px solid #16628a;outline-offset:1px}
+html.kidsColors #panel .languageRow{background:#e9ecfc}
+#languageNotice:not(:empty){margin:0 6px 12px;color:#83442b;font-size:16px}
+.localized #dock button.tile:not(#play),.localized #tray .tile{font-size:clamp(12px,1.58vw,16px);overflow-wrap:anywhere;line-height:1.09}
+.localized #panel .htabs button{min-width:0;overflow-wrap:anywhere;font-size:calc(14px * var(--tx,1));line-height:1.12}
+.localized #body .set .tabs{flex-wrap:wrap}
+.localized #body .set .tabs button{padding-inline:9px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.localized #mktabs button span{max-width:none;white-space:nowrap}
+.localized #lesson :is(.lessonText,.lessonKeys,#lessonTitle),.localized #pausebox button,.localized .mtxt,.localized #body label{overflow-wrap:anywhere}
+.localized #lesson .lessonKeys span{white-space:normal}
+.localized :is(#jump,#dive){font-size:clamp(13px,2.2vw,20px)}
+.localized :is(#jump,#dive,#usepw){overflow-wrap:anywhere;line-height:1.1}
+.localized #body :is(.ctl,.set,.sec>div){min-width:0}
+.localized .mcard .tx strong{font-size:clamp(18px,3vw,32px)}
+@media(max-height:480px),(max-width:600px){
+ #panel[data-p=gear] .languageRow{margin-bottom:7px;padding:3px 6px 3px 10px}
+ .localized #panel .htabs{gap:5px;grid-auto-columns:minmax(74px,1fr);overflow-x:auto;overscroll-behavior:contain}
+ .localized #panel .htabs button{font-size:13px}
+ .localized #dock button.tile:not(#play),.localized #tray .tile{font-size:12px}
+ .localized #lesson .lessonText li{font-size:14px}
+ .localized #lesson .lessonText strong{font-size:17px}
+}
+.lessonCaption{display:none}
+@media(max-height:480px),(max-width:600px){
+ html.localized #lesson.filmActive:not(.showSteps) .lessonCaption:not([hidden]){display:block;line-height:1.18;font-size:15px;text-align:center;padding-top:5px;overflow-wrap:anywhere}
+ html.localized #lesson.filmActive:not(.showSteps) .lessonArt{width:min(100%,calc((var(--h) - var(--et) - var(--eb) - 127px)*1.77778))}
+}

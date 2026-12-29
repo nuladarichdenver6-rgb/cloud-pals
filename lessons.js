@@ -174,7 +174,7 @@ const Lessons=(()=>{
    const words=query.trim().toLowerCase().split(/\s+/);
    for(const g of all){
     const topic=TGAMES.includes(g)?'Together':MGAMES.includes(g)?'Modes':g.cat;
-    if(!words.every(v=>(g.name+' '+topic+' '+g.goal).toLowerCase().includes(v)))continue;
+    if(!words.every(v=>PalLanguage.search(g.name,topic,g.goal).includes(v)))continue;
     const b=document.createElement('button'),tag=document.createElement('small');
     b.textContent=g.name;tag.textContent=topic;b.append(tag);
     b.onclick=()=>{scroll=list.scrollTop;show(g,'list')};list.append(b);

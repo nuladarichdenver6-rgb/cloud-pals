@@ -14,10 +14,14 @@ const LessonPlayer=(()=>{
   const video=document.createElement('video');
   video.playsInline=true;video.setAttribute('webkit-playsinline','');
   video.disablePictureInPicture=true;video.preload='auto';
-  video.setAttribute('aria-label',g.name+' tutorial');
+  video.setAttribute('aria-label',PalLanguage.t(g.name)+' · '+PalLanguage.t('How to play'));
   video.controls=false;
   const tips=document.createElement('button');
   tips.className='puff';tips.textContent='Steps';exit.before(tips);
+  // Offer the same three translated beats alongside the original movie on
+  // small screens, driven by the existing timeupdate event.
+  const caption=document.createElement('div');
+  caption.className='lessonCaption';caption.hidden=true;frame.append(caption);
   let stopped=false,finished=false,held=false,resume=false,duck=false,last=-1,stall=0,watch;
   let cue=-2,blocked=false,mix=null,loading=false,source=null,waitingAt=null;
   const controller=new AbortController();
@@ -61,7 +65,7 @@ const LessonPlayer=(()=>{
    window.removeEventListener('soundlevels',levels);
    video.pause();video.removeAttribute('src');video.load();video.remove();
    if(duck)Snd.still(false);
-   tips.remove();canvas.hidden=false;
+   caption.remove();tips.remove();canvas.hidden=false;
    box.classList.remove('filmActive','showSteps');button.onclick=null;
   }
   function fail(){
@@ -110,7 +114,11 @@ const LessonPlayer=(()=>{
     waitingAt=null;sync()
    }else if(blocked)sync();
    const i=t>=12?-1:g.id==='rope'?(t<3?0:t<5?1:2):Math.max(0,Math.min(2,Math.floor((t*12-17)/38)));
-   if(i!==cue){cue=i;lines.forEach((li,n)=>li.classList.toggle('lit',n===i))}
+   if(i!==cue){
+    cue=i;lines.forEach((li,n)=>li.classList.toggle('lit',n===i));
+    caption.hidden=i<0;
+    caption.textContent=i<0?'':lines[i].textContent
+   }
    progress.style.transform='scaleX('+Math.min(1,t/(video.duration||18))+')';
   });
   watch=setInterval(()=>{
