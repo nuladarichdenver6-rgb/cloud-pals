@@ -38,6 +38,94 @@ const GameKeys=(()=>{
  }
  return {price,earn,has,show}
 })();
+// Local Market decorations never change the data or event handlers on an offer.
+const MarketShowcase=(()=>{
+ const star='<path d="M16 1Q18 13 30 16Q18 18 16 31Q14 18 2 16Q14 13 16 1" fill="#fff8bd" stroke="#eb961e" stroke-width="2" stroke-linejoin="round"/>';
+ const paw='<g fill="#975537"><ellipse cx="7" cy="13" rx="3.2" ry="4.4"/><ellipse cx="15" cy="8" rx="3.3" ry="4.7"/><ellipse cx="24" cy="12" rx="3.3" ry="4.5"/><path d="M7 23Q15 6 25 23Q28 32 16 28Q4 32 7 23"/></g>';
+ const themes={
+  feat:['Featured Collection','ffce57','8a461d','<path d="m16 2 4 8 10 2-7 7 1 10-8-5-9 5 2-10-7-7 10-2Z" fill="#fff58b" stroke="#ab621a" stroke-width="2" stroke-linejoin="round"/><path d="m10 15 4-1 2-5" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>'],
+  boxes:['Mystery Collection','ffaf87','853529','<g stroke="#9a4631" stroke-width="2" stroke-linejoin="round"><rect x="5" y="13" width="22" height="16" rx="3" fill="#ff7067"/><path d="M16 10Q6-4 6 6Q6 10 16 10Q25-4 26 6Q26 10 16 10" fill="#ffdf70"/><rect x="3" y="9" width="26" height="8" rx="3" fill="#ff9d8e"/><path d="M13 9h6v20h-6z" fill="#fff38e"/></g>'],
+  acc:['Style Spotlight','e6c7ff','69357e','<path d="M3 12 9 5H23L29 12 16 28Z" fill="#b987ff" stroke="#713898" stroke-width="2.3" stroke-linejoin="round"/><path d="M4 12H28L16 25Z" fill="#9254de"/><path d="M10 12 16 6 22 12 16 26Z" fill="#e6cfff"/><path d="M4 12 10 6H16L10 12Z" fill="white"/>'],
+  pals:['Daily Spotlight','ffbbcc','87354c',paw],
+  tokens:['Paw Picks','93e5df','185966','<circle cx="16" cy="16" r="14" fill="#ffdf70" stroke="#ac6023" stroke-width="2"/><circle cx="16" cy="16" r="11" fill="#ffbc45"/><g transform="translate(5 4) scale(.7)">'+paw+'</g>'],
+  made:['Creator Showcase','a9d9ff','254882','<path d="M15 3C0 3-3 26 13 28C22 30 16 19 23 20C35 22 31 3 15 3Z" fill="#fff7cf" stroke="#58529e" stroke-width="2"/><circle cx="9" cy="12" r="3" fill="#fe6e9b"/><circle cx="16" cy="8" r="3" fill="#ffc341"/><circle cx="23" cy="12" r="3" fill="#36cda3"/><circle cx="10" cy="21" r="2.6" fill="#58529e"/>']
+ };
+ const svg=art=>'<svg viewBox="0 0 32 32" aria-hidden="true">'+art+'</svg>';
+ const mark=key=>svg(key==='boxes'||key==='acc'?star:themes[key][3]);
+ const reduceMotion=()=>S.calm||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let observer,burst;
+ function clear(){burst?.remove();burst=null}
+ function stop(){
+  observer?.disconnect();observer=null;
+  const B=$('mkbody');
+  B.classList.remove('showMotion');
+  delete B.dataset.shelf;
+  clear();Snd.stopMarket()
+ }
+ function mount(B,key){
+  const [label,color,ink,art]=themes[key];
+  B.dataset.shelf=key;
+  const banner=document.createElement('div');
+  banner.className='marketRibbon';
+  banner.style.setProperty('--paper','#'+color);
+  banner.style.color='#'+ink;
+  banner.innerHTML='<strong>'+svg(art)+label+'</strong>';
+  B.prepend(banner);
+  Snd.warmMarket(key);
+  if(!window.IntersectionObserver||S.gfx==='low'||reduceMotion())return;
+  B.classList.toggle('showMotion',!document.hidden);
+  const watch=new IntersectionObserver(entries=>{
+   if(observer!==watch)return;
+   for(const {target,intersectionRatio} of entries){
+    const on=intersectionRatio>=.4;
+    target.classList.toggle('litOffer',on);
+    if(on&&target!==banner&&!target.querySelector('.offerMote')){
+     const mote=document.createElement('i');
+     mote.className='offerMote';mote.setAttribute('aria-hidden','true');
+     mote.innerHTML=mark(key);
+     target.append(mote)
+    }
+   }
+  },{root:B,threshold:.4});
+  observer=watch;watch.observe(banner);
+  // Leave sold items and any price/stock badges alone.
+  B.querySelectorAll('.good:not(.sold),.skyTiles [data-sky]').forEach(b=>watch.observe(b))
+ }
+ function pop(host,key){
+  clear();
+  if(!host||document.hidden||reduceMotion())return;
+  const group=document.createElement('i');
+  group.setAttribute('aria-hidden','true');group.className='shelfBurst';
+  const count=S.gfx==='low'?2:6;
+  for(let i=0;i<count;i++){
+   const bit=document.createElement('i');
+   bit.innerHTML=i%3===2?svg(star):mark(key);
+   bit.style.setProperty('--side',i%2?'1':'-1');
+   bit.style.setProperty('--step',i>>1);
+   group.append(bit)
+  }
+  burst=group;
+  const finish=e=>{if(e.target===group&&burst===group)clear()};
+  group.addEventListener('animationend',finish);
+  group.addEventListener('animationcancel',finish);
+  host.append(group)
+ }
+ function select(key,x,tier){
+  const species=Zoo.def[x.id]?.vox?.[0]||x.v;
+  const cue=x.id==='dv1'?'mango':(species==='puppy'||species==='fox')?'pup':'pals';
+  const voice=Zoo.def[x.id]?x.id:x.v;
+  if(key==='pals'&&species!=='kitty'&&cue==='pals'&&Object.prototype.hasOwnProperty.call(Snd.VOX,voice)){
+   if(S.fx&&!S.mute&&!document.hidden)Snd.voice(voice,'hi',{v:.55})
+  }else Snd.market(key==='pals'?cue:key,tier);
+  pop($('mkcard').querySelector('h2'),key)
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(observer)$('mkbody').classList.toggle('showMotion',!document.hidden);
+  if(document.hidden){clear();Snd.stopMarket()}
+ });
+ return {mount,stop,pop,select,reduceMotion,clear}
+})();
+
 const CurrencyShop=(()=>{
  // Illustrative local tiers only. Never used for payment, conversion or credit.
  const tiers=`US USD 5|PH PHP 249|CA CAD 7|MX MXN 99|GB GBP 4|AU AUD 8|NZ NZD 9|JP JPY 750|KR KRW 7000|CN CNY 36|TW TWD 160|HK HKD 39|IN INR 425|ID IDR 79000|MY MYR 22|SG SGD 7|TH THB 175|VN VND 125000|PK PKR 1400|BD BDT 600|NP NPR 670|LK LKR 1500|KH KHR 20000|MM MMK 10500|BN BND 7|BR BRL 25|CL CLP 4800|AR ARS 7000|CO COP 20000|PE PEN 18|UY UYU 200|CR CRC 2500|DO DOP 300|ZA ZAR 90|NG NGN 7500|KE KES 650|GH GHS 60|MA MAD 50|EG EGP 250|SA SAR 19|AE AED 18|IL ILS 18|QA QAR 18|KW KWD 1.5|BH BHD 1.9|OM OMR 1.9|JO JOD 3.5|TR TRY 200|CH CHF 4|SE SEK 50|NO NOK 55|DK DKK 35|PL PLN 20|HU HUF 1850|RO RON 23|CZ CZK 115|UA UAH 210|IS ISK 680|RS RSD 540|GE GEL 14|KZ KZT 2500|RU RUB 450`.split('|').map(s=>s.split(' '));
@@ -418,7 +506,7 @@ ZW Africa/Harare`;
   shop.querySelectorAll('[data-tier],.vipBanner').forEach(card=>observer?.observe(card));
   function visibility(){
    shop.classList.toggle('fxReady',!document.hidden);
-   if(document.hidden){clearBurst();Snd.stopMarket()}
+   if(document.hidden)clearBurst();
    else Snd.warmMarket()
   }
   document.addEventListener('visibilitychange',visibility);

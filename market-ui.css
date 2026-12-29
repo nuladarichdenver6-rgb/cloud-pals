@@ -80,3 +80,87 @@
 #panel[data-p=gsales] .wkp b{overflow-wrap:anywhere}
 #panel[data-p=gsales] .wkp>div{min-width:0}
 #panel[data-p=cshop] .gbar button{margin:0}
+
+
+/* Shelf ribbons, animated artwork and small, non-interactive preview bursts. */
+.marketRibbon{
+ display:flex;align-items:center;justify-content:center;gap:8px;isolation:isolate;
+ margin:1px 2px 10px;font-size:clamp(14px,2.15vh,17px);line-height:1
+}
+.marketRibbon:before,.marketRibbon:after{
+ content:"";flex:1;height:4px;border-radius:5px;
+ background:repeating-linear-gradient(to right,var(--paper) 0 9px,transparent 9px 14px)
+}
+.marketRibbon strong{
+ display:flex;align-items:center;gap:6px;position:relative;
+ padding:3px 14px 4px 10px;border-radius:12px;
+ background:linear-gradient(white,#fff5),var(--paper);
+ box-shadow:0 2px var(--paper),inset 0 0 0 2px var(--paper)
+}
+.marketRibbon strong:before,.marketRibbon strong:after{
+ content:"";position:absolute;top:5px;bottom:1px;width:19px;z-index:-2;background:var(--paper)
+}
+.marketRibbon strong:before{left:-10px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,30% 50%)}
+.marketRibbon strong:after{right:-10px;clip-path:polygon(0 0,100% 0,70% 50%,100% 100%,0 100%)}
+.marketRibbon svg{width:24px;height:24px}
+@media(max-height:480px){
+ .marketRibbon{margin:0 2px 7px}
+ .marketRibbon svg{width:20px;height:20px}
+}
+#mkbody[data-shelf] :is(.good,[data-sky]){position:relative;isolation:isolate}
+.offerMote{position:absolute;left:6%;top:11%;width:clamp(13px,2.4vh,20px);pointer-events:none;opacity:0}
+.offerMote svg,.shelfBurst svg{display:block;width:100%;height:auto}
+#mkbody[data-shelf] .offerMote svg{width:100%;height:auto}
+.offerMote:after{
+ content:"";position:absolute;top:12px;left:2px;width:7px;height:7px;background:white;
+ clip-path:polygon(50% 0,63% 36%,100% 50%,63% 64%,50% 100%,37% 64%,0 50%,37% 36%)
+}
+#mkbody button.litOffer:before{
+ content:"";position:absolute;pointer-events:none;z-index:-1;
+ top:3px;left:50%;width:min(92%,88px);aspect-ratio:1;border-radius:50%;
+ transform:translateX(-50%);background:radial-gradient(#fffc,transparent 70%)
+}
+#mkbody[data-shelf=feat] button.litOffer:before{
+ background:repeating-conic-gradient(#fff6b9 0deg 10deg,transparent 10deg 24deg),radial-gradient(#ffcd67,transparent 72%);
+ -webkit-mask-image:radial-gradient(#000 26%,transparent 72%);mask-image:radial-gradient(#000 26%,transparent 72%)
+}
+#mkbody[data-shelf=boxes] button.litOffer:before{background:radial-gradient(#fff 24%,#fff6b0 40%,transparent 71%)}
+#mkbody[data-shelf=made] button.litOffer:before{background:radial-gradient(closest-side at 31% 44%,#ffb6eb,transparent),radial-gradient(closest-side at 67% 52%,#67f6ef,transparent)}
+#mkbody[data-shelf=acc] button.litOffer:before{background:radial-gradient(#fff 12%,#fff9,transparent 70%);width:min(90%,68px)}
+@media(max-height:480px){#mkbody .litOffer:before{max-width:68px}}
+#mkcard h2,#bxcard h2,.bxh h2,.studioTop strong,.gview .gby{position:relative}
+.shelfBurst{position:absolute;inset:0;pointer-events:none;z-index:1;animation:shelfFade .62s ease-out both}
+.shelfBurst i{
+ position:absolute;width:16px;top:30%;left:calc(50% + var(--side)*28% - 8px);
+ animation:shelfThrow .62s cubic-bezier(.15,.76,.32,1) both
+}
+@keyframes shelfFade{0%,55%{opacity:1}100%{opacity:0}}
+@keyframes shelfThrow{
+ from{opacity:0;transform:scale(.3)}
+ 24%{opacity:1}
+ to{transform:translate(calc(var(--side)*(12px + var(--step)*9px)),calc(-30px + var(--step)*22px)) rotate(calc(var(--side)*28deg))}
+}
+@media(prefers-reduced-motion:reduce){.shelfBurst{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ body[data-view=market]:not(.calm,.win) #mkbody.showMotion .litOffer{
+  --mote:shelfStar;--phase:0s
+ }
+ body[data-view=market]:not(.calm,.win) #mkbody.showMotion .litOffer:nth-child(3n+2){--phase:-1.24s}
+ body[data-view=market]:not(.calm,.win) #mkbody.showMotion .litOffer:nth-child(3n){--phase:-2.52s}
+ #mkbody.showMotion[data-shelf=acc] .litOffer:nth-child(odd) .offerMote{opacity:.72;animation:none}
+ #mkbody.showMotion .litOffer .offerMote{animation:var(--mote,none) 4s ease-in-out var(--phase,0s) infinite}
+ body[data-view=market]:not(.calm,.win) #mkbody.showMotion[data-shelf=pals] .litOffer{--mote:shelfPaw}
+ body[data-view=market]:not(.calm,.win) #mkbody.showMotion[data-shelf=tokens] .litOffer{--mote:shelfCoin}
+ body[data-view=market]:not(.calm,.win) #mkbody.showMotion[data-shelf=made] .litOffer{--mote:shelfPaint}
+ body[data-view=market]:not(.calm,.win) #mkbody.showMotion[data-shelf=boxes] .litOffer>img{animation:shelfRattle 4s ease-in-out var(--phase) infinite}
+ body[data-view=market]:not(.calm,.win) #mkbody.showMotion[data-shelf=acc] .litOffer:nth-child(odd)>img{animation:shelfHover 4s ease-in-out var(--phase) infinite}
+ body[data-view=market]:not(.calm,.win) #mkbody.showMotion[data-shelf=feat] button.litOffer:before{animation:shelfSun 7s linear infinite}
+ body[data-view=market]:not(.calm,.win) #mkbody.showMotion .marketRibbon.litOffer svg{animation:shelfHover 3s ease-in-out infinite}
+ @keyframes shelfStar{0%,60%,100%{opacity:.25;transform:scale(.6)}80%{opacity:1;transform:rotate(24deg) scale(1.08)}}
+ @keyframes shelfPaw{0%,20%{opacity:0;transform:translateY(22px) rotate(-26deg) scale(.65)}55%{opacity:.8}90%,100%{opacity:0;transform:translate(5px,-4px) rotate(12deg)}}
+ @keyframes shelfCoin{0%,100%{opacity:.65;transform:translateY(6px)}42%,62%{opacity:1;transform:translateY(-2px)}52%{transform:scaleX(.16)}}
+ @keyframes shelfPaint{0%,100%{opacity:.6;transform:rotate(-16deg)}50%{opacity:1;transform:translateY(5px) rotate(20deg)}}
+ @keyframes shelfRattle{0%,76%,94%,100%{transform:none}80%,88%{transform:translateY(-2px) rotate(-5deg)}84%,91%{transform:rotate(4deg)}}
+ @keyframes shelfHover{50%{transform:translateY(-3px) rotate(4deg)}}
+ @keyframes shelfSun{to{transform:translateX(-50%) rotate(48deg)}}
+}

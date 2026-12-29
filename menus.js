@@ -3513,9 +3513,11 @@ const Boxes=(()=>{
   const glow=X.add(soft(2.3,.13,2.06,.06),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}),0,1.55,0,g);glow.visible=false;glow.castShadow=false;return{g,lid,L,glow,k,seat:.6}}
  const base=()=>{const sc=new T.Scene(),h=lampSet(sc);h.intensity=.84;dust=Dust(200);sc.add(dust.pts);cam=cam||new T.PerspectiveCamera(30,1,.1,160);cam.up.set(0,1,0);t=0;yaw=0;return sc};
  const plain=id=>({outfit:'o99',hat:'h0',eyes:'e0',specs:'g0',back:'b0',pet:'p0',stage:'c0',...EMPTY,pal:id});
- function wipe(){if(!s)return;Demo.end();for(const f of s.stars||[])f.free=1;Pals.free(s.sc);s=null;op=null}
+ function wipe(){if(!s)return;MarketShowcase.clear();Snd.stopMarket();Demo.end();for(const f of s.stars||[])f.free=1;Pals.free(s.sc);s=null;op=null}
  let fromM=false;
- function open1(at,mk){if(!gl||!['home','boxes'].includes(view))return;if(mk)fromM=mk;if(open)close(true);Alive.clear();if(view!=='boxes')go('boxes');$('hero').style.zIndex=2;if(at!==undefined)sel=at;row();Snd.play('open');$('bxback').focus({preventScroll:true})}
+ function open1(at,mk){if(!gl||!['home','boxes'].includes(view))return;if(mk)fromM=mk;if(open)close(true);Alive.clear();if(view!=='boxes')go('boxes');$('hero').style.zIndex=2;if(at!==undefined)sel=at;row();
+  if(mk==='boxes'&&at!==undefined)boxCue();else Snd.play('open');
+  $('bxback').focus({preventScroll:true})}
  // ---- eight boxes in a circle. The ones in front of you are built first, the rest one at a time ----
  const N=()=>sets().length,off=i=>{const n=N();return((i-pos+n/2)%n+n)%n-n/2};let pos=0;
  function put1(i){const x=sets()[i],h=X.group(0,0,0,s.sc),c=Pals.cloud(['c0','c4','c1'][i%3],true);c.scale.setScalar(.62);c.position.y=-.04;h.add(c);const b=buildBox(x.k,h,true),o=Pals.racer(plain(x.star[0]),Pals.paint);o.root.scale.setScalar(.6);b.L.add(o.root);s.b.push({...b,h,o,i,k:0,hop:0})}
@@ -3527,7 +3529,11 @@ const Boxes=(()=>{
   $('bxfoot').innerHTML=`<div class="bxh"><button id="bxl" aria-label="Previous box">${ARW}</button><div><h2>${x.name}</h2><small>You have ${n} of ${x.ids.length} skins</small></div><button id="bxr" aria-label="Next box" class="fl">${ARW}</button></div><div class="bxd">${sets().map((q,i)=>`<i class="${i===sel?'on':''}${q.perm?'':' wk'}"></i>`).join('')}</div><div class="bxg"><span>${left()===1?'Legendary or better on your next roll!':`Legendary or better within ${left()} rolls`}</span><i class="pbar" style="--w:${S.pity/(PITY-1)*100}%"></i></div><div class="two"><button class="puff coral" id="bxcoin">${coin}<b>${COST().toLocaleString()}</b></button><button class="puff" id="bxgem">${gem}<b>${GEMS()}</b></button></div><div class="bxm"><button class="puff" id="bxin">What's inside</button><button class="puff" id="bxodds">Chances</button><button class="puff" id="bxhist">My rolls</button></div>`;
   $('bxl').onclick=()=>turn(-1);$('bxr').onclick=()=>turn(1);$('bxcoin').onclick=()=>ask('coin');$('bxgem').onclick=()=>ask('gem');$('bxin').onclick=()=>{Snd.play('open');list1=0;opener=$('bxin');show('inside')};$('bxodds').onclick=()=>ask('');$('bxhist').onclick=()=>{Snd.play('open');opener=$('bxhist');show('rolls')}}
  const ARW='<svg viewBox="0 0 40 40"><path d="M25 8 12 20l13 12" stroke="#6b3f1d" stroke-width="6.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
- function choose(i){if(mode!=='row'||i===sel)return;sel=i;const b=s.b.find(b=>b.i===i);if(b)b.hop=1;Snd.play('flick');song();foot()}
+ function boxCue(){
+  Snd.market('boxes',sel%7,'flick');
+  MarketShowcase.pop($('bxfoot').querySelector('h2'),'boxes')
+ }
+ function choose(i){if(mode!=='row'||i===sel)return;sel=i;const b=s.b.find(b=>b.i===i);if(b)b.hop=1;song();foot();boxCue()}
  const turn=d=>choose((sel+d+N())%N());
  const odds=()=>`<ul class="odds">${ORDER.map(k=>`<li><i style="background:${RARE[k][1]}"></i>${RARE[k][0]}<b>${CH[k]}%</b></li>`).join('')}</ul>`;
  // ---- asks first, and always shows the chances ----
@@ -3539,7 +3545,7 @@ const Boxes=(()=>{
 
  // ================= the openings =================
  const T1={c:[1.5,2.6],r:[2.7,3.9],e:[3.3,4.7],l:[3.5,6.3],m:[5.4,7.6],s:[7.2,10.2]},GL={c:'#d8ffe2',r:'#5fc4ff',e:'#ffa04d',l:'#ffd75e',m:'#ff7fb4',s:'#000000'};
- function start(r,replay){Snd.page('');wipe();const sc=base();mode='open';op={...r,replay,t:0,done:{},calm:S.calm};s={sc,box:buildBox(r.k,sc)};s.box.g.position.y=r.k==='grove'?0:9;if(!replay)S.rollShow=r.id;show1('bxskip');$('bxtitle').hidden=true;$('bxtitle').className='';Snd.song('');place(r.k);
+ function start(r,replay){Snd.page('');wipe();Snd.warmMarket('boxes');const sc=base();mode='open';op={...r,replay,t:0,done:{},calm:S.calm};s={sc,box:buildBox(r.k,sc)};s.box.g.position.y=r.k==='grove'?0:9;if(!replay)S.rollShow=r.id;show1('bxskip');$('bxtitle').hidden=true;$('bxtitle').className='';Snd.song('');place(r.k);
   if(op.calm)Snd.play('whoosh');else{op.ph=0;if(isW(r.k))s.box.g.userData.bal=BoxArt.balloons(s.box.g,TH[r.k].slice(1,4))}
   const m=()=>new T.MeshBasicMaterial({color:X.col(GL[r.q]),transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});s.beams=X.group(0,1.5,-2.6,sc);for(let i=0;i<12;i++){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array([0,0,0,-1.5,17,0,1.5,17,0]),3));const q=new T.Mesh(g,m());q.rotation.z=i*PI/6;s.beams.add(q)}
   s.wave=new T.Mesh(new T.RingGeometry(.86,1,56),m());s.wave.rotation.x=-PI/2;s.wave.position.y=.05;sc.add(s.wave)}
@@ -3551,7 +3557,9 @@ const Boxes=(()=>{
  function settle1(){const G=s.box.g,L=s.box.lid;G.position.set(0,0,0);G.rotation.set(0,0,0);G.scale.set(1,1,1);if(L.userData.y!==undefined)L.position.y=L.userData.y;L.visible=true;if(G.userData.fire)G.userData.fire.visible=false;if(G.userData.bal)G.userData.bal.visible=false;op.ph=undefined;op.t=.5;op.done.land=1}
  const once=(k,f)=>{if(!op.done[k]){op.done[k]=1;f()}},puff=(n,cs,o={})=>{for(let i=0;i<(S.calm?n>>2:n);i++)dust.add(any(o.k||['star','candy','spark']),rnd(-.8,.8),(o.y||1.8),rnd(-.2,.8),{c:any(cs),size:rnd(.18,.42),vx:rnd(-4.5,4.5),vy:rnd(3,8.5),g:8,life:rnd(1.1,2),rot:rnd(0,6),spin:rnd(-5,5)})};
  const PARTY=['#ff8f7a','#ffd45e','#7fe0b0','#6bcfe8','#ff9fb0'];
- function hatch(big){Snd.play(big||'bxpop');const o=s.pal=Pals.make(plain(op.id));o.root.scale.setScalar(.01);s.sc.add(o.root);s.top=o.top||2.6;const b=new T.Box3().setFromObject(o.root);puff({c:22,r:32,e:70,l:50,m:0,s:0}[op.q],op.q==='c'?['#d8ffe2','#8fcf9b','#fff0b0']:op.q==='r'?['#5fc4ff','#bfe9fb','#ffffff']:PARTY)}
+ function hatch(big){
+  if(big&&big!=='bxpop')Snd.play(big);else Snd.market('reveal',3,'bxpop');
+  const o=s.pal=Pals.make(plain(op.id));o.root.scale.setScalar(.01);s.sc.add(o.root);s.top=o.top||2.6;const b=new T.Box3().setFromObject(o.root);puff({c:22,r:32,e:70,l:50,m:0,s:0}[op.q],op.q==='c'?['#d8ffe2','#8fcf9b','#fff0b0']:op.q==='r'?['#5fc4ff','#bfe9fb','#ffffff']:PARTY)}
  // the animal's own world, used by mythic and secret skins
  const WORLDS={
   sea:['linear-gradient(#5fd0dc,#2f8fb8 60%,#1f6a96)',(g)=>{const kelp=(x,z,h)=>{for(let i=0;i<3;i++)X.tube([[x+i*.25,-.6,z],[x+.3+i*.2,h*.4,z],[x-.1+i*.3,h*.7,z],[x+.25+i*.22,h-i*.5,z]],.12,X.mat(i%2?'#5fbf8a':'#3f9d78'),g)};kelp(-4.8,-3,4.4);kelp(4.4,-3.4,5);for(const[x,z,c,r]of[[-3.1,-1.6,'#ff9f86',.5],[3.2,-1.4,'#ffb1c0',.55],[-2.4,-3.2,'#ffd98a',.6],[2.2,-3.6,'#ff8f7a',.7]]){X.ball(r,X.mat(c),x,-.3,z,g,1.2,.9,1);for(let i=0;i<5;i++)X.tube([[x+(i-2)*r*.4,0,z],[x+(i-2)*r*.6,r*1.6-Math.abs(i-2)*.2,z]],.1,X.mat(c),g)}X.ball(6,X.mat('#ffe3ae'),0,-6.1,-1.4,g,1.5,1,1)}],
@@ -3631,7 +3639,12 @@ const Boxes=(()=>{
  // ---- 3D look at one skin ----
  function peek(id,back1,mk){if(mk)fromM=mk;if(open){close(true)}wipe();if(view!=='boxes'){Alive.clear();go('boxes');$('hero').style.zIndex=2}Snd.page('');from=back1||'';mode='peek';sure='';const sc=base(),z=Zoo.def[id],hid=z.rar==='s'&&!own(id);s={sc,id,hid};X.add(new T.CylinderGeometry(1.5,1.7,.36,56),X.mat('#fff0c4'),0,-.2,0,sc);X.add(new T.TorusGeometry(1.5,.09,10,60),X.mat(RARE[z.rar][1]),0,-.03,0,sc).rotation.x=PI/2;const o=s.pal=Pals.make(plain(id));s.top=o.top||2.6;sc.add(o.root);
   if(hid){const m=new T.MeshBasicMaterial({color:0x22313d});o.root.traverse(q=>{if(q.isMesh){q.material=m}});bg('radial-gradient(#8fb4c4,#3f6378)',.94,.4);Snd.song('')}else if(z.world)world(z.world,.4);else{bg({c:'radial-gradient(#e2f8e8,#9fdcc0)',r:'radial-gradient(#dff3ff,#7fc4ee)',e:'radial-gradient(#ffecd0,#ffb880)',l:'radial-gradient(#fff6cc,#ffcf6b)'}[z.rar],.9,.4)}
-  peekCard()}
+  peekCard();
+  if(mk==='tokens'){
+   Snd.market('tokens');
+   MarketShowcase.pop($('bxcard').querySelector('h2'),'tokens')
+  }
+ }
  function peekCard(){const id=s.id,z=Zoo.def[id],[rn,rc]=RARE[z.rar],mine=own(id),inBox=sets().findIndex(b=>b.ids.includes(id)),pr=PRICE[z.rar],bxA=sets()[inBox],when=!bxA||bxA.perm?'':' this week';show1('bxcard');
   $('bxcard').innerHTML=`<span class="pill" style="--r:${rc}">${rn}</span><h2>${s.hid?'???':z.name}</h2><p>${s.hid?'A secret! Win it from a box to find out who it is.':z.animal+(z.dance?`, with its own win dance: ${z.dance}`:'')}</p>${mine?`<div class="two"><button class="puff" id="bxagain">Watch opening</button><button class="puff mint" id="bxwear" ${S.pal===id?'disabled':''}>${S.pal===id?'Wearing it':'Wear it'}</button></div>`:!bxA?`<p class="bxt">Off the shelf. Check back on Monday!</p>`:s.hid?`<p class="bxt">It is in ${sets()[inBox].name}${when}</p>`:`<p class="bxt">In ${sets()[inBox].name}${when}</p><button class="puff big ${S.tok>=pr?'mint':''}" id="bxbuy">${pawS}${sure?`${hw('Tap')} again to use ${pr.toLocaleString()} tokens`:`${pr.toLocaleString()} Paw Tokens`}</button><small>You have ${S.tok.toLocaleString()}</small>`}`;
   if($('bxwear'))$('bxwear').onclick=()=>{wearSkin(id);s.t0=t;peekCard()};if($('bxagain'))$('bxagain').onclick=()=>{const b=sets().find(b=>b.ids.includes(id))||sets()[0];const r=S.rolls.find(r=>r.id===id);start({id,q:z.rar,dup:false,tok:0,k:r?r.b:b.k},true)};
@@ -3751,7 +3764,7 @@ const Market=(()=>{
  // my own pal: on the big stage in the week's set, or on the stand in the thing I tapped
  function setPal(x,currency=false,preview=null){
   if(s.studioFX){s.hold.remove(s.studioFX);X.free(s.studioFX);s.studioFX=null}
-  s.preview=preview;
+  s.preview=preview;s.reducePreview=MarketShowcase.reduceMotion();
   s.currency=currency;s.cheer=null;Demo.end();if(s.me){X.free(s.me.root);s.me.root.parent&&s.me.root.parent.remove(s.me.root);s.me=null}for(const k of['pet','cloud','tag'])if(s[k]){if(k==='tag'){s.tag.material.map.dispose();s.tag.material.dispose()}else X.free(s[k]);s[k].parent&&s[k].parent.remove(s[k]);s[k]=null}
   const L=look();if(preview)L.sky=preview.sky;if(x){L[x.kind]=Hair.of(x.id,previewColor);if(x.daily)L.outfit='o99'}else if(!currency)for(const i of setNow().ids)L[byId(i).kind]=i;
   // Preview the garment even if the player has no pet equipped. This is a local look.
@@ -3812,17 +3825,24 @@ const Market=(()=>{
   const src=owned?ownedStyles:PalStudio.live()?()=>PalStudio.live()?PalStudio.rows[x.k]:[]:
    ()=>[...PalStudio.rotation('d'),...PalStudio.rotation('w')];
   if(!src().includes(x))return;
-  shelfY=$('mkbody').scrollTop;st='style';Snd.page('studio');s.ped.visible=true;
+  MarketShowcase.stop();shelfY=$('mkbody').scrollTop;st='style';Snd.page('studio');s.ped.visible=true;
   $('mksay').classList.remove('on');
   PalStudio.show($('mkbody'),(item,sky)=>{
    if(!s||st!=='style'||view!=='market')return;
    setPal(null,true,{item,sky});s.studioFX=X.group(0,0,0,s.hold)
-  },x,src,back1)
+  },x,src,back1);
+  Snd.market('acc');
+  MarketShowcase.pop($('mkbody').querySelector('.studioTop strong'),'acc')
  }
- function open1(k,x){if(!gl||view!=='home')return;if(k==='studio')k='acc';if(k==='diamonds')k='currency';if(open)close(true);if(x?.arrival)arrivalKind=x.kind;Alive.clear();go('market');$('hero').style.zIndex=2;if(k){const i=TABS5.findIndex(q=>q[0]===k);if(i>=0)tabI=i}Snd.song('pick');Snd.play('open');t=0;near=0;busy=false;st='row';cur=null;previewColor=S.hairc;shelfY=0;Boutique.start();build();cx=Math.min(tabI,6)*GAP;s.keeper.x=cx-2;S.mk.dot=String(dayN());day0=visitorDay()+'/'+dayN()+'/'+Boxes.week()+'/'+Boutique.live()+'/'+PalStudio.live();Stall.seen();keep();dots();list();News.look();Stall.load().then(l=>{if(l.length)again()});say(TABS5[tabI][0]);if(x)pick1(x);$('mkback').focus({preventScroll:true})}
- function tabTo(i){i=Math.max(0,Math.min(TABS5.length-1,i));if(i===tabI&&st==='row')return;tabI=i;Snd.play('flick');list();say(TABS5[i][0])}
+ function open1(k,x){if(!gl||view!=='home')return;if(k==='studio')k='acc';if(k==='diamonds')k='currency';if(open)close(true);if(x?.arrival)arrivalKind=x.kind;Alive.clear();go('market');$('hero').style.zIndex=2;if(k){const i=TABS5.findIndex(q=>q[0]===k);if(i>=0)tabI=i}Snd.song('pick');t=0;near=0;busy=false;st='row';cur=null;previewColor=S.hairc;shelfY=0;Boutique.start();build();cx=Math.min(tabI,6)*GAP;s.keeper.x=cx-2;S.mk.dot=String(dayN());day0=visitorDay()+'/'+dayN()+'/'+Boxes.week()+'/'+Boutique.live()+'/'+PalStudio.live();Stall.seen();keep();dots();list();News.look();Stall.load().then(l=>{if(l.length)again()});say(TABS5[tabI][0]);if(x)pick1(x);else greet('open');$('mkback').focus({preventScroll:true})}
+ function greet(fallback){
+  const key=TABS5[tabI][0];
+  if(key==='currency')Snd.play(fallback);
+  else Snd.market(key,3,fallback)
+ }
+ function tabTo(i){if(!s||view!=='market')return;i=Math.max(0,Math.min(TABS5.length-1,i));if(i===tabI&&st==='row')return;tabI=i;list();greet('flick');say(TABS5[i][0])}
  function list(){
-  CurrencyShop.stop();s.cheer=null;
+  MarketShowcase.stop();CurrencyShop.stop();s.cheer=null;
   st='row';cur=null;
   const k=TABS5[tabI][0],currency=k==='currency';scorePage();
   if(s.preview||s.currency!==currency||(!currency&&s.ped.visible))setPal(null,currency);
@@ -3841,6 +3861,7 @@ const Market=(()=>{
     <div class="goods visitors">${visitors().map(x=>tile(x)).join('')}</div>`+`<div class="mkh"><h2>Pals</h2><span class="tick">Always here</span></div><div class="goods">${ALL.filter(x=>x.kind==='pal'&&!x.skin&&x.cost&&!Deals.hid(x.id)).sort((a,b)=>has(a)-has(b)||a.cost-b.cost).map(x=>tile(x)).join('')}</div><div class="mkh"><div><h2>Baby pals</h2><p>They run after you everywhere.</p></div></div><div class="goods">${ALL.filter(x=>x.v==='baby'&&!Deals.hid(x.id)).sort((a,b)=>has(a)-has(b)).map(x=>tile(x)).join('')}</div>`;
   else if(k==='made'){B.innerHTML=Goods.market();Goods.mwire(B,()=>{if(view==='market'&&s&&st==='row'&&TABS5[tabI][0]==='made'&&!busy){const y=B.scrollTop;list();B.scrollTop=y}})}
   else{const l=Boxes.sets().flatMap(b=>b.ids).map(i=>Zoo.def[i]).filter(z=>Boxes.PRICE[z.rar]).sort((a,b)=>S.own.includes(a.id)-S.own.includes(b.id)||Boxes.PRICE[a.rar]-Boxes.PRICE[b.rar]);B.innerHTML=`<div class="mkh"><div><h2>${S.tok.toLocaleString()} Paw Tokens</h2><p>You get tokens when a box gives you a skin you already have.</p></div><span class="tick">Weekly skins change in <b data-cd="b"></b></span></div><div class="goods">${l.map(z=>`<button class="good rar-${z.rar}${S.own.includes(z.id)?' sold':''}" data-z="${z.id}">${pic(byId(z.id))}<b>${z.name}</b><span>${S.own.includes(z.id)?'Sold':`${Icons.img('token')}${Boxes.PRICE[z.rar].toLocaleString()}`}</span></button>`).join('')}</div>`}
+  if(!currency)MarketShowcase.mount(B,k);
   if(k==='pals')Modes.sync();
   if(k==='acc'){
    B.querySelectorAll('[data-sky]').forEach(b=>b.onclick=()=>stylePreview(PalStudio.catalog.get(b.dataset.sky)));
@@ -3872,7 +3893,10 @@ const Market=(()=>{
  const again=()=>{if(view==='market'&&s&&st==='row'&&['feat','acc','pals'].includes(TABS5[tabI][0])&&!busy){const y=$('mkbody').scrollTop;list();$('mkbody').scrollTop=y}};
  const clockIt=()=>{if(Stall.tick(st==='item'?$('mkcard'):$('mkbody'))){if(st==='item'){const o=Stall.of(cur);if(o&&!has(cur)&&!Stall.live(o)){toast('Time is over for this one');list()}}else again()}const d=span(midnight()-Date.now()),b=span(Boxes.ends()-Date.now());$('mkbody').querySelectorAll('[data-cd]').forEach(e=>e.textContent=e.dataset.cd==='visitors'?span((visitorDay()+1)*864e5-Account.now()):e.dataset.cd==='sky'?span(PalStudio.left()):e.dataset.cd==='a'?span(Boutique.left()):e.dataset.cd==='d'?d:b)};
  // ---- one thing: try it on, spin it, buy it ----
- function pick1(x){if(st!=='row'||busy)return;Snd.play('twist'in Snd.FX?'twist':'open');shelfY=$('mkbody').scrollTop;st='item';cur=x;s.ped.visible=true;setPal(x);if(!has(x)&&!x.mk)did('tryon',{id:x.id});$('mksheet').hidden=true;$('mkcard').hidden=false;card()}
+ function pick1(x){if(st!=='row'||busy)return;MarketShowcase.stop();shelfY=$('mkbody').scrollTop;st='item';cur=x;s.ped.visible=true;setPal(x);if(!has(x)&&!x.mk)did('tryon',{id:x.id});$('mksheet').hidden=true;$('mkcard').hidden=false;card();
+  const key=TABS5[tabI][0];
+  MarketShowcase.select(key==='currency'?'acc':key,x,hash(x.id)%7)
+ }
  // one of the things from the official account. The first tap asks, the second one pays
  function card2(o,sure){const x=o.x,own=has(x),k=o.c==='d'?'dia':'coins',free=o.h||official(),short=!free&&S[k]<o.p;$('mkcard').innerHTML=Stall.card(o,sure?`<p class="mkcost">${Stall.money(o.c,o.p)}<span>You will have ${(S[k]-o.p).toLocaleString()} left</span></p><div class="two"><button class="puff" id="mkno">Cancel</button><button class="puff mint" id="mkyes">Yes, buy it</button></div>`:own?`<p>This one is yours.</p><button class="puff mint big" id="mkwear" ${S[x.kind]===x.id?'disabled':''}>${S[x.kind]===x.id?'Wearing it':'Wear it'}</button>`:`<p>${o.h?'You paid for this before.':free?'Free for you.':short?`You need ${(o.p-S[k]).toLocaleString()} more ${o.c==='d'?'diamonds':'coins'}.`:hw('Swipe your pal to see every side.')}</p><button class="puff ${short?'':'coral'} big" id="mkbuy">${free?'Get it':Stall.money(o.c,o.p)}</button>`);
   const pay=async b=>{const id=await Stall.buy(o,b);if(!id){if(view==='market'&&cur===x)Stall.live(o)?card2(o):list();return}if(view!=='market')return;wipe();go('home');Unbox.run([id],()=>{open1('feat');joy=2.6;say('buy')})};
@@ -3904,7 +3928,7 @@ const Market=(()=>{
  // the coins leave and the item arrives in the same save, and only the first tap counts
  function buy(x){if(Modes.paying===x.id||busy||st!=='item'||cur!==x||byId(x.id)!==x||has(x)||!x.cost)return false;if(!inStock(x)){toast('The stock just changed');back1();return false}if(S.coins<x.cost){Snd.play('no');say('poor');card();return false}busy=true;S.coins-=x.cost;S.own.push(x.id);const lr=Level.add(20);if(lr.ups)setTimeout(()=>{Snd.play('level');toast(Level.upText(lr))},1200);Items.check();S.newq=S.newq.filter(i=>i!==x.id);keep();Snd.play('buy');paint();const k=TABS5[tabI][0],sets=S.newq.filter(i=>i.startsWith('set:'));wipe();go('home');Unbox.run([x.id,...sets],()=>{open1(k);joy=2.6;say('buy')},previewColor);return true}
  function back1(){if(Tutor.on){Tutor.did('mkback');return}if(st==='item'||st==='style'){Snd.play('close');list();$('mkbody').scrollTop=shelfY;return}leave()}
- function wipe(){if(!s)return;CurrencyShop.stop();Demo.end();if(s.tag){s.tag.material.map.dispose();s.tag.material.dispose();s.tag=null}Pals.free(s.sc);s=null;st='';$('mksay').classList.remove('on')}
+ function wipe(){if(!s)return;MarketShowcase.stop();CurrencyShop.stop();Demo.end();if(s.tag){s.tag.material.map.dispose();s.tag.material.dispose();s.tag=null}Pals.free(s.sc);s=null;st='';$('mksay').classList.remove('on')}
  function leave(quiet){if(!quiet)Snd.play('close');wipe();goHome(true);wear(look());paint();dots();if(!quiet){Quest.tellNews();Unbox.next()}}
  // ---- every frame ----
  function frame(dt){if(!s)return;t+=dt;const live=S.calm?0:1,tall=scH()>scW(),low=scH()<=480;if((tick+=dt)>.5){tick=0;clockIt();if(day0!==visitorDay()+'/'+dayN()+'/'+Boxes.week()+'/'+Boutique.live()+'/'+PalStudio.live()&&!busy){day0=visitorDay()+'/'+dayN()+'/'+Boxes.week()+'/'+Boutique.live()+'/'+PalStudio.live();toast('New stock is here');list()}}
@@ -3916,7 +3940,15 @@ const Market=(()=>{
   {const m=s.keeper,side=tall?-2.05:-2.35,tx=Math.min(X0,4*GAP)+(tabI===0?-3.1:side-.55),d=tx-m.x,go1=Math.abs(d)>.12;m.x+=Math.sign(d)*Math.min(Math.abs(d),dt*(Math.abs(d)>3?13:5));idle(m,t);const w=go1?t*13:0,z=tabI===0?.3:.15;m.root.position.set(m.x,go1?Math.abs(Math.sin(w))*.14*live:joy?Math.abs(Math.sin(t*8))*.35*live:0,z);m.root.rotation.y=go1?Math.sign(d)*1.2:.28;if(go1){m.legs[0].rotation.x=Math.sin(w)*.8;m.legs[1].rotation.x=-Math.sin(w)*.8}else{m.legs[0].rotation.x=m.legs[1].rotation.x=0}
    if(joy){m.arms[0].rotation.z=-2.4;m.arms[1].rotation.z=2.4;glad(m)}else if(s.shrug){m.arms[0].rotation.z=-1.3;m.arms[1].rotation.z=1.3;m.head.rotation.z=.2}else if(!go1&&t%7<1.7)m.arms[1].rotation.z=2.2+Math.sin(t*11)*.35*live;m.root.scale.setScalar(.92);Pals.sway(m,t,go1?.5:.1,0)}
   // my pal
-  {const o=s.me,x=cur,k=x&&x.kind;s.ped.position.x=X0+(s.currency?(tall?0:-.75):tall?.35:.6);idle(o,t);if(!drag)yaw*=k==='back'?1:Math.exp(-dt*.5);const T0=t-s.t0,pop=Math.min(1,T0*3);let y=0,ry=yaw+Math.sin(t*.7)*.25*live;if(k!=='ko')Demo.end();if(k==='trail'){ry=yaw+.9;y=Demo.trail(o,x,t,dt,dust);if(dust)void 0}else if(k==='pose'||k==='lose'){const m=Motion.put(o,x.v,t%4.2);y=m.y;ry=yaw+m.ry}else if(k==='ko'){Demo.ride(o,x.id,t,s.hold,.62)}else if(live&&T0<1.1){y=Math.sin(Math.min(1,T0)*PI)*.7;ry=yaw+T0/1.1*PI*2*(k==='back'?0:1)}
+  {const o=s.me,x=cur,k=x&&x.kind;s.ped.position.x=X0+(s.currency?(tall?0:-.75):tall?.35:.6);idle(o,t);if(!drag)yaw*=k==='back'?1:Math.exp(-dt*.5);const T0=t-s.t0,pop=Math.min(1,T0*3);let y=0,ry=yaw+Math.sin(t*.7)*.25*live;if(k!=='ko')Demo.end();if(k==='trail'){ry=yaw+.9;y=Demo.trail(o,x,t,dt,dust);if(dust)void 0}else if(k==='pose'||k==='lose'){const m=Motion.put(o,x.v,t%4.2);y=m.y;ry=yaw+m.ry}else if(k==='ko'){Demo.ride(o,x.id,t,s.hold,.62)}else if(k==='pal'&&live&&T0<1.35&&!s.reducePreview){
+    // Two landing arcs, then a head tilt. Keep the face visible while trying a skin.
+    const u=Math.min(1,T0/.95),hop=Math.abs(Math.sin(2*PI*u))*(1-u*.7);
+    const tilt=Math.sin(PI*T0/1.35);
+    y=.45*hop;ry=yaw+Math.sin(2*PI*u)*.38+Math.sin(t*.7)*.25*(1-tilt);
+    o.head.rotation.z+=tilt*.21;
+    o.arms[0].rotation.z-=hop*.82;o.arms[1].rotation.z+=hop*.82;
+    if(hop>.5)glad(o)
+   }else if(live&&T0<1.1&&!s.reducePreview){y=Math.sin(Math.min(1,T0)*PI)*.7;ry=yaw+T0/1.1*PI*2*(k==='back'?0:1)}
    if(s.currency){
     posePack(o,live);
     if(s.preview){
@@ -6988,8 +7020,18 @@ const Goods=(()=>{
  const market=()=>`<div class="mkh"><div><h2>Made by players</h2><p>Personal sales are paused. You can still browse and wear owned items.</p></div></div><div class="gbar"><button class="puff mint" id="gdnew">Sell for club</button><button class="puff" id="gdmy">My sales${due?` ${gem}${num(due)}`:''}</button></div>${shelf('m')}${top.length?`<div class="mkh"><h2>Best makers of the week</h2></div><ol class="gtop">${top.map(t=>`<li><b>${esc(t.n)}</b><span>${+t.c} sold</span></li>`).join('')}</ol>`:''}`;
  function mwire(B,re){wire(B,'m',re);if($('gdnew'))$('gdnew').onclick=()=>pick('m');if($('gdmy'))$('gdmy').onclick=()=>{Snd.play('open');panel('gsales')};if(Account.online&&(!L.m||Date.now()-AT.m>45000)){load('m').then(r=>{if(r.e){L.m=L.m||[];}re()})}}
  // a panel over the Market: we go home first, and Back leads home
- let street=false;const closed=()=>{if(street){street=false;if(view==='home'&&!Game.on)Market.open('made')}};function panel(p){if(view==='market'){Market.leave(true);street=true}view==='home'&&!open?show(p):into(p)}
- function item(g,w){if(!g)return;cur=g;from=w;Snd.play('open');panel('gitem')}
+ let street=false;const closed=()=>{if(street){MarketShowcase.clear();Snd.stopMarket();street=false;if(view==='home'&&!Game.on)Market.open('made')}};function panel(p){if(view==='market'){Market.leave(true);street=true}view==='home'&&!open?show(p):into(p)}
+ function item(g,w){
+  if(!g)return;
+  cur=g;from=w;
+  const showcase=w==='m'&&view==='market';
+  if(!showcase)Snd.play('open');
+  panel('gitem');
+  if(showcase){
+   Snd.market('made',3,'open');
+   MarketShowcase.pop($('body').querySelector('.gby'),'made')
+  }
+ }
  const draw0=p=>{if(open===p){const y=$('body').scrollTop;draw();$('body').scrollTop=y}};
  PANEL.gitem=(B,FT,title)=>{const g=cur;title(g?g.n:'Item');if(!g){B.innerHTML='';return}const short=!official()&&S.dia<g.p,out=g.l===0,ok=g.w==='c'&&!g.own&&!g.me&&!out;
   B.innerHTML=`<div class="gview"><canvas id="gcv" aria-label="${esc(g.n)}"></canvas><div class="ginf"><p class="gby">Made by <b>${esc(g.by)}</b></p><p><span class="pill" style="--r:#d98a1f">${KN(g.k)}</span>${g.l>=0?`<span class="pill" style="--r:#c2553f">${g.l?`Only ${g.l} of 50 left`:'Sold out'}</span>`:''}</p><p class="gpr">${g.own?'You have this one.':g.me?'You made this.':gem+num(g.p)}</p>${g.me?'':`<div class="gacts"><button class="puff" id="ghe" aria-pressed="${g.hd}">${HEART}${g.h}</button>${g.own?'':`<button class="puff" id="gwi" aria-pressed="${g.wd}">${g.wd?'On your wish list':'Wish for this'}</button>`}</div>`}</div></div>${g.own?'<button class="puff mint big" id="gwear">Wear it</button>':''}${g.w!=='c'?'<p class="hint">Personal sales are paused.</p>':g.me||out?'':`<button class="puff big" id="ggift">Buy it for a friend</button>`}${g.w==='c'&&!g.me&&(Crew.boss()||Crew.can(32))?'<button class="puff big" id="gout">Take it out of the club shop</button>':''}${g.me?'<button class="puff big" id="gsale">My sales</button>':'<button class="puff big" id="grep">Report this item</button><div id="grv" class="hchips" hidden></div>'}`;
@@ -7065,7 +7107,7 @@ const Goods=(()=>{
  PANEL.cshop=(B,FT,title)=>{title('Club shop');if(!Club.C){back();return}B.innerHTML=`<div class="gbar"><button class="puff mint" id="gdnew">Sell for club</button><button class="puff" id="gdmy">My sales</button><button class="puff" id="fund-link">Club funds</button></div><p class="hint">Your club earns Diamonds from every paid merch sale.</p>${shelf('c')}`;wire(B,'c',()=>draw0('cshop'));$('fund-link').onclick=()=>stack[stack.length-1]?.p==='cfunds'?back():into('cfunds');$('gdnew').onclick=()=>pick('c');$('gdmy').onclick=()=>into('gsales');for(const i of B.querySelectorAll('img[data-id]'))i.src=thumb(i.dataset.id)||NOPIC;if(!L.c||Date.now()-AT.c>45000)load('c').then(r=>{if(r.e){L.c=L.c||[];AT.c=Date.now()}draw0('cshop')})};
  // ---- the bot's list, for the admin panel ----
  async function boss(E,T){const r=await rpc('bot');if(!E.isConnected)return;if(r.e){no(r);return}const l=(r.l||[]).map(clean).filter(Boolean);E.innerHTML=`<p class="hint">${+r.n||0} things from players are for sale. The bot checks each one. Here you see what it refused and what players reported.</p>${l.map(g=>`<div class="fline2 adl"><img alt="" src="${thumb(g.xs[0].id)}"><b>${esc(g.n)}<small>by ${esc(g.by)}. ${g.st==='no'?`Refused: ${esc(BOT[g.why]||g.why||'')}`:g.st==='on'?'For sale.':'Not for sale.'}${g.r?` ${g.r} ${g.r===1?'report':'reports'}`:''}</small></b>${g.st==='no'?`<button class="puff mint" data-al="${g.id}">Allow it</button>`:g.st==='on'?`<button class="puff coral" data-ou="${g.id}">Take out</button>`:''}</div>`).join('')||'<p class="lead">Nothing to look at. All good!</p>'}`;E.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>T.sure('Allow this item again?',async()=>{T.did(await rpc('allow',{id:+b.dataset.al}),'Allowed')}));E.querySelectorAll('[data-ou]').forEach(b=>b.onclick=()=>T.sure('Take this item out? Players who bought it keep it.',async()=>{T.did(await rpc('out',{id:+b.dataset.ou}),'Taken out')}))}
- return{closed,stay:()=>{street=false},load,market,mwire,sell,pick,boss,sirPage,get due(){return due},get L(){return L}}})();
+ return{closed,stay:()=>{if(street){MarketShowcase.clear();Snd.stopMarket()}street=false},load,market,mwire,sell,pick,boss,sirPage,get due(){return due},get L(){return L}}})();
 // ==== The Workshop: players buy a make pass, pick a kind, pay for it and build it by hand. The server keeps passes, prices and orders ====
 const Work=(()=>{
  const PASS=()=>Offers.price('work',1000),BASE={specs:150,shoes:150,tag:150,held:200,trail:200,hat:250,back:250,stage:300,suit:400,pose:400,pet:500,pal:800,set:950},PRICE={...BASE},NAME={hat:'Hat',specs:'Glasses',back:'Back',shoes:'Shoes',held:'In hand',suit:'Outfit',tag:'Name tag',trail:'Trail',stage:'Cloud',pose:'Dance',pet:'Pet',pal:'Animal',set:'Matching set'},ORDER=['hat','specs','shoes','suit','back','held','pet','pal','stage','tag','trail','pose','set'],PLAIN=['tag','trail','stage','pose'],PICT={hat:'h6',specs:'g2',shoes:'f66',suit:'w60',back:'b4',held:'k63',pet:'p1',pal:'s9',stage:'c5',tag:'n61',trail:'t69',pose:'v61'};

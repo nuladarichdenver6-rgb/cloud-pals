@@ -2604,7 +2604,7 @@ const Snd=(()=>{
   startSample(roundBuffer,p);
   lastAction=now;return true
  }
- const samples=new Map(),pending=new Set(),lastSample=new Map();
+ const samples=new Map(),pending=new Map(),lastSample=new Map();
  async function loadClip(url,signal){
   const context=ac;
   if(!context)return null;
@@ -2612,11 +2612,15 @@ const Snd=(()=>{
   if(!response.ok)throw Error('Audio unavailable');
   return context.decodeAudioData(await response.arrayBuffer())
  }
- async function loadSample(name){
-  if(!ac||S.mute||!S.fx||pending.has(name)||samples.has(name))return;
-  pending.add(name);
-  try{samples.set(name,await loadClip('effects/'+name+'.wav?v=1'))}
-  catch{}finally{pending.delete(name)}
+ function loadSample(name){
+  if(!ac||S.mute||!S.fx||samples.has(name))return;
+  if(!pending.has(name)){
+   const request=loadClip('effects/'+name+'.wav?v=1')
+    .then(buffer=>{samples.set(name,buffer)})
+    .catch(()=>{}).finally(()=>pending.delete(name));
+   pending.set(name,request)
+  }
+  return pending.get(name)
  }
  function warmGame(id){
   selectRound(id);
@@ -2638,33 +2642,43 @@ const Snd=(()=>{
   if(p.market)return {src,gain}
  }
  // Share the effects bus and decoded sample cache. Keep only one pack cue active.
- const marketCues={coin:'market-coin',gem:'market-gem',vip:'market-vip'};
- let marketVoice=null,lastPreview=-1;
- function warmMarket(){
-  for(const name of Object.values(marketCues))loadSample(name)
+ const marketBanks={
+  currency:['coin','gem','vip'],pals:['pals','mango','pup'],boxes:['boxes','reveal'],
+  feat:['feat'],acc:['acc'],made:['made'],tokens:['tokens']
+ };
+ let marketVoice=null,lastPreview=-1,previewId=0;
+ function warmMarket(bank='currency'){
+  if(!document.hidden)for(const key of marketBanks[bank])loadSample('market-'+key)
  }
  function stopMarket(){
+  previewId++;
   if(!marketVoice)return;
   const {src,gain}=marketVoice,now=ac.currentTime;
   marketVoice=null;
   gain.gain.setTargetAtTime(0,now,.004);
   src.stop(document.hidden?now:now+.02)
  }
- function market(icon,tier){
-  if(!ac||S.mute||!S.fx||quietAll||document.hidden||live>46)return;
-  if(ac.currentTime-lastPreview<.1)return;
+ const canPreview=()=>ac&&!S.mute&&S.fx&&!quietAll&&!document.hidden&&live<=46;
+ function market(key,tier=3,fallback='ding'){
+  if(!canPreview()||ac.currentTime-lastPreview<.1)return;
   lastPreview=ac.currentTime;
   stopMarket();
-  const name=marketCues[icon],buffer=samples.get(name);
-  if(!buffer){
-   loadSample(name);
-   play(icon==='coin'?'coin':'ding',{v:.45});
-   return
+  const id=previewId,name='market-'+key;
+  function playCue(){
+   if(id!==previewId||!canPreview())return;
+   const buffer=samples.get(name);
+   if(!buffer){play(key==='coin'?'coin':fallback,{v:.45});return}
+   marketVoice=startSample(buffer,{market:true,v:key==='coin' ? .7 : .43,k:1+(tier-3)*.022});
+   marketVoice.src.addEventListener('ended',e=>{
+    if(marketVoice?.src===e.target)marketVoice=null
+   },{once:true})
   }
-  marketVoice=startSample(buffer,{market:true,v:icon==='coin' ? .7 : .43,k:1+(tier-3)*.022});
-  marketVoice.src.addEventListener('ended',e=>{
-   if(marketVoice?.src===e.target)marketVoice=null
-  },{once:true})
+  if(samples.has(name)){playCue();return}
+  // Give a cold shelf a short deadline. Slow downloads only warm the cache.
+  const timer=setTimeout(()=>{
+   if(id===previewId){previewId++;if(canPreview())play(key==='coin'?'coin':fallback,{v:.45})}
+  },160);
+  loadSample(name).then(()=>{clearTimeout(timer);playCue()})
  }
  function play(k,o={}){
   if(!ac||quietAll||!FX[k])return;

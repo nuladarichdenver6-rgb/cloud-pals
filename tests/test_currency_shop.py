@@ -48,8 +48,11 @@ def check_shop(browser, width, height, zone):
     page.wait_for_selector('#vipDetails')
     page.wait_for_function("document.querySelector('.gemRow .inView')!==null")
     page.wait_for_timeout(600)
+    currency=['market-coin.wav','market-gem.wav','market-vip.wav']
+    assert sorted(requests)==currency, requests
     check_effects(page,mobile)
-    assert sorted(requests)==['market-coin.wav','market-gem.wav','market-vip.wav'], requests
+    # The tab-switch check visits Paw Tokens once before reopening Currency.
+    assert sorted(requests)==sorted(currency+['market-tokens.wav']), requests
     page.evaluate("""php => {
         const {S}=gameCheck;
         const check=(v,key)=>{if(!v)throw Error(key)};

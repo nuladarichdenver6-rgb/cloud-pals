@@ -104,7 +104,8 @@ const PalStudio=(()=>{
    B.scrollTop=y;
    B.querySelector('[data-return]').onclick=back;
    preview(x,clean(S.sky).map((id,k)=>k===x.k?x.id:id));
-   B.querySelectorAll('[data-sky]').forEach(b=>b.onclick=()=>{chosen=catalog.get(b.dataset.sky);confirm='';Snd.play('tap');draw()});
+   B.querySelectorAll('[data-sky]').forEach(b=>b.onclick=()=>{chosen=catalog.get(b.dataset.sky);confirm='';draw();
+    Snd.market('acc',3,'tap');MarketShowcase.pop(B.querySelector('.studioTop strong'),'acc')});
    const b=B.querySelector('[data-action]');
    b.onclick=async()=>{
     if(pending||!b.isConnected||!source().includes(x))return;
