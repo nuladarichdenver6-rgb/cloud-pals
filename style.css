@@ -961,3 +961,35 @@ html.kidsColors #panel .languageRow{background:#e9ecfc}
  .cform{grid-template-columns:minmax(0,1fr) auto}
  .cform label,.cform p{grid-column:1/-1}
 }
+
+/* Profile actions stay in normal flow even with badges or longer translations. */
+#panel[data-p=who] #wbody:has(>.profileActions){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;align-items:start
+}
+#panel[data-p=who] #wbody:has(>.profileActions)>*{
+ min-width:0;grid-column:1/-1!important;grid-row:auto!important;margin:0;overflow-wrap:anywhere
+}
+#panel[data-p=who] #wbody:has(>.profileActions):has(>.lvnext)>:is(.lvcard,.lvnext){grid-column:span 1!important}
+#panel[data-p=who] #wbody:has(>.profileActions)>:is(.official,.gsir){grid-column:1/-1!important}
+#panel[data-p=who] #wbody :is(.row,.stat){flex-wrap:wrap;gap:5px}
+#panel[data-p=who] #wbody .stat>*{min-width:0}
+#panel[data-p=who] #wbody .profileActions{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px 12px;padding:4px 0 12px
+}
+#panel[data-p=who] #wbody :is(.profileActions,form) .big{
+ position:static;margin:0;width:100%;max-width:none;height:auto;min-height:46px;line-height:1.15;
+ padding:10px 12px;white-space:normal;overflow-wrap:anywhere;justify-self:stretch
+}
+#panel[data-p=who] #wbody .profileActions .big{height:100%}
+#panel[data-p=who] #wbody .dotSetupForm{padding:12px;background:#fff5d8;border-radius:18px}
+#panel[data-p=who] #wbody .dotSetupForm form{display:grid;gap:10px;max-width:440px;margin:auto}
+#panel[data-p=who] #wbody .dotSetupForm .fd{min-width:0;grid-column:1/-1}
+@media(max-width:720px){
+ #panel[data-p=who] #wbody:has(>.profileActions){grid-template-columns:minmax(0,1fr)}
+}
+.fline2 .listing-tools{display:grid;gap:8px}
+@media(max-width:520px){
+ .fline2:has(.listing-tools){flex-wrap:wrap}
+ .fline2:has(.listing-tools)>b{flex-basis:calc(100% - 66px)}
+ .fline2 .listing-tools{display:flex;gap:8px;flex-wrap:wrap}
+}

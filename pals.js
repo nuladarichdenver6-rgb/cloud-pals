@@ -393,7 +393,26 @@ const Pals=(()=>{
    g.setIndex(index);return g
   })
  }
+ // Dot uses the guide's original shell, spiral, eyes and face. The empty
+ // limb anchors keep existing pose and held-object code compatible.
+ function dotPal(compact){
+  const root=group(0,0,0),pivot=group(0,1.15,0,root),me=group(0,-1.15,0,pivot);
+  const head=group(0,1.35,0,me),body=group(-.22,-.98,0,head);
+  body.scale.setScalar(3.7);
+  body.rotation.y=-.46;
+  Frog.snail(body);
+  const anchors=(y,x)=>[-1,1].map(s=>{
+   const g=group(s*x,y,.08,me);g.s=s;return g
+  });
+  const o={root,pivot,me,head,arms:anchors(.8,.58),legs:anchors(.22,.34),
+   kind:'dot',ears:[],earAt:[],lids:[],top:2.6,tail:group(0,0,0,me)};
+  Rig.init(o,group(0,0,0,me),compact);
+  o.rig.armZ=.08;o.rig.armScale=1;
+  if(!compact)pack(body);
+  return o
+ }
  function make(L,opt={}){
+  if(L.pal==='dot')return dotPal(!!opt.low);
   if(OFF.size&&!make.raw){L={...L};for(const k in L)if(isOff(L[k]))L[k]=START[k]||EMPTY[k]}
   low=!!opt.low;const NO={v:'none'},KD=byId(L.pal).v,WN=[L.hat,L.back,L.held,L.specs,L.shoes,L.suit].map(i=>byId(i)||NO),PT=WN.some(x=>x.mk&&(x.mk.y||x.mk.z))?Parts.plan(...WN):{H:WN[0],K:WN[1],HE:WN[2],G:WN[3],SH:WN[4],SU:WN[5],more:[],list:[]},CR=KD==='croaks',FX=KD==='facet',P=CR?'frog':FX?'fox':KD,KN=KIN[KD],C=byId(L.outfit)||{v:null},H=PT.H,EY=byId(L.eyes)||byId('e0'),E=FX?'big':EY.v,G=PT.G,K=PT.K,SU=PT.SU,SH=PT.SH,HE=PT.HE,h=H.v,Z=Zoo.def[P],long=Z?!!Z.long:P==='fox'||P==='kitty'||P==='lion';
   [HX,HY,HZ]=KN[4];const [bw,bh,bd]=KN[3],kx=HX/1.04,ky=HY/.88,dz=HZ-.93,big=!['none','bow','flower','sprout','phones',...Gear.tiny].includes(h)&&!(h==='halo'&&P!=='bunny')||P==='frog'&&!['none','phones'].includes(h)||P==='bunny'&&h==='sprout'||!!PT.cover,ph=h==='phones';
@@ -1071,7 +1090,13 @@ const Pals=(()=>{
   if(!detail){o.prop=o.chick=null;if(o.wob!==ht)o.wob=null}
   return keep
  }
- function racer(L,m=paint,detail=true){const o=make(L,{low:true}),k=[...o.arms,...o.legs,o.head,...(o.kite?[o.kite]:[]),...(o.hold?[o.hold]:[]),...(o.fan?[o.fan]:[]),...(o.spin?[o.spin]:[]),...(o.key?[o.key]:[]),...(o.flap||[])],cp=o.cape&&o.cape.m;const ht=o.head.children.find(g=>g.part==='hat');let has=false;
+ function racer(L,m=paint,detail=true){
+  if(L.pal==='dot'){
+   const dot=dotPal(true),mesh=bakeJoint(dot.head,m);
+   dot.repaint=material=>mesh.material=material;
+   return dot
+  }
+  const o=make(L,{low:true}),k=[...o.arms,...o.legs,o.head,...(o.kite?[o.kite]:[]),...(o.hold?[o.hold]:[]),...(o.fan?[o.fan]:[]),...(o.spin?[o.spin]:[]),...(o.key?[o.key]:[]),...(o.flap||[])],cp=o.cape&&o.cape.m;const ht=o.head.children.find(g=>g.part==='hat');let has=false;
   const sockets=detachGear(o,ht,detail);
   // Back parts inherit the wearer's size, including the fan's ring and blades.
   for(const g of k)if(g.parent!==o.me)o.me.attach(g);
@@ -2367,6 +2392,7 @@ const Account=(()=>{
     const submitted=JSON.parse(t).dia||0;
     S.dia=Math.max(0,S.dia+r.wallet-submitted);
     sent=JSON.stringify({...JSON.parse(t),dia:r.wallet});keep();paint();
+    if(Number.isSafeInteger(r.refund)&&r.refund>0)toast('Accessory refund: +'+r.refund.toLocaleString()+' Diamonds');
    }
    note(id,{rev:r.rev,mark:sum(sent),tried:[]});if(Number.isFinite(r.lx)){Account.lx=r.lx;tell('lx')}tell('ok');const n=disk.get(slot());if(n!==t)later();return{ok:true}}
   return met(r,t)}
