@@ -52,7 +52,7 @@ const MarketShowcase=(()=>{
  };
  const svg=art=>'<svg viewBox="0 0 32 32" aria-hidden="true">'+art+'</svg>';
  const mark=key=>svg(key==='boxes'||key==='acc'?star:themes[key][3]);
- const reduceMotion=()=>S.calm||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reduceMotion=()=>S.calm||S.kidsColors||matchMedia('(prefers-reduced-motion: reduce)').matches;
  let observer,burst;
  function clear(){burst?.remove();burst=null}
  function stop(){
@@ -477,7 +477,7 @@ ZW Africa/Harare`;
  }
  function celebrate(host,icon,tier){
   clearBurst();
-  if(document.hidden||S.calm||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(document.hidden||S.calm||S.kidsColors||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const count=S.gfx==='low'?4:6+2*Math.floor(tier/2);
   const sparks=document.createElement('span');
   sparks.className='packBurst';sparks.setAttribute('aria-hidden','true');
@@ -505,7 +505,7 @@ ZW Africa/Harare`;
   },{root:B});
   shop.querySelectorAll('[data-tier],.vipBanner').forEach(card=>observer?.observe(card));
   function visibility(){
-   shop.classList.toggle('fxReady',!document.hidden);
+   shop.classList.toggle('fxReady',!document.hidden&&!S.kidsColors);
    if(document.hidden)clearBurst();
    else Snd.warmMarket()
   }
@@ -527,13 +527,13 @@ ZW Africa/Harare`;
     <div><h3 id="vipName">VIP Monthly</h3><b>${amount} <small>/ month</small></b></div>
    </div>
    <div class="vipBody">
-    <h4>Each paid month</h4>
+    <h4>Monthly rewards</h4>
     <div class="vipAmounts"><span>${coin}<b>${vip.coins.toLocaleString()}</b> Coins</span><span>${gem}<b>${vip.diamonds.toLocaleString()}</b> Diamonds</span></div>
     <p>Includes the VIP badge, name tag, entrance and colors.</p>
     <button type="button" class="puff" id="vipPreview" aria-expanded="false" aria-controls="vipBalance">Preview my balances</button>
     <div id="vipBalance" hidden role="status"></div>
-    <h4>How renewal works</h4>
-    <p>You pay when you join and each month after that. Collect rewards in Gifts. Cancel anytime before renewal.</p>
+    <h4>If subscriptions become available</h4>
+    <p>Billing would start at signup and renew monthly. Collect rewards in Gifts. Cancel before renewal.</p>
     <p>If payment fails, VIP stops without a retry. You keep past rewards and VIP time you paid for.</p>
    </div>
   </section>`
@@ -639,7 +639,7 @@ ZW Africa/Harare`;
   stop();
   const price=prices(localTier());
   B.innerHTML=`<div class="currencyShop">
-    <div class="packShelves">
+    <div class="packShelves"><div class="previewNote">Preview • No charges or rewards</div>
      <b id="packtotal" role="status"></b>
      ${shelf('Diamonds','gem',price)}
      ${shelf('Coins','coin',price)}

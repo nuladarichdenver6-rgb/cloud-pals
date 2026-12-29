@@ -900,3 +900,21 @@ body.pz #big{left:4px;right:auto;top:calc(var(--et) + 100px);width:max(calc(var(
   body :is(button:disabled,[aria-disabled="true"]) {cursor:default}
   body :is(textarea,input,[contenteditable="true"]) {cursor:auto}
 }
+
+/* Comfort options keep team colors, warning badges and gameplay cues intact. */
+#body .comfortNote{display:flex;align-items:center;gap:9px;font-size:calc(14px*var(--tx,1));line-height:1.3;margin:-6px 2px 18px}
+.softSample{width:52px;height:16px;flex:none;border-radius:12px;background:linear-gradient(100deg,#9edcd1 34%,#c4c2f3 34% 66%,#ffcdb0 66%);box-shadow:inset 0 0 0 1px #553c5721}
+.teamSample{display:flex;flex:none;gap:1px}
+html.shapes #body :is(.tabs,.htabs) button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-4px;text-decoration:underline;text-underline-offset:3px}
+html.kidsColors :is(#panel,#dock,#corner,#mksheet,#mkcard){--cream:#fffbf3}
+html.kidsColors #panel{background:#fffaf4}
+html.kidsColors #panel header{background:#d5e6ff;color:#413553}
+html.kidsColors #dock #play{--c:#a9ebd1;--d:#77c9ae;background:var(--c);color:#284a48}
+html.kidsColors #dock button.tile:not(#play),html.kidsColors :is(#corner,#fr) .puff{--d:#c5d7ee;background:#f0f6ff;color:#3f3652}
+html.kidsColors #body .tabs{background:#e8e6fa}
+html.kidsColors #body .htabs{background:transparent}
+html.kidsColors #body :is(.tabs,.htabs) button{background:#f7f6ff;color:#423552;box-shadow:none}
+html.kidsColors #body :is(.tabs,.htabs) button[aria-pressed=true]{background:#afebdb;color:#204748;box-shadow:inset 0 -4px #76c2b3}
+html.kidsColors #body :is(.item,.good,.hubc){background-color:#f4eeff}
+html.kidsColors :is(#dock,#corner,#panel,#fr) .new,html.kidsColors #play{animation:none}
+.currencyShop .previewNote{text-align:center;font-size:calc(14px*var(--tx,1));line-height:1.25;padding:5px 0 8px}
