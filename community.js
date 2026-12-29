@@ -39,15 +39,15 @@ const ClubCabin=(()=>{
    show('My clubs',btn=>`<footer>${btn('Browse clubs',()=>browse(),'blue')}${r.used<10&&r.mine.length<50?btn('Create · 50 Diamonds',()=>{close();Club.create()},'green'):''}</footer>
     <p>${r.mine.length}/50 joined · ${r.used}/10 created. You keep ownership of every club you create.</p>
     ${(inbox.l||[]).map(c=>row(card(c)+btn('Invitation',()=>profile(c.id,clubs))+btn('Decline',async()=>{await Club.rpc('nothanks',{id:c.id});return clubs()}))).join('')}
-    ${r.mine.map(c=>row(card(c)+`<small>${c.owner?'Owner ':''}${c.unread?'• New messages':''}</small>`+btn(c.active?'Current':'Switch',()=>pick(c.id),'green')+btn('View',()=>profile(c.id,clubs))+btn(c.fav?'★ Pinned':'Pin',async()=>{if(await call('pin',{id:c.id}))return clubs()})+btn(r.flag===c.id?'Wearing flag':'Wear flag',async()=>{if(await call('flag',{id:c.id})){await Club.load();Lobby.retag?.();return clubs()}},r.flag===c.id?'blue':''))).join('')}`)
+    ${r.mine.map(c=>row(card(c)+`<small>${c.owner?'Owner ':''}${c.unread?'• New messages':''}</small>`+btn(c.active?'Current':'Switch',()=>pick(c.id),'green')+btn('View',()=>profile(c.id,clubs))+(!Talk.off()?btn('Chat',()=>PalSocial.chat('club',c.id,c.n,clubs),'blue'):'')+btn(c.fav?'★ Pinned':'Pin',async()=>{if(await call('pin',{id:c.id}))return clubs()})+btn(r.flag===c.id?'Wearing flag':'Wear flag',async()=>{if(await call('flag',{id:c.id})){await Club.load();Lobby.retag?.();return clubs()}},r.flag===c.id?'blue':''))).join('')}`)
  }
  async function browse(name='',offset=0){
    const r=await call('browse',{name,offset});if(!r)return;
-   show('Club directory',btn=>row(field('search','Club name',20,'text',name)+btn('Search',()=>browse(val('search')),'green'))+(r.rows.map(c=>row(card(c)+btn('View',()=>profile(c.id,()=>browse(name,offset)),'blue'))).join('')||'<p>No clubs found.</p>')+pages(btn,offset,r.rows.length,20,n=>browse(name,n)),clubs)
+   show('Club directory',btn=>row(field('search','Club name',20,'text',name)+btn('Search',()=>browse(val('search')),'green')+btn('Clear',()=>browse()))+(r.rows.filter(c=>PalSocial.directory(c,name)).map(c=>row(card(c)+btn('View',()=>profile(c.id,()=>browse(name,offset)),'blue'))).join('')||'<p>No clubs found.</p>')+pages(btn,offset,r.rows.length,20,n=>browse(name,n)),clubs)
  }
  async function profile(id,back,offset=0){
    const r=await call('profile',{id,offset});if(!r)return;const c=r.card,roles=r.roles||[],role=i=>esc(roles.find(t=>t.id===i)?.n||'Member');
-   show(c.n,btn=>row(card(c)+(r.member?btn('Open',()=>pick(id),'green'):r.rival?'Rivals of '+esc(r.rival):r.asked?btn('Cancel request',async()=>{await Club.rpc('cancel',{id});return profile(id,back)}):!r.invite&&c.jn==='invite'?'Invite only':btn(r.invite?'Accept invite':c.jn==='ask'?'Request to join':'Join',()=>pick(id,'join'),'green')))+
+   show(c.n,btn=>(r.member&&!Talk.off()?btn('Club chat',()=>PalSocial.chat('club',id,c.n,()=>profile(id,back,offset)),'blue'):'')+row(card(c)+(r.member?btn('Open',()=>pick(id),'green'):r.rival?'Rivals of '+esc(r.rival):r.asked?btn('Cancel request',async()=>{await Club.rpc('cancel',{id});return profile(id,back)}):!r.invite&&c.jn==='invite'?'Invite only':btn(r.invite?'Accept invite':c.jn==='ask'?'Request to join':'Join',()=>pick(id,'join'),'green')))+
      `<p>${+c.pts} points this week · ${+c.tot} all time</p>`+
      (r.owner?row(field('bio','About this club',100,'text',r.bio)+btn('Save',async()=>{if(await call('bio',{id,name:val('bio')}))say('Saved.')})):`<p>${esc(r.bio)}</p>`)+
      '<h3>Roles</h3><div class="psChips">'+roles.map(t=>'<b>'+role(t.id)+'</b>').join('')+'</div><h3>Members</h3>'+
@@ -58,13 +58,14 @@ const ClubCabin=(()=>{
    if(Talk.off())return say('Chat is turned off.');
    const r=await call('rooms');if(!r)return;
    show('Group chats',btn=>row(field('name','New group name')+btn('Create free',async()=>{const a=await call('create',{name:val('name')});if(a)return chat(a.id)},'green'))+
-    '<p>Invite friends and use quick messages. Groups don’t count toward your clubs.</p>'+r.rows.map(g=>row('<span>'+esc(g.n)+(g.unread?' • New':'')+'</span>'+(g.joined?btn('Open',()=>chat(g.id),'blue'):btn('Accept',async()=>{if(await call('accept',{id:g.id}))return chat(g.id)},'green')+btn('Decline',async()=>{if(await call('leave',{id:g.id}))return rooms()})))).join('')+btn('Refresh',rooms),null,'groups')
+    '<p>Invite friends, type or choose a quick message. Groups don’t count toward your clubs.</p>'+r.rows.map(g=>row('<span>'+esc(g.n)+(g.unread?' • New':'')+'</span>'+(g.joined?btn('Open',()=>chat(g.id),'blue')+btn('Members',()=>members(g.id))+btn('Type',()=>PalSocial.chat('group',g.id,g.n,()=>chat(g.id)),'green'):btn('Accept',async()=>{if(await call('accept',{id:g.id}))return chat(g.id)},'green')+btn('Decline',async()=>{if(await call('leave',{id:g.id}))return rooms()})))).join('')+btn('Refresh',rooms),null,'groups')
  }
  async function chat(id,line){
    if(Talk.off())return close();
+   if(line!=null&&PalSocial.suspended())return say(PalSocial.suspended());
    const r=await call(line==null?'chat':'say',{id,line});if(!r)return;
    const log=a=>a.filter(m=>!Talk.muted(m.player)).reverse().map(m=>`<p class="${m.mine?'mine':''}"><b>${esc(m.n)}</b> ${esc(Talk.LINES.get(+m.l))}</p>`).join('')||'<p>Say hello!</p>';
-   show(r.name,btn=>row((r.logo?`<img alt="" src="${Logo.url(r.logo,96)}">`:'')+btn('Members',()=>members(id))+`<select aria-label="Quick message" name="line">${[...Talk.LINES].filter(([i])=>i>=0&&i<48).map(([i,t])=>`<option value="${i}">${esc(t)}</option>`).join('')}</select>`+btn('Send',()=>chat(id,+val('line')),'green'))+'<div class="psLog">'+log(r.lines)+'</div>',rooms,'conversation');
+   show(r.name,btn=>row((r.logo?`<img alt="" src="${Logo.url(r.logo,96)}">`:'')+btn('Type a message',()=>PalSocial.chat('group',id,r.name,()=>chat(id)),'blue')+btn('Members',()=>members(id))+btn('Refresh',()=>chat(id))+`<select aria-label="Quick message" name="line">${[...Talk.LINES].filter(([i])=>i>=0&&i<48).map(([i,t])=>`<option value="${i}">${esc(t)}</option>`).join('')}</select>`+btn('Send',()=>chat(id,+val('line')),'green'))+'<footer>'+[0,8,19,20].map(l=>btn(Talk.LINES.get(l),()=>chat(id,l))).join('')+'</footer><div class="psLog">'+log(r.lines)+'</div>',rooms,'conversation');
    const box=q('.psBody');box.scrollTop=0;
    const poll=async()=>{if(Talk.off())return close();if(!document.hidden){const a=await call('chat',{id});if(!a)return;q('.psLog').innerHTML=log(a.lines)}after(6500,poll)};after(6500,poll)
  }

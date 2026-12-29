@@ -1545,8 +1545,8 @@ if(T)(()=>{
 // ==== Zoo: 90 animal skins, made from 45 animals with two looks each. A skin is only a look: it never makes a pal stronger ====
 // Each animal is a small recipe that puts its own ears, face, tail, paws and shapes on the pal's body, so every hat and outfit still fits.
 const Zoo=(()=>{
- if(!T)return{def:{},list:[],extra:[]};
- const PI=Math.PI,sin=Math.sin,cos=Math.cos,{petal,shape,mat}=Pals,def={},list=[],extra=[];
+ if(!T)return{def:{},list:[],extra:[],daily:[]};
+ const PI=Math.PI,sin=Math.sin,cos=Math.cos,{petal,shape,mat}=Pals,def={},list=[],extra=[],daily=[];
  let X,Z,me,head,tail,fur,pale,dark,pink,scarf,HX,HY,HZ,bw,bh,bd,kx,ky,big,ph,seg,B,add,G,cache;
  // ---- tools ----
  const M=(c,o)=>{if(typeof c!=='string')return c;const k=c+(o?JSON.stringify(o):'');return cache[k]||(cache[k]=mat(c,o))},glow=(c,e=.55)=>{const k=c+'g'+e;return cache[k]||(cache[k]=mat(c,{emissive:Pals.col(c),emissiveIntensity:e,roughness:.4}))},shiny=c=>M(c,{roughness:.28}),glass=(c,o=.4)=>M(c,{transparent:true,opacity:o,roughness:.12});
@@ -1660,7 +1660,7 @@ const Zoo=(()=>{
  function swirl(o){const g=G(0,.86,-.5*bd-.12,me);g.rotation.y=.0;const m=M(o.sh||'#ff9f86'),n=M(o.sw||'#ffd9a8');B(.66,m,0,0,0,g,.62,1,1);const p=[];for(let i=0;i<=40;i++){const u=i/40,a=u*4.4*PI,r=.68*(1-u*.93);p.push([0,sin(a)*r,cos(a)*r])}both(s=>{const pts=p.map(q=>{const r=Math.min(.999,Math.hypot(q[1],q[2])/.68);return[s*.41*Math.sqrt(1-r*r*.92)+s*.0,q[1],q[2]]});taper(pts,u=>(o.fat||.085)*(1-u*.35),n,g,64);B(.09,n,...pts[40],g)});return g}
 
  // ==== the 90 looks. Each: name, animal, rarity, [fur, scarf, tummy, body, head, arm size], recipe, then paws and extras ====
- const row=(id,name,animal,rar,k,f,o={})=>{if(!k[5])k[5]=1;def[id]={id,name,animal,rar,k,build:f,...o};(o.pass?extra:list).push(def[id]);Pals.KIN[id]=k},N=[1,1,1],HD=[1.04,.88,.93];
+ const row=(id,name,animal,rar,k,f,o={})=>{if(!k[5])k[5]=1;def[id]={id,name,animal,rar,k,build:f,...o};(o.daily?daily:o.pass?extra:list).push(def[id]);Pals.KIN[id]=k},N=[1,1,1],HD=[1.04,.88,.93];
  const hoof={paw:'hoof',arm:'hoof'},bird={paw:'bird',arm:'wing'},claw={paw:'claw',arm:'claw'},fish={paw:'flip',arm:'flip'};
  // -- everyday looks --
  row('z01','Stripy','Tiger','c',['#ffab5a','#48b9a0','#fff3df',[1.05,1,1.02],[1.08,.87,.92]],()=>A.tiger(),{vox:['lion',1.5],long:1});
@@ -2005,7 +2005,41 @@ const Zoo=(()=>{
   // The wide ellipsoids need their old tessellation. Small details in a
   // match can share the compact sphere set without changing their dimensions.
   B=x.low?x.round:x.detail;me=x.me;fur=x.fur;pale=x.pale;dark=x.dark;pink=x.pink;scarf=x.scarf;HX=x.HX;HY=x.HY;HZ=x.HZ;bw=x.bw;bh=x.bh;bd=x.bd;kx=x.kx;ky=x.ky};
- return{def,list,extra,start,limbs,build(h,t,b,p){head=h;tail=t;big=b;ph=p;Z.build()},A};
+ // Standalone Market skins stay outside the box odds and pass rewards.
+ const visitor=(i,name,animal,coat,trim,cream,body,face,voice,build,opt={})=>
+  row('dv'+i,name,animal,i%2?'e':'r',[coat,trim,cream,body,face],build,{daily:true,vox:voice,...opt});
+ visitor(1,'Mango Monkey','Monkey','#b06039','#62c882','#ffddac',[.94,.99,.92],[1.06,.89,.94],['puppy',1.36],()=>{
+  A.monkey({c:'#ffe3b7'});
+  top(()=>{leaf(head,-.14,.91,.15,.16,'#78c973',.98);leaf(head,.11,.94,.1,.14,'#319874',-.82)});
+  both(s=>dot('h',s*.79,-.26,.061,'#ff977b',1.4,.76,.01));
+  belly(g=>flower(g,.03,.04,0,.085,'#fff9ce','#ffc443'))
+ },{long:1});
+ visitor(2,'Cider Panda','Red panda','#cf573a','#80ccba','#fff2d4',[1,.97,.96],[1.1,.87,.93],['kitty',.92],()=>{
+  A.redpanda({r:'#ffc982',tt:'#77352f'});top(()=>flower(head,.46,.65,.47,.1,'#ffdd67','#ff8452'))
+ },{long:1,limb:'#743c36'});
+ visitor(3,'Pebble Otter','Otter','#916650','#5acddd','#ffe8c6',[.98,1,.97],[1.08,.88,.94],['puppy',1.54],()=>{
+  A.otter({noShell:1});belly(g=>{for(let i=-2;i<=2;i++)B(.1,M(i%2?'#ffa8ae':'#ffd5c0'),i*.075,0,0,g,.55,1.65,.65).rotation.z=-i*.31})
+ });
+ visitor(4,'Dusk Raccoon','Raccoon','#918bb2','#ffcb73','#fff2e4',[1,.97,1],[1.08,.86,.94],['puppy',1.14],()=>{
+  A.raccoon({m:'#514367'});both(s=>dot('h',s*.67,.42,.08,'#ffe7a0',.65,1.5,.005))
+ },{long:1,limb:'#574b69'});
+ visitor(5,'Mint Koala','Koala','#a1c8cc','#f58576','#fff5df',[1.12,.99,1.03],[1.06,.92,.9],['koala',1.08],()=>{
+  ears([.84,.4,-.03,.5],roundEar(.43,fur,'#ffccc1',.64));
+  both(s=>{for(let i=-1;i<=1;i++)B(.145,fur,s*(1.15-.055*i*i),.49+i*.19,0,head)});
+  nose(dark,-.14,.085,.16,.9,1.35);mouth(-.39,.045);
+  top(()=>{leaf(head,.5,.77,.46,.19,'#319578',-.96);leaf(head,.41,.8,.44,.13,'#80d197',.37)});
+  B(.14,fur,0,0,0,tail)
+ });
+ visitor(6,'Yuzu Capy','Capybara','#c88a50','#83c9c4','#fff0b8',[1.11,.98,1.13],[1.1,.89,.96],['bear',1.12],()=>{
+  A.capybara({m:'#ac6e42'});top(()=>{B(.205,M('#ff9d29'),0,1.08,.02,head,1,.9,1);leaf(head,.09,1.25,.02,.105,'#64b36a',-.99)})
+ });
+ visitor(7,'Mochi Hamster','Hamster','#ffe2ce','#ff89a6','#fffaf3',[1.02,.93,.97],[1.12,.88,.94],['chick',1.1],()=>{
+  A.hamster({st:'#e89c83'});both(s=>dot('h',s*.81,-.28,.09,'#ff99a2',1.38,.72,.035));top(()=>flower(head,-.45,.73,.45,.09,'#fa819d'))
+ });
+ visitor(8,'Bluebell Bear','Panda','#fff7e6','#8288db','#fef6e0',[1.12,.98,1.07],[1.09,.93,.94],['bear',1.23],()=>{
+  A.panda();top(()=>{for(let i=-1;i<=1;i++)flower(head,i*.22,.81-Math.abs(i)*.045,.42,.078,i?'#94b9ff':'#a88df4')})
+ },{limb:'#5b5971'});
+ return{def,list,extra,daily,start,limbs,build(h,t,b,p){head=h;tail=t;big=b;ph=p;Z.build()},A};
 })();
 // ==== Icons: one matching set. Each one is a small 3D model, photographed with the same light and angle ====
 const Icons=(()=>{
@@ -2297,6 +2331,34 @@ const Account=(()=>{
  const hear=[];const tell=k=>{state=k;for(const f of hear)f(k)};
  const later=ms=>{clearTimeout(timer);timer=setTimeout(()=>push(),ms||20000)};
  function put(t){if(frozen)return true;const ok=me?disk.set(slot(),t):false;if(ok&&me.s&&t!==sent&&!timer)later();return ok}
+ let buyingVisitor=false;
+ async function buyVisitor(id,price){
+  if(buyingVisitor||!me?.s||frozen||state==='two'||S.own.includes(id)||S.coins<price)return false;
+  const user=me,session=me.s;
+  buyingVisitor=true;
+  try{
+   keep();
+   if(!(await push()).ok||me!==user||me.s!==session||going||frozen||state==='two')return false;
+   const rev=rec(user.id)?.rev,prev=sent;
+   if(!Number.isInteger(rev)||!prev||prev!==disk.get(slot()))return false;
+   const original=JSON.parse(prev);
+   if(original.own.includes(id)||original.coins<price)return false;
+   const order=async()=>{
+    const r=await rpc('shop',{s:session,act:'coins:'+rev+':'+price,id:'item:'+id});
+    if(user!==me||session!==me.s||frozen)return {ok:false};
+    if(!r.ok||r.rev!==rev+1||r.item!==id||r.coins!==original.coins-price){
+     if(r.e==='down'||r.e==='rev'||r.e==='owned')later(1500);
+     return {ok:false}
+    }
+    original.own.push(id);original.coins=r.coins;
+    sent=JSON.stringify(original);note(user.id,{rev:r.rev,mark:sum(sent),tried:[]});
+    if(!S.own.includes(id)){S.own.push(id);S.coins=Math.max(0,S.coins-price)}
+    keep();tell('ok');return {ok:true}
+   };
+   going=order().finally(()=>{going=null});
+   return (await going).ok
+  }finally{buyingVisitor=false}
+ }
  const push=q=>going?q?going:going.then(()=>push()):(going=push1(q).finally(()=>{going=null}));
  async function push1(quick,mine){clearTimeout(timer);timer=0;if(!me||!me.s||frozen||state==='two')return{ok:false};const id=me.id,t=disk.get(slot());if(!t||t===sent&&!mine)return{ok:true};const w=rec(id)||{};if(!(w.rev>=0)&&!mine)return check();
   note(id,{tried:[...new Set([...(Array.isArray(w.tried)?w.tried:[]),sum(t)])].slice(-6)});const r=await rpc('save',{s:me.s,rev:w.rev||0,save:t,mine:!!mine},quick);if(!me||me.id!==id)return{ok:false};if(!r.e){
@@ -2326,7 +2388,7 @@ const Account=(()=>{
   get me(){return me},
   async free(n){if(Local.has(n))return false;const r=await rpc('free',{n,t:S.net&&S.net.t||null},true);return r.e==='taken'?false:!(r.e&&r.e!=='down'&&r.e!=='slow')||{why:WHY[r.e]}},
   // the save of whoever is logged in; before that, the save from before accounts, if there is one
-  read:()=>disk.get(slot()),write:put,old:()=>!me&&!!disk.get('lobby'),push,check,
+  read:()=>disk.get(slot()),write:put,old:()=>!me&&!!disk.get('lobby'),push,check,buyVisitor,get buyingVisitor(){return buyingVisitor},
   freeze(){frozen=true},
   // two saves: keep the one on this device, or the one from the server. The other one is put aside, not thrown away
   async keepOne(k){const x=Account.two;if(!x)return false;if(k==='here'){state='';note(me.id,{rev:x.rev});const r=await push1(false,true);if(!r.ok){Account.two=x;state='two';return false}Account.two=null;return true}disk.set(slot()+':spare',x.here);take({save:x.there,rev:x.rev});Account.two=null;return true},
@@ -2487,6 +2549,61 @@ const Snd=(()=>{
   rope:['sweep'],ropes:['sweep'],soccer:['kick'],slide:['boost'],boat:['bump'],
   blanket:['catch'],mixlab:['plop'],pipes:['snap','splash'],giant:['stomp','berry']
  };
+ // A game may replace one of its own action sounds. Menu and tutorial cues
+ // with the same name continue to use the original mixer.
+ const actionCues={
+  dash:'dive', doors:'door', cookie:'crack', sumo:'bump', crown:'crown',
+  paint:'splat', clock:'tick', picture:'ding', coins:'coin', fruit:'splat',
+  wall:'whoosh', potato:'pop', stack:'land', cups:'cupmove', mole:'bonk',
+  roll:'splat', sled:'slidey', icicle:'crack', gifts:'pop', snowman:'pop',
+  penguin:'slidey', lake:'splash', chimney:'whoosh', toast:'toastup', noodle:'twang',
+  laundry:'slosh', pinball:'bumper', shush:'creak', vacuum:'vacuum', sushi:'munch',
+  bubbles:'pop', toybox:'boo', lifts:'ding', jelly:'boing', umbrella:'whoosh',
+  domino:'peg', rockets:'burst', snails:'munch', flume:'splash', balloons:'boing',
+  planes:'whoosh', trains:'whoosh', lava:'bubble', brooms:'whoosh', bees:'buzz',
+  kites:'snap', sharks:'munch', plates:'creak', signal:'go', fishing:'slurp',
+  pizzas:'pop', starfall:'pop', bugs:'buzz', hoops:'pop', cannons:'boom',
+  tiles:'peg', pearls:'bubble', tug:'drum', forts:'splat', eggs:'pop',
+  jigsaw:'snap', copycat:'pair', blend:'whoosh', bowling:'pins', golf:'putt',
+  karts:'vroom', maze:'whoosh', chairs:'pop', shadow:'ghost', floorm:'ding',
+  says:'ding', napgiant:'snore', nightl:'crown', windup:'wind', magnet:'clank',
+  paintway:'whoosh', bigsmall:'enlarge', bubble:'boing', bigball:'crisp', soup:'plop',
+  mail:'letter', helper:'plop', flip:'flup', pgolf:'putt', pillow:'fwump',
+  bpop:'pop', marble:'bumper', tricks:'carve', sling:'twang', belly:'slidey',
+  popcorn:'popc', pies:'splat', tramp:'boing', carts:'whoosh', glide:'whoosh',
+  deliver:'plop', memory:'flick', spot:'ding', oddone:'ding', quiz:'flick',
+  mazekeys:'ding', escroom:'pop', hide:'pop', relay:'pair', cupcake:'found',
+  king:'boing', boss:'thud', revenge:'splat', tdash:'jump', tfruit:'splat',
+  tcoins:'coin', tboss:'boing', tied:'boing', carry:'jump', tower:'check',
+  buttons:'ding', twotwo:'pair', bigpal:'step', guide:'ding', climb30:'jump'
+ };
+ let activeRound=null,roundRequest=null,roundBuffer=null,retryAt=0,lastAction=-1;
+ function selectRound(id){
+  if(activeRound===id)return;
+  roundRequest?.abort();
+  activeRound=id;roundRequest=roundBuffer=null;lastAction=-1;retryAt=0
+ }
+ async function loadAction(){
+  if(!ac||S.mute||!S.fx||roundBuffer||roundRequest||!Object.prototype.hasOwnProperty.call(actionCues,activeRound)||performance.now()<retryAt)return;
+  const request=roundRequest=new AbortController();
+  try{
+   const buffer=await loadClip('effects/rounds/'+activeRound+'.wav?v=1',request.signal);
+   // Decoding can finish after a new round has already started.
+   if(request===roundRequest)roundBuffer=buffer
+  }catch{
+   if(request===roundRequest)retryAt=performance.now()+15000
+  }finally{if(request===roundRequest)roundRequest=null}
+ }
+ function action(p){
+  if(!roundBuffer){loadAction();return false}
+  const now=ac.currentTime;
+  // Avoid stacking dozens of identical sounds from nearby players.
+  const gap=Math.max(.09,Math.min(.23,roundBuffer.duration*.52));
+  if(live>40||now-lastAction<gap)return true;
+  p.k=Math.max(.72,Math.min(1.5,p.k));
+  startSample(roundBuffer,p);
+  lastAction=now;return true
+ }
  const samples=new Map(),pending=new Set(),lastSample=new Map();
  async function loadClip(url,signal){
   const context=ac;
@@ -2502,6 +2619,8 @@ const Snd=(()=>{
   catch{}finally{pending.delete(name)}
  }
  function warmGame(id){
+  selectRound(id);
+  if(id)loadAction();
   for(const name of roundCues[id]||[])loadSample(name)
  }
  function sample(name,p){
@@ -2509,15 +2628,22 @@ const Snd=(()=>{
   if(!buffer){loadSample(name);return false}
   const now=ac.currentTime;
   if(live>46||now-(lastSample.get(name)??-1)<.045)return true;
+  startSample(buffer,p);
+  lastSample.set(name,now);return true
+ }
+ function startSample(buffer,p){
   const src=ac.createBufferSource(),gain=ac.createGain();
   src.buffer=buffer;src.playbackRate.value=p.k;gain.gain.value=.58*p.v;
-  src.connect(gain);place(gain,p);end(src);src.start();
-  lastSample.set(name,now);return true
+  src.connect(gain);place(gain,p);end(src);src.start()
  }
  function play(k,o={}){
   if(!ac||quietAll||!FX[k])return;
   if(k==='step'){if(steps>3||live>26)return;steps++;setTimeout(()=>steps--,70)}
   const p={v:o.v===undefined?1:o.v,pan:o.pan||0,k:(o.k||1)*rnd(.955,1.045),surf:o.surf};
+  if(o.round&&o.round===activeRound&&actionCues[o.round]===k){
+   if(S.mute||!S.fx)return;
+   try{if(action(p))return}catch{} // Use the original synth while loading or offline.
+  }
   if(o.sample&&(cues[o.sample]===k||(o.sample==='sweep'&&k==='swoosh'))&&!S.mute&&S.fx){
    try{if(sample(o.sample,p))return}catch{}
   }

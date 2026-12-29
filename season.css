@@ -183,3 +183,13 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
  .vipBanner:after{display:none}
  .coinRow .moneyList b{font-size:clamp(15px,5.8cqw,19px)}
 }
+
+/* Never paint an empty event chip in the space below Friends. */
+body[data-view=home] #evb:is(:empty,[hidden]),body[data-view=home] #news:is(:empty,[hidden]){display:none!important}
+#pausebox #menuClock{font-size:clamp(18px,5vh,27px);margin:.25em 0}
+#mkbody .visitors .good span{font-size:clamp(13px,2.35vh,17px);white-space:normal}
+#mkbody .visitors .good span svg{height:1.12em;width:1.12em}
+#mkbody .visitors .good{min-width:0}
+#mkbody .visitors .good span{flex-wrap:wrap;justify-content:center;gap:2px}
+#mkcard:has(#mkdia):has(#mkbuy){max-height:calc(100% - var(--et) - var(--eb));overflow:auto;touch-action:pan-y}
+#mkcard #mkbuy+#mkdia{margin-top:10px}

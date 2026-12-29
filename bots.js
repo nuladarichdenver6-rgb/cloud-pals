@@ -23,7 +23,7 @@ const BotPlay=(()=>{
   id=(id^(id>>>16))>>>0;
   const [risk,wait,space,favorite]=styles[id%styles.length],g=W.G;
   const level=bound(c.sk??.5,0,1),race=lanes.has(g.id),drive=drivers.has(g.id);
-  const p=c.pilot={risk,wait,space,level,seed:(id^W.seed)||1,side:id&128?1:-1,
+  const p=c.pilot={keys:!!(id&256),risk,wait,space,level,seed:(id^W.seed)||1,side:id&128?1:-1,
    race,drive,spread:race||spacing.has(g.id),quick:g.cat==='Survive'||g.cat==='Skill'||!!g.ride,
    read:.095+.112*(1-level)+.064*wait,aim:((id>>>10)%101-50)*.00055,
    x:0,z:0,lean:0,offset:0,tempo:1,next:0,scan:0,evade:0,
@@ -111,10 +111,29 @@ const BotPlay=(()=>{
   // Smooth shallow turns. Release immediately when stopping, diving, lining
   // up a jump or reacting to a hazard. Never exceed the normal stick radius.
   let gain=precise||near?1:Math.min(1,dt*(p.drive?20:13+10*p.level+4*p.risk));
-  if(!p.x&&!p.z)gain=1;
-  p.x+=(x+z*turn-p.x)*gain;p.z+=(z-x*turn-p.z)*gain;
-  p.hesitate=Math.max(0,p.hesitate-dt);
   const sprint=p.race&&Math.abs(c.z-(W.rev?0:W.finishZ))<7;
+  let tx=x+z*turn,tz=z-x*turn;
+  // Keyboard players commit to a direction for a short beat on open ground.
+  // Keep analog aim for obstacles, ledges, driving and close-range actions.
+  if(!precise&&!near&&!p.drive&&clear&&!sprint){
+   if(p.keys){
+    const rising=Math.abs(tx)>.42,forward=Math.abs(tz)>.42;
+    const k=rising&&forward?.70710678:1;
+    const ax=rising?Math.sign(tx)*k:0,az=forward?Math.sign(tz)*k:0;
+    if(p.keyUntil>W.time&&p.kx*tx+p.kz*tz>.97){
+     tx=p.kx;tz=p.kz
+    }else if(ax*x+az*z>.975&&(!p.race||floorOk(c,ax,az,1.25))){
+     p.kx=tx=ax;p.kz=tz=az;p.keyUntil=W.time+p.read*.56
+    }
+    gain=Math.min(1,dt*39)
+   }else{
+    gain=1-Math.exp(-dt*(15+9*p.level));
+    if(p.x*x+p.z*z<.3)gain=1
+   }
+  }
+  if(!p.x&&!p.z)gain=1;
+  p.x+=(tx-p.x)*gain;p.z+=(tz-p.z)*gain;
+  p.hesitate=Math.max(0,p.hesitate-dt);
   const pace=precise||near?c.pace:sprint?1:Math.min(1,c.pace*(p.tempo+.042*p.risk))*(p.hesitate>0?.68:1);
   const scale=Math.min(1,length)*pace/Math.max(1,Math.sqrt(p.x*p.x+p.z*p.z));
   o.x=p.x*scale;o.z=p.z*scale

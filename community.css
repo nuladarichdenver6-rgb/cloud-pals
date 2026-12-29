@@ -92,3 +92,21 @@ body[data-view=home] #recoveryAlert{display:block;position:absolute;left:50%;tra
 #community .mailAddress{overflow-wrap:anywhere}
 #community input[name=otp]{text-align:center;letter-spacing:.12em;font-size:20px}
 #community input[type=email]{text-transform:none}
+/* Dusk sky, seafoam replies and soft violet conversation headers. */
+#community:is([data-score=groups],[data-score=conversation],[data-score=members]) section{
+ background:radial-gradient(ellipse at 12% 104%,#fbfaff 0 11%,transparent 11.5%),radial-gradient(ellipse at 33% 112%,#ffffff90 0 17%,transparent 17.5%),linear-gradient(143deg,#e5dcff,#c8e8ff 70%,#b5efe4);
+ box-shadow:0 6px #989dd9,0 13px 36px #28475a47;color:#343260}
+#community:is([data-score=groups],[data-score=conversation],[data-score=members]) header{background:#b8b7fa}
+#community:is([data-score=groups],[data-score=conversation],[data-score=members]) .psRow{background:#ffffffcf}
+#community .psLog p{background:#fff;box-shadow:0 3px 0 #5960ad1a}
+#community .psLog p.mine{background:#a1f1dc}
+#community .skyLog{height:clamp(86px,calc(45 * var(--uh)),360px);overflow-y:auto;overscroll-behavior:contain;padding:0 5px 6px}
+#community .skyLog button{background:transparent;text-decoration:underline;padding:0 6px;color:#5f5780;font-size:.9em;box-shadow:none}
+.skySend{display:flex;gap:7px;position:sticky;bottom:0;padding:6px;background:#c1d8ff;border-radius:22px}
+#community .skySend input{flex:1;min-width:0;width:auto;background:white}
+#community .skySend button{margin:0}
+.skyAwards{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:6px;margin:9px 0}
+.skyAwards span{padding:4px 12px 4px 6px;font-size:16px;font-weight:600;color:#553a33;display:inline-flex;align-items:center;gap:6px;border-radius:22px;box-shadow:0 3px #553a331c}
+.skyAwards img{width:26px;height:26px}
+.cgrp button.skyType{background:#97f1dc;color:#294461}
+#calls{max-height:calc(100% - var(--et) - 78px);overflow:auto;touch-action:pan-y}

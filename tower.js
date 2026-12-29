@@ -82,7 +82,7 @@ const Tower=(()=>{
  function open(){
   if(view!=='spec'||run)return;
   go('tower');$('hero').style.zIndex=2;
-  const a=run={time:0,best:0,check:0,buffer:0,hit:0,path:course(),sound:k=>Snd.play(k,{v:.65}),keys:new Set(),session:Account.online&&!Guard.pre?Account.session:'',record:S.towerBest||0,acc:0,cy:2.4,screen:'intro',clock:0};
+  const a=run={time:0,best:0,check:0,buffer:0,hit:0,path:course(),sound:k=>Snd.play(k,{round:'climb30',v:.65}),keys:new Set(),session:Account.online&&!Guard.pre?Account.session:'',record:S.towerBest||0,acc:0,cy:2.4,screen:'intro',clock:0};
   reset(a);build(a);panel(a);
   if(a.session)calls(a,'board').then(r=>ranks(a,r)).catch(()=>ranks(a,null))
  }
@@ -100,11 +100,13 @@ const Tower=(()=>{
  }
  function leave(){
   if(!run)return;
+  Snd.warmGame(null);
   const a=run;run=null;a.keys.clear();Pals.free(a.scene);
   $('towerUi').innerHTML='';Modes.open()
  }
  function begin(a){
   if(run!==a||a.screen==='waiting')return;
+  Snd.warmGame('climb30');
   a.screen='waiting';a.keys.clear();a.token=null;a.ms=0;a.time=0;a.best=a.check=a.hit=a.acc=0;a.cy=2.4;a.status='';reset(a);
   if(a.party){a.scene.remove(a.party);Pals.free(a.party);a.party=null}
   $('towerUi').innerHTML=`<div class="twBar"><button class="puff" id="twExit">Back</button><b id="twFloor"></b><b id="twTime"></b></div>

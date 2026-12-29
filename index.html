@@ -5,7 +5,7 @@
 <script>addEventListener('error',function(e){var t=e.target,n=t&&(t.src||t.href);if(!n||!/SCRIPT|LINK/.test(t.tagName))return;var f=n.split('/').pop().split('?')[0],go=function(){var o=document.getElementById('oops');if(!o||o.dataset.f)return;o.dataset.f=f;o.hidden=false;o.textContent='One game file is missing: '+f+'. Upload it next to index.html, wait 2 minutes, then open the link again.'};document.getElementById('oops')?go():addEventListener('DOMContentLoaded',go)},true)</script>
 <link rel="stylesheet" href="style.css?v=baba8fde1a23">
 <link rel="stylesheet" href="market-ui.css?v=a67ea3b6fa60">
-<link rel="stylesheet" href="season.css?v=4a19b3c0ac73">
+<link rel="stylesheet" href="season.css?v=e6b892756ba3">
 <style>
 html,body{height:100%;margin:0;overflow:hidden;background:linear-gradient(#0d57c2,#3f9df0 55%,#cfeeff)}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -71,7 +71,7 @@ const DIVEW=/^(Dive|Build|Down|Blow|Dash|Duck|Fast)$/,hw=(t,g)=>{if(TOUCH||!t||t
 const keyNow=id=>{const o=KEYS0.find(k=>k[0]===id);return window.myKeys&&window.myKeys()[id]||o[1]},keyName=k=>({' ':'Space',shift:'Shift',control:'Ctrl',alt:'Alt',enter:'Enter',tab:'Tab',arrowup:'Up',arrowdown:'Down',arrowleft:'Left',arrowright:'Right',backspace:'Back'}[k]||(k.length===1?k.toUpperCase():k[0].toUpperCase()+k.slice(1)));
 const stdKey=e=>{const k=e.key.toLowerCase(),o=KEYS0.find(x=>keyNow(x[0])===k);return o?o[1]:KEYS0.some(x=>x[1]===k)?'':k};
 </script>
-<link rel="stylesheet" href="sky.css?v=c5b00818abc2"><link rel="stylesheet" href="community.css?v=96d2a0ca5dff"><link rel="stylesheet" href="lessons.css?v=1d7ce71c99a6"></head><body>
+<link rel="stylesheet" href="sky.css?v=c5b00818abc2"><link rel="stylesheet" href="community.css?v=e5993018ba06"><link rel="stylesheet" href="lessons.css?v=1d7ce71c99a6"></head><body>
 <canvas id="c" aria-hidden="true"></canvas>
 <noscript><div style="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;text-align:center;background:#bfe6fb;color:#5a3418;font:700 20px/1.5 system-ui,sans-serif">This viewer can only show a picture of the page, so the game can't start here. Open it from your website link in Safari.</div></noscript>
 <div id="oops" hidden style="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;text-align:center;background:#bfe6fb;color:#5a3418;font:700 20px/1.5 system-ui,sans-serif"></div>
@@ -100,7 +100,7 @@ const stdKey=e=>{const k=e.key.toLowerCase(),o=KEYS0.find(x=>keyNow(x[0])===k);r
 <section id="psui" aria-label="Season Pass"><button class="puff dotb" id="psback" aria-label="Back"><svg viewBox="0 0 40 40"><path d="M25 8 12 20l13 12" stroke="#6b3f1d" stroke-width="6.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="pstop"><div id="pslv"><b>1</b></div><div><h2 id="psname">Snowy Pass</h2><i class="pbar" id="psbar"></i><span id="psxp"></span></div><small id="pscd"></small></div><div id="psbtns"><button class="puff" id="psgard" hidden>Garden</button><button class="puff" id="psq">Season quests</button><button class="puff" id="pshist">XP history</button><button class="puff" id="psmem" hidden>Members</button></div><div id="pscard"></div><div id="psshow" role="dialog" hidden></div><div id="pssay" role="status" hidden></div></section>
 <div id="shsay" role="status" hidden></div><div id="vote" role="dialog" aria-label="Vote" hidden></div><div id="rep" role="status" hidden></div><button class="puff" id="shskip" hidden>Skip</button><div id="shfade"></div><canvas id="still" aria-hidden="true"></canvas><div id="vgrow" hidden></div><div id="cut"></div>
 <div id="lesson" hidden></div><div id="how" hidden><small>How to play</small><h2 id="howname"></h2><p id="howgoal"></p><div id="howkeys" class="keys2"></div><div class="fline"><i id="howbar"></i></div><small><span class="tt">Tap to start</span><span class="kk">Click or press Space</span></small></div>
-<div id="pausebox" hidden><div class="fcard"><h2>Paused</h2><button class="puff" id="lessonPause" hidden>How to play</button><label>Music<input type="range" id="pmusic" min="0" max="100"></label><label>Sound effects<input type="range" id="pfx" min="0" max="100"></label><button class="puff mint big" id="presume">Resume</button><button class="puff big" id="ptell" hidden>Report a pal</button><button class="puff big" id="pbug">Report a bug</button><button class="puff big" id="pquit">Quit match</button></div></div>
+<div id="pausebox" hidden><div class="fcard"><h2 id="menuClock">Match menu</h2><button class="puff" id="lessonPause" hidden>How to play</button><label>Music<input type="range" id="pmusic" min="0" max="100"></label><label>Sound effects<input type="range" id="pfx" min="0" max="100"></label><button class="puff mint big" id="presume">Resume</button><button class="puff big" id="ptell" hidden>Report a pal</button><button class="puff big" id="pbug">Report a bug</button><button class="puff big" id="pquit">Quit match</button></div></div>
 <button class="puff" id="hbuild" aria-pressed="false" hidden><img class="ic" alt="" data-ic="blocks">Build</button><div id="hbar" role="group" aria-label="Build" hidden></div><button class="puff" id="sayb" hidden>Say</button><button class="puff mint" id="hfeed" hidden>Feed</button><div id="saybox" role="group" aria-label="Messages" hidden></div><div id="hvote" role="group" aria-label="Give stars" hidden></div>
 <div id="leavebox" role="alertdialog" aria-labelledby="lvt" hidden><div class="fcard"><h2 id="lvt">Leave this match?</h2><ul id="lvlist"></ul><div class="two"><button class="puff" id="lvgo">Leave</button><button class="puff mint" id="lvstay">Stay</button></div></div></div>
 <div id="rejoin" role="alertdialog" aria-labelledby="rjt"><div class="fcard"><img id="rjpic" alt=""><h2 id="rjt">Your match is still going</h2><p id="rjwhat"></p><div class="ring" id="rjring"><b id="rjleft"></b></div><p id="rjnote"></p><div class="two"><button class="puff" id="rjno">Leave</button><button class="puff mint" id="rjgo">Rejoin</button></div></div></div>
@@ -220,22 +220,24 @@ else{
 <script src="season.js?v=c883ed61a62d"></script>
 <script src="sky-styles.js?v=608eed396619"></script>
 <script src="sky-fx.js?v=dea4f77f33b0"></script>
-<script src="tower.js?v=88e6717f5946"></script>
+<script src="tower.js?v=5b36c247ade2"></script>
 <script src="page-music.js?v=ee035c92f017"></script>
-<script src="pals.js?v=0e70ecbbb2d1"></script>
-<script src="bots.js?v=3d7c7dc7b365"></script>
+<script src="pals.js?v=f16b0d3ef7bf"></script>
+<script src="bots.js?v=618126285fe1"></script>
 <script src="map-art.js?v=c8baa7631131"></script>
 <script src="plot-guide.js?v=3b5c334c70d5"></script>
 <script src="lesson-art.js?v=35a023e5dc60"></script>
 <script src="lesson-player.js?v=a8e7ba74569e"></script>
 <script src="lessons.js?v=59d06ca350f1"></script>
 <script src="round-guide.js?v=95339a30fb52"></script>
-<script src="world.js?v=26a5db98c431"></script>
-<script src="games.js?v=7b876b3a24f1"></script>
+<script src="world.js?v=bf52535e039a"></script>
+<script src="games.js?v=68a01f3e3595"></script>
 <script src="player-search.js?v=30ec4ac4af18"></script>
-<script src="community.js?v=4b322b9d24a6"></script>
+<script src="community.js?v=319fca092554"></script>
 <script src="recovery-email.js?v=759e07f7aa20"></script>
 <script src="manual-recovery.js?v=3a3a929f9e95"></script>
 <script src="safety.js?v=92519846ac77"></script>
-<script src="menus.js?v=99b4d0387c31"></script>
+<script src="pal-social.js?v=67f0f6bfbfb8"></script>
+<script src="cloud-idle.js?v=9d171675a5e2"></script>
+<script src="menus.js?v=155f58b305ab"></script>
 </body></html>

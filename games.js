@@ -1154,8 +1154,8 @@ GAMES.push(
  press(c,W){const q=c.s;if(q.ld||W.s.ph!=='fly')return;q.op=q.op?0:1;q.pt=.2;W.say(c,q.op?'open':'close',{v:.6})},
  lift(W){const n=W.players.length;W.players.forEach((c,i)=>{const p=this.spawn((i+W.s.r*3)%n,n);W.puff(c.x,c.y+.7,c.z,4,false);c.x=c.px=p[0];c.z=c.pz=p[2];c.y=c.py=17;c.vx=c.vz=c.vy=0;c.on=null;c.stun=0;const q=c.s;q.op=1;q.ld=0;q.r=rnd(1.6,3.6);q.p=null;q.go=rnd(6,14)})},
  step(dt,W,run){const s=W.s,M=W.M;if(W.phase==='count'||W.phase==='how'||W.phase==='fly')for(const c of W.players){c.vx=c.vz=0;c.y=17+Math.sin(W.clock*2+c.x)*.15;c.vy=26*W.gk*dt;c.on=null}
-  if(run){s.t-=dt;if(s.ph==='wait'){for(const c of W.players){c.vy=26*W.gk*dt;c.y+=(17-c.y)*.1}if(s.t<0){s.ph='fly';s.t=9.4;W.say(W.me,'woosh')}}
-   else if(s.ph==='fly'){if(M.wind&&(s.w-=dt)<0){s.w=2.8;s.wt=any([-1,1])*rnd(2,3.4);W.say(W.me,'woosh',{v:.6})}s.wx+=((s.wt||0)-s.wx)*Math.min(1,dt*2);
+  if(run){s.t-=dt;if(s.ph==='wait'){for(const c of W.players){c.vy=26*W.gk*dt;c.y+=(17-c.y)*.1}if(s.t<0){s.ph='fly';s.t=9.4;W.say(W.me,'whoosh')}}
+   else if(s.ph==='fly'){if(M.wind&&(s.w-=dt)<0){s.w=2.8;s.wt=any([-1,1])*rnd(2,3.4);W.say(W.me,'whoosh',{v:.6})}s.wx+=((s.wt||0)-s.wx)*Math.min(1,dt*2);
     if(s.t<0||W.players.every(c=>c.s.ld)){s.ph='rest';s.t=1.5;s.r++}}
    else if(s.t<0&&s.r<this.ROUNDS){this.lay(W);this.lift(W);s.ph='wait';s.t=.9;W.big(s.r===this.ROUNDS-1?'Last drop!':`Drop ${s.r+1}`,'',800)}
    if(s.ph==='fly')for(const c of W.players){const q=c.s;q.pt=Math.max(0,(q.pt||0)-dt);if(q.ld)continue;const v=c.stun>0?-2:q.op?-2.7:-10;c.vy+=(v-c.vy)*Math.min(1,dt*(q.op?7:4))+26*W.gk*dt;c.x+=s.wx*dt*(q.op?1:.25);if(!q.op){c.vx*=1-dt*2.4;c.vz*=1-dt*2.4}
@@ -2347,7 +2347,7 @@ if(T)GAMES.push(
  cell(x,z){const N=this.N,U=this.U;return[Math.round(x/U+(N-1)/2),Math.floor((-1-z)/U)]},
  spawn(i,n){return[(i%5-2)*2.5,0,4+Math.floor(i/5)*2.3]},
  lap(c,W){const[x,z]=this.cell(c.x,c.z),N=this.N;return z<0?0:z>=N||x<0||x>=N?.98:clamp(1-(W.s.d[z*N+x]+1)/(W.s.mx+2),.02,.97)},
- press(c,W){const s=W.s;if(c!==W.me||W.phase!=='run'||(s.cd||0)>0)return;s.pt=2.4;s.cd=8;Snd.play('whoosh',{v:.6});W.n.look=(W.n.look||0)+1},
+ press(c,W){const s=W.s;if(c!==W.me||W.phase!=='run'||(s.cd||0)>0)return;s.pt=2.4;s.cd=8;Snd.play('whoosh',{round:'maze',v:.6});W.n.look=(W.n.look||0)+1},
  step(dt,W){const s=W.s;s.cd=Math.max(0,(s.cd||0)-dt);s.pt=Math.max(0,(s.pt||0)-dt);s.pk=(s.pk||0)+((s.pt>0?1:0)-(s.pk||0))*Math.min(1,dt*5)},
  hud:W=>({small:W.me.done?'You are out!':W.s.cd>0?`Look again in ${Math.ceil(W.s.cd)}`:'Find the gold arch'}),
  still(W){W.players.forEach((c,i)=>{c.x=[-9.9,0,9.9,0][i];c.z=[-.6,-.4,-.2,3][i];c.y=0})},cam:[[-8,17,12],[0,-2,-11]],
@@ -3229,7 +3229,7 @@ brd({id:'memory',nw:1,name:'Memory Cards',level:'easy',n:8,time:75,goal:'Find th
  fresh(W,n){const B=W.s.B[n%14];return{l:[...B.l],u:B.l.map(()=>0),f:B.l.map(()=>1),o:[],pk:B.w>5?2.2:1.5,tu:0,ok:0,sw:null}},
  rc(B,i){const s=Math.min(860/B.w,490/B.h),W=Math.min(s*1.02,206),H=Math.min(s,s*.98);return[450+(i%B.w-(B.w-1)/2)*(W+4)-W/2+5,260+(Math.floor(i/B.w)-(B.h-1)/2)*(H+2)-H/2+5,W-10,H-10]},
  hot(W,q){const B=W.s.B[q.n%14];return B.l.map((_,i)=>this.rc(B,i))},
- tap(c,W,X,Y){const q=c.s;if(q.pk>0||q.tu>0||q.lk>0)return;const i=this.hot(W,q).findIndex(h=>IN21(h,X,Y));if(i<0||q.u[i]||q.o.includes(i))return;q.o.push(i);if(c===W.me)Snd.play('flick');if(q.o.length<2)return;const[a,b]=q.o;if(q.l[a]===q.l[b]){q.u[a]=q.u[b]=1;q.o=[];const lu=W.M.k===1&&(W.s.B[q.n%14].lu===a||W.s.B[q.n%14].lu===b);this.win(c,W,lu?4:2,lu?'Lucky card!':'A pair!');if(q.u.every(e=>e)){q.ok=.8}}else q.tu=.75},
+ tap(c,W,X,Y){const q=c.s;if(q.pk>0||q.tu>0||q.lk>0)return;const i=this.hot(W,q).findIndex(h=>IN21(h,X,Y));if(i<0||q.u[i]||q.o.includes(i))return;q.o.push(i);if(c===W.me)Snd.play('flick',{round:'memory'});if(q.o.length<2)return;const[a,b]=q.o;if(q.l[a]===q.l[b]){q.u[a]=q.u[b]=1;q.o=[];const lu=W.M.k===1&&(W.s.B[q.n%14].lu===a||W.s.B[q.n%14].lu===b);this.win(c,W,lu?4:2,lu?'Lucky card!':'A pair!');if(q.u.every(e=>e)){q.ok=.8}}else q.tu=.75},
  tickBoard(dt,W,c){const q=c.s;if(q.pk>0){q.pk-=dt;return}if(q.tu>0){q.tu-=dt;if(q.tu<=0){q.o=[];q.ms=(q.ms||0)+1;if(W.M.k===2&&q.ms%3===0){const l=q.l.map((_,i)=>i).filter(i=>!q.u[i]);if(l.length>3){const[a,b]=mix(l);[q.l[a],q.l[b]]=[q.l[b],q.l[a]];q.sw=[a,b,.7];if(c===W.me){W.say(c,'woosh',{v:.6});W.big('Two cards switched!','',600)}}}}}if(q.sw&&(q.sw[2]-=dt)<=0)q.sw=null;if(q.ok>0){q.ok-=dt;if(q.ok<=0){this.win(c,W,3,'All pairs!');this.next(c,W)}}if(c===W.me)for(let i=0;i<q.f.length;i++){const w=q.u[i]||q.o.includes(i)?1:0;q.f[i]+=(w-q.f[i])*Math.min(1,dt*14)}},
  board(W,q,x){const B=W.s.B[q.n%14];q.l.forEach((k,i)=>{let[X,Y,w,h]=this.rc(B,i);if(q.sw){const j=q.sw.indexOf(i);if(j>=0&&j<2){const t=this.rc(B,q.sw[1-j]),u=q.sw[2]/.7;X+=(t[0]-X)*u;Y+=(t[1]-Y)*u-Math.sin(u*3.14)*24*(j?1:-1)}}const f=q.pk>0?1:q.f[i],c=Math.abs(f*2-1),ww=w*Math.max(.06,c),up=f>.5,lu=W.M.k===1&&B.lu===i;Puz.rr(X+(w-ww)/2,Y,ww,h,Math.min(18,ww/3),up?q.u[i]?'#dff5d4':'#fffdf4':lu?'#ffd45e':'#ff9f86',Pic.INK,5);if(up)Pic.at(x,k,X+w/2,Y+h/2,Math.min(w,h)*.4,{sx:c});else if(c>.4){Puz.rr(X+(w-ww)/2+10,Y+10,ww-20,h-20,10,0,'#fff3d6',4);Pic.at(x,lu?'crown':'star',X+w/2,Y+h/2,Math.min(w,h)*.2,{sx:c})}})},
  pre(W,x){const B=W.s.B[1];const rr=(X,Y,w,h,f)=>{x.fillStyle=f;x.strokeStyle=Pic.INK;x.lineWidth=7;x.fillRect(X,Y,w,h);x.strokeRect(X,Y,w,h)};B.l.forEach((k,i)=>{const[X,Y,w,h]=this.rc(B,i),u=[1,2,6,8,11].includes(i);rr(X,Y,w,h,u?'#ffffff':'#ff9f86');Pic.at(x,u?k:'star',X+w/2,Y+h/2,h*(u?.42:.24))})},
@@ -3308,7 +3308,7 @@ brd({id:'quiz',nw:1,name:'Quick Quiz',level:'easy',n:10,time:81,goal:'Tap the ri
  fresh:()=>({pi:-1}),qi(W){return Math.min(9,Math.floor(W.time/this.Q))},qt(W){return W.time-this.qi(W)*this.Q},
  hot(W,q){const B=W.s.B[this.qi(W)];return B.l.length<3?[[60,350,370,140],[470,350,370,140]]:B.pic?[[470,20,410,108],[470,144,410,108],[470,268,410,108],[470,392,410,108]]:[[24,276,416,108],[460,276,416,108],[24,398,416,108],[460,398,416,108]]},
  right(W,q){return q.pi>=0||this.qt(W)<.6||this.qt(W)>this.A?-1:W.s.B[this.qi(W)].r},
- tap(c,W,X,Y){const q=c.s;if(q.pi>=0||this.qt(W)>this.A)return;const i=this.hot(W,q).findIndex(h=>IN21(h,X,Y));if(i<0)return;q.pi=i;q.at=this.qt(W);if(c===W.me)Snd.play('flick')},
+ tap(c,W,X,Y){const q=c.s;if(q.pi>=0||this.qt(W)>this.A)return;const i=this.hot(W,q).findIndex(h=>IN21(h,X,Y));if(i<0)return;q.pi=i;q.at=this.qt(W);if(c===W.me)Snd.play('flick',{round:'quiz'})},
  run2(dt,W){const i=this.qi(W),t=this.qt(W),s=W.s;if(s.i!==i){s.i=i;s.dn=0;for(const c of W.players){c.s.pi=-1;c.s.pl=undefined}}if(t>this.A&&!s.dn){s.dn=1;const B=s.B[i];for(const c of W.players){const q=c.s;if(W.far(c))continue;if(q.pi===B.r){q.co=(q.co||0)+1;this.win(c,W,q.at<3?3:q.at<4.6?2:1,q.at<3?'Fast and right!':'Right!')}else{q.co=0;if(c===W.me)this.bad(c,W,q.pi<0?'Too late':'Not this one',.5)}}}},
  board(W,q,x){const i=this.qi(W),t=this.qt(W),B=W.s.B[i],end=t>this.A,H=this.hot(W,q);if(B.pic){Puz.rr(20,84,430,286,20,'#ffffff',Pic.INK,6);if(B.im&&B.im.complete&&B.im.naturalWidth)x.drawImage(B.im,26,90,418,274);Puz.lines(B.q,235,430,420,90,36)}else if(B.sub){Puz.lines(B.q,450,92,840,90,38);Puz.lines(B.sub,450,205,840,110,40,'#c65a1e')}else Puz.lines(B.q,450,150,840,190,48);
   Puz.rr(20,16,B.pic?430:860,22,11,'#ffe3a6');if(!end)Puz.rr(20,16,Math.max(22,(B.pic?430:860)*(1-t/this.A)),22,11,t>4.6?'#ff8a78':t>3?'#ffb940':'#4fd3a0');if(B.pic)Puz.tx(`${i+1} / 10`,70,60,24,Pic.INK,90);
