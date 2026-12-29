@@ -2634,7 +2634,37 @@ const Snd=(()=>{
  function startSample(buffer,p){
   const src=ac.createBufferSource(),gain=ac.createGain();
   src.buffer=buffer;src.playbackRate.value=p.k;gain.gain.value=.58*p.v;
-  src.connect(gain);place(gain,p);end(src);src.start()
+  src.connect(gain);place(gain,p);end(src);src.start();
+  if(p.market)return {src,gain}
+ }
+ // Share the effects bus and decoded sample cache. Keep only one pack cue active.
+ const marketCues={coin:'market-coin',gem:'market-gem',vip:'market-vip'};
+ let marketVoice=null,lastPreview=-1;
+ function warmMarket(){
+  for(const name of Object.values(marketCues))loadSample(name)
+ }
+ function stopMarket(){
+  if(!marketVoice)return;
+  const {src,gain}=marketVoice,now=ac.currentTime;
+  marketVoice=null;
+  gain.gain.setTargetAtTime(0,now,.004);
+  src.stop(document.hidden?now:now+.02)
+ }
+ function market(icon,tier){
+  if(!ac||S.mute||!S.fx||quietAll||document.hidden||live>46)return;
+  if(ac.currentTime-lastPreview<.1)return;
+  lastPreview=ac.currentTime;
+  stopMarket();
+  const name=marketCues[icon],buffer=samples.get(name);
+  if(!buffer){
+   loadSample(name);
+   play(icon==='coin'?'coin':'ding',{v:.45});
+   return
+  }
+  marketVoice=startSample(buffer,{market:true,v:icon==='coin' ? .7 : .43,k:1+(tier-3)*.022});
+  marketVoice.src.addEventListener('ended',e=>{
+   if(marketVoice?.src===e.target)marketVoice=null
+  },{once:true})
  }
  function play(k,o={}){
   if(!ac||quietAll||!FX[k])return;
@@ -2723,7 +2753,7 @@ const Snd=(()=>{
  document.addEventListener('visibilitychange',()=>{if(ac){document.hidden?ac.suspend():ac.resume();if(!document.hidden)syncPage()}});addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true);
  // offline check of loudness (used while testing)
  async function measure(fn,sec){const keepAc=[ac,out,musBus,duck,fxBus,wet,noiseBuf,cur,next,live];const c=new OfflineAudioContext(2,Math.floor(44100*sec),44100);live=-9999;build(c);fn({song:id=>{const g=c.createGain();g.gain.value=SONGS[id].vol||1;g.connect(musBus);cur={id,s:SONGS[id],g,i:0};let t=.05;while(t<sec-.1)t+=beat(t,1)},play,voice});const b=await c.startRendering();[ac,out,musBus,duck,fxBus,wet,noiseBuf,cur,next,live]=keepAc;const d=b.getChannelData(0);let s=0,pk=0,win=0,best=0;const W=4410;for(let i=0;i<d.length;i++){s+=d[i]*d[i];win+=d[i]*d[i];pk=Math.max(pk,Math.abs(d[i]));if(i%W===W-1){best=Math.max(best,win/W);win=0}}const db=x=>+(10*Math.log10(x+1e-9)).toFixed(1);return{avg:db(s/d.length),loud:db(best),peak:+pk.toFixed(2)}}
- return{checkSongs,play,voice,song,page,warmGame,loadClip,filmSource,levels,soft,wake,lower,tone,hiss,runUp,measure,FX,SONGS,VOX,speed:r=>rate=r,heat,air,hush:q=>quietAll=q,still:v=>{if(pageKey||!v)pages?.still(v);if(cur&&ac){const g=cur.g.gain,t=ac.currentTime,vol=g.value;g.cancelScheduledValues(t);g.setValueAtTime(vol,t);g.setTargetAtTime(v?.0001:cur.s.vol||1,t,v?.03:.12)}},get cur(){return pages?.playing||cur?.id||null}};
+ return{checkSongs,play,voice,song,page,warmGame,warmMarket,market,stopMarket,loadClip,filmSource,levels,soft,wake,lower,tone,hiss,runUp,measure,FX,SONGS,VOX,speed:r=>rate=r,heat,air,hush:q=>quietAll=q,still:v=>{if(pageKey||!v)pages?.still(v);if(cur&&ac){const g=cur.g.gain,t=ac.currentTime,vol=g.value;g.cancelScheduledValues(t);g.setValueAtTime(vol,t);g.setTargetAtTime(v?.0001:cur.s.vol||1,t,v?.03:.12)}},get cur(){return pages?.playing||cur?.id||null}};
 })();
 // ==== Comfort: bigger text, shapes next to colours, less shaking and flashing, and where the buttons sit ====
 const Comfort=(()=>{

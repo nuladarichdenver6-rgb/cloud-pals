@@ -56,7 +56,6 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
 .moneyArt{position:relative;display:block;width:79%;aspect-ratio:5/4;pointer-events:none;flex:none}
 .moneyArt:before{content:"";position:absolute;left:13%;width:74%;bottom:0;height:14%;border-radius:100%;background:#73412420}
 .moneyArt i{position:absolute;inset:0;background:url("currency-packs.webp?v=53d1b675697a") var(--slot) var(--bank)/700% 200% no-repeat}
-[aria-pressed=true] .moneyArt:after{content:"";position:absolute;top:5%;right:3%;width:12%;aspect-ratio:1;background:white;clip-path:polygon(50% 0,64% 35%,100% 50%,64% 65%,50% 100%,36% 65%,0 50%,36% 35%)}
 .packPrice{display:block;max-width:98%;min-width:67%;font-size:clamp(15px,4.6cqw,20px);background:var(--light);padding:4px 6px;border-radius:14px;overflow-wrap:anywhere;line-height:1.08}
 .moneyList strong{
  position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);white-space:nowrap;
@@ -106,12 +105,91 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
  .moneyList button{padding-top:2%;gap:0}
  .moneyArt{width:82%}
 }
-@media(prefers-reduced-motion:no-preference){
- body:not(.calm) .moneyList [aria-pressed=true] .moneyArt i{animation:moneyLift .56s ease-out}
- body:not(.calm) .moneyList [aria-pressed=true] .moneyArt:after{animation:packSparkle .5s ease-out}
- @keyframes moneyLift{35%{transform:translateY(-6%) rotate(-4deg)}68%{transform:translateY(1%)}85%{transform:translateY(-2%) rotate(2deg)}}
- @keyframes packSparkle{from{transform:scale(.25)}65%{transform:scale(1.25) rotate(60deg)}}
+/* Pack effects stay within the art. The background and rays are static. */
+.gemRow{--shine:#ebffff;--star:#23b3cf}
+.coinRow{--shine:#fffbc3;--star:#ee9125}
+.moneyList .moneyArt{
+ background:radial-gradient(ellipse,var(--shine) 12%,transparent 70%);
+ isolation:isolate
 }
+.moneyList :is([data-tier="5"],[data-tier="6"],[aria-pressed=true]) .moneyArt:after{
+ content:"";position:absolute;inset:-4%;z-index:-1;
+ background:repeating-conic-gradient(from -6deg,var(--shine) 0 9deg,transparent 10deg 24deg);
+ -webkit-mask-image:radial-gradient(ellipse,#000 10%,transparent 70%);
+ mask-image:radial-gradient(ellipse,#000 10%,transparent 70%)
+}
+.glints,.spill,.packBurst{position:absolute;inset:0;pointer-events:none}
+.glints:before,.glints:after,.packBurst span:empty{
+ content:"";position:absolute;aspect-ratio:1;
+ clip-path:polygon(50% 0,62% 36%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 36%);
+ background:radial-gradient(white 20%,var(--shine) 28%,var(--star) 57%)
+}
+.glints:before{width:16%;top:18%;left:-4%}
+.glints:after{width:12%;right:-3%;bottom:27%}
+.drift,.spill svg{position:absolute;width:16%;top:4%;right:1%;transform:rotate(19deg)}
+.drift svg,.packBurst svg{display:block;width:100%;height:auto}
+.spill svg{top:auto;bottom:8%;left:3%;transform:rotate(-18deg)}
+.spill svg+svg{left:auto;right:2%;bottom:4%;width:19%;transform:rotate(15deg)}
+.prism{
+ position:absolute;inset:0;overflow:hidden;
+ -webkit-mask:url("currency-packs.webp?v=53d1b675697a") var(--slot) 0%/700% 200% no-repeat;
+ mask:url("currency-packs.webp?v=53d1b675697a") var(--slot) 0%/700% 200% no-repeat
+}
+.prism:before{
+ content:"";position:absolute;inset:0;
+ background:linear-gradient(115deg,transparent 32%,#ffa9fbba 40%,#fff7909e 46%,#ffffffef 49%,#acfeffdf 53%,#ba9dff88 59%,transparent 68%);
+ opacity:0
+}
+.vipBanner{box-shadow:inset 0 0 0 3px #ffcf66;border-radius:22px 22px 0 0}
+.vipBanner:before,.vipBanner:after{text-shadow:0 0 8px #ffdb59,0 0 3px #fff5bd}
+.vipTrim{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.vipTrim:before,.vipTrim:after{
+ content:"";position:absolute;left:0;top:0;width:40%;height:3px;
+ background:linear-gradient(90deg,transparent,#fff8bf 30%,#fff,#fff8bf 70%,transparent)
+}
+.vipTrim:after{top:auto;bottom:0;left:auto;right:0}
+#vipPreview{position:relative;--star:#ee9125;--shine:#fff2a6}
+.packBurst{z-index:1;top:50%;height:0}
+#vipPreview .packBurst{width:130px;margin:auto;bottom:auto}
+.packBurst span{position:absolute;left:45%;width:10%;aspect-ratio:1;transform:translateY(-50%)}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.calm) .fxReady{
+  /* Animation rules require a visible shop. Only visible cards loop. */
+  --lift:moneyLift .52s ease-out;
+  --pop:balancePop .38s ease-out;
+  --burst:packBurst .58s ease-out both;
+  --fly:packFly .56s ease-out both
+ }
+ body:not(.calm) .fxReady .inView{
+  --float:packFloat 3.6s ease-in-out var(--phase,0s) infinite;
+  --coin:packTurn 4s ease-in-out var(--phase,0s) infinite;
+  --starFX:packSparkle 2.4s ease-in-out var(--phase,0s) infinite alternate;
+  --rainbow:packShine 4.8s ease-in-out var(--phase,0s) infinite;
+  --gold:vipGleam 3.8s ease-in-out infinite
+ }
+ body .fxReady.lightFX .inView{--starFX:none;--rainbow:none;--gold:none;--coin:none;--float:none}
+ .moneyList [aria-pressed=true] .moneyArt{animation:var(--lift,none)}
+ #packtotal>span,#vipBalance:not([hidden]){animation:var(--pop,none)}
+ .packBurst{animation:var(--burst,none)}
+ .packBurst span{animation:var(--fly,none)}
+ .glints,.vipBanner:before,.vipBanner:after{animation:var(--starFX,none)}
+ .vipBanner:after{animation-direction:alternate-reverse}
+ .prism:before{animation:var(--rainbow,none)}
+ .vipTrim:before,.vipTrim:after{animation:var(--gold,none)}
+ .vipTrim:after{animation-direction:reverse;left:0}
+ .drift,.vipTreasure>.vipCrown,.moneyArt>.vipCrown{animation:var(--float,none)}
+ .coinRow .drift{animation:var(--coin,none)}
+ @keyframes moneyLift{35%{transform:translateY(-6%) rotate(-4deg)}68%{transform:translateY(1%)}85%{transform:translateY(-2%) rotate(2deg)}}
+ @keyframes balancePop{from{opacity:.4;transform:translateY(3px) scale(.92)}60%{transform:scale(1.04)}}
+ @keyframes packBurst{0%,65%{opacity:1}100%{opacity:0}}
+ @keyframes packFly{from{transform:scale(.25)}to{transform:translate(var(--x),var(--y)) rotate(135deg)}}
+ @keyframes packSparkle{0%,55%{opacity:.38;transform:scale(.88)}100%{opacity:1;transform:rotate(6deg)}}
+ @keyframes packFloat{50%{transform:translateY(-19%) rotate(5deg)}}
+ @keyframes packTurn{40%{transform:translateY(-22%) rotate(-9deg)}51%{transform:translateY(-26%) scaleX(.12)}65%{transform:translateY(-20%) rotate(12deg)}}
+ @keyframes packShine{0%,60%{transform:translateX(-90%);opacity:0}72%,84%{opacity:.68}96%,100%{transform:translateX(90%);opacity:0}}
+ @keyframes vipGleam{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+}
+
 
 #keybuy svg{width:21px;height:21px;vertical-align:middle}
 #dpay .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -168,7 +246,7 @@ body #mktabs button{flex:1 0 auto;min-width:48px;padding-inline:6px;font-size:cl
 .vipTreasure{position:relative;width:35%;aspect-ratio:1.15;flex:none}
 .vipTreasure .moneyArt{position:absolute;width:89%;bottom:0;left:0;--bank:100%}
 .vipTreasure .art1{width:58%;left:47%;bottom:-7%;--bank:0%}
-.vipTreasure>.vipCrown{position:absolute;top:-4%;width:44%;left:23%;transform:rotate(-9deg)}
+.vipTreasure>.vipCrown{position:absolute;top:1%;width:44%;left:23%;transform:rotate(-9deg)}
 .vipBody{padding:1px 5% 12px;text-align:center}
 .vipBody h4{font-size:clamp(17px,5.2cqw,22px);margin:12px 0 7px}
 #mkbody .vipBody p,#vipBalance{font-size:clamp(14px,4.5cqw,17px);line-height:1.24;margin:8px 0}

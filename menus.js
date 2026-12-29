@@ -3763,7 +3763,7 @@ const Market=(()=>{
  function previewPack(icon,i){
   if(!s?.currency)return;
   $('mksay').classList.remove('on');
-  Snd.play(icon==='coin'?'coin':'ding',{v:.55});
+  Snd.market(icon,i);
   s.cheer=S.calm||matchMedia('(prefers-reduced-motion: reduce)').matches?null:
    {start:t,height:.25+i*(icon==='coin' ? .09 : .045),side:icon==='coin'?1:-1}
  }
@@ -3822,6 +3822,7 @@ const Market=(()=>{
  function open1(k,x){if(!gl||view!=='home')return;if(k==='studio')k='acc';if(k==='diamonds')k='currency';if(open)close(true);if(x?.arrival)arrivalKind=x.kind;Alive.clear();go('market');$('hero').style.zIndex=2;if(k){const i=TABS5.findIndex(q=>q[0]===k);if(i>=0)tabI=i}Snd.song('pick');Snd.play('open');t=0;near=0;busy=false;st='row';cur=null;previewColor=S.hairc;shelfY=0;Boutique.start();build();cx=Math.min(tabI,6)*GAP;s.keeper.x=cx-2;S.mk.dot=String(dayN());day0=visitorDay()+'/'+dayN()+'/'+Boxes.week()+'/'+Boutique.live()+'/'+PalStudio.live();Stall.seen();keep();dots();list();News.look();Stall.load().then(l=>{if(l.length)again()});say(TABS5[tabI][0]);if(x)pick1(x);$('mkback').focus({preventScroll:true})}
  function tabTo(i){i=Math.max(0,Math.min(TABS5.length-1,i));if(i===tabI&&st==='row')return;tabI=i;Snd.play('flick');list();say(TABS5[i][0])}
  function list(){
+  CurrencyShop.stop();s.cheer=null;
   st='row';cur=null;
   const k=TABS5[tabI][0],currency=k==='currency';scorePage();
   if(s.preview||s.currency!==currency||(!currency&&s.ped.visible))setPal(null,currency);
@@ -3903,7 +3904,7 @@ const Market=(()=>{
  // the coins leave and the item arrives in the same save, and only the first tap counts
  function buy(x){if(Modes.paying===x.id||busy||st!=='item'||cur!==x||byId(x.id)!==x||has(x)||!x.cost)return false;if(!inStock(x)){toast('The stock just changed');back1();return false}if(S.coins<x.cost){Snd.play('no');say('poor');card();return false}busy=true;S.coins-=x.cost;S.own.push(x.id);const lr=Level.add(20);if(lr.ups)setTimeout(()=>{Snd.play('level');toast(Level.upText(lr))},1200);Items.check();S.newq=S.newq.filter(i=>i!==x.id);keep();Snd.play('buy');paint();const k=TABS5[tabI][0],sets=S.newq.filter(i=>i.startsWith('set:'));wipe();go('home');Unbox.run([x.id,...sets],()=>{open1(k);joy=2.6;say('buy')},previewColor);return true}
  function back1(){if(Tutor.on){Tutor.did('mkback');return}if(st==='item'||st==='style'){Snd.play('close');list();$('mkbody').scrollTop=shelfY;return}leave()}
- function wipe(){if(!s)return;Demo.end();if(s.tag){s.tag.material.map.dispose();s.tag.material.dispose();s.tag=null}Pals.free(s.sc);s=null;st='';$('mksay').classList.remove('on')}
+ function wipe(){if(!s)return;CurrencyShop.stop();Demo.end();if(s.tag){s.tag.material.map.dispose();s.tag.material.dispose();s.tag=null}Pals.free(s.sc);s=null;st='';$('mksay').classList.remove('on')}
  function leave(quiet){if(!quiet)Snd.play('close');wipe();goHome(true);wear(look());paint();dots();if(!quiet){Quest.tellNews();Unbox.next()}}
  // ---- every frame ----
  function frame(dt){if(!s)return;t+=dt;const live=S.calm?0:1,tall=scH()>scW(),low=scH()<=480;if((tick+=dt)>.5){tick=0;clockIt();if(day0!==visitorDay()+'/'+dayN()+'/'+Boxes.week()+'/'+Boutique.live()+'/'+PalStudio.live()&&!busy){day0=visitorDay()+'/'+dayN()+'/'+Boxes.week()+'/'+Boutique.live()+'/'+PalStudio.live();toast('New stock is here');list()}}
