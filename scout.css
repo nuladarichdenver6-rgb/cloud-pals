@@ -1,0 +1,56 @@
+#tray:has(#expedition){max-width:calc(100vw - 108px);flex-wrap:wrap}
+#expedition img,.scSeal,.scNews img{width:40px;height:40px;object-fit:contain;flex:none}
+#tray #expedition{background:#ffceda;font-size:14px;line-height:1.07;overflow-wrap:anywhere;padding:4px}
+#panel[data-p=scout]{width:min(740px,96vw)}
+.scPage{display:grid;gap:12px;color:#62391f}
+.scPage button,.scPage select{min-height:44px;white-space:normal;overflow-wrap:anywhere;font-size:calc(16px*var(--tx,1));line-height:1.15;padding:8px 13px}
+.scHero,.scHead,.scPost{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.scHero,.scHead{border-radius:23px;padding:12px 15px;background:#fff8de;border:2px solid #ffcb79}
+.scHero>div,.scHead>div{flex:1 1 150px}
+.scHero .scSeal{width:58px;height:58px}
+.scHero b,.scClue,.scPage small{display:block;line-height:1.24;text-align:left}
+.scPage small{font-size:calc(15px*var(--tx,1));font-weight:500;margin:3px 0}
+.scPage .scPrize{text-align:center}
+.scOptions,.scMoves,.scStudio{display:grid;gap:10px}
+.scStudio{grid-template-columns:1fr 1fr;background:#ffd5d9;border-radius:24px;padding:12px;align-items:center}
+.scMoves,.scOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.scMoves button{padding:7px}
+.scTheatre,.scDelivery{position:relative;background:linear-gradient(#91d8fa,#e4f8ff 72%,#fffaf2 72%);border-radius:20px;overflow:hidden;text-align:center}
+.scTheatre{padding:10px 0;position:sticky;top:0;z-index:1}
+.scDelivery{max-width:300px;margin:0 auto 10px}
+canvas.scStage{position:static;inset:auto;width:100%;height:auto;display:block;transform:none;pointer-events:none}
+.scStage[hidden]{display:none}
+.scOptions button{text-align:left;padding:14px 16px;border-radius:20px}
+.scOptions b:before{content:'○ ';font-weight:900}
+.scOptions [aria-pressed=true] b:before{content:'✓ '}
+.scPage button[aria-pressed=true]{--c:#8be3c2;--d:#41b29d;outline:2px solid #23664d}
+.scPost select{flex:1;min-width:130px;max-width:100%;background:#fff8df;color:inherit;border-radius:18px;border:2px solid #edb856}
+.scMap{width:100%;position:relative;aspect-ratio:7/3;min-height:180px;overflow:hidden;border-radius:24px;margin:10px 0;border:3px solid #fff8de;box-shadow:0 4px #d7a65d55}
+.scMap>svg{width:100%;height:100%;position:absolute;inset:0}
+.scPage .scMap button{position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:0;min-width:44px;width:11%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%}
+.scMap button svg{width:80%;height:80%;filter:drop-shadow(0 3px 0 #68402842)}
+.scMap button:is(:focus-visible,.lit){outline:4px dashed #683e68;background:#fff4ac}
+.scEyes{display:inline-block;width:26px;height:21px;vertical-align:middle;margin-right:4px;background:radial-gradient(circle at 6px 6px,#58372c 5px,transparent 6px),radial-gradient(circle at 20px 6px,#58372c 5px,transparent 6px),linear-gradient(80deg,transparent 30%,#e89555 32% 42%,transparent 43%),linear-gradient(-80deg,transparent 30%,#e89555 32% 42%,transparent 43%)}
+.lit .scEyes{filter:drop-shadow(0 0 3px #ff8b12);background-color:#fff5a2;border-radius:12px}
+#community .psLog p.scChat,#saypop.scChat,.scNews{background:#ffe2ec;border:2px solid #f6b040}
+.scChat:before{content:'';display:inline-block;width:25px;height:25px;vertical-align:middle;margin-right:4px;background:url(pics/dot-seal.svg) center/contain no-repeat}
+#name.scName{color:#91274e;text-shadow:0 1px #ffdc77}
+@media(max-width:620px){.scStudio{grid-template-columns:1fr}.scTheatre{padding:4px}.scStage{max-width:240px;margin:auto}.scOptions{grid-template-columns:1fr}}
+@media(max-height:480px){.scHead,.scHero{padding:5px 10px}.scMap{max-height:46vh;min-height:145px}.scHero .scSeal{width:42px;height:42px}.scPage .scMap button{max-width:52px}.scStudio{align-items:start}.scMoves{gap:7px}.scTheatre{top:0}}
+.cmsg p.scChat{background:#ffe2ec;border:2px solid #f6b040}
+.gopen:has(.scDelivery){align-items:center}
+.gopen .scDelivery{width:min(55%,300px);min-width:105px;margin:0}
+@media(max-height:480px){
+ .gopen:has(.scDelivery){padding:6px 0}
+ .gopen .scDelivery{max-width:236px}
+ .gopen:has(.scDelivery) .gpart{width:116px;padding:6px}
+ .gopen:has(.scDelivery) .gpart img{height:60px;width:60px}
+}
+@media(max-width:620px) and (max-height:480px){
+ .scStudio{grid-template-columns:minmax(140px,1fr) minmax(205px,1.4fr)}
+}
+.gopen .scDelivery{z-index:1}
+@keyframes scoutGlow{from{text-shadow:0 1px #ffc857}to{text-shadow:0 1px #ffbd3a,0 0 5px #ff9cad}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.calm) #name.scName{animation:scoutGlow 1.8s ease-in-out infinite alternate}
+}

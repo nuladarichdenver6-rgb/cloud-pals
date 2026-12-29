@@ -8,6 +8,7 @@
 <link rel="preload" as="image" media="(hover: hover) and (pointer: fine) and (forced-colors: none)" href="puff/pop.png">
 <link rel="stylesheet" href="style.css?v=d2840e28cf9d">
 <link rel="stylesheet" href="market-ui.css?v=d848e594e183">
+<link rel="stylesheet" href="scout.css?v=90979bb95612">
 <link rel="stylesheet" href="season.css?v=f54bb0ee8c04">
 <style>
 html,body{height:100%;margin:0;overflow:hidden;background:linear-gradient(#0d57c2,#3f9df0 55%,#cfeeff)}
@@ -86,7 +87,7 @@ const stdKey=e=>{const k=e.key.toLowerCase(),o=KEYS0.find(x=>keyNow(x[0])===k);r
 <button type="button" id="purse" aria-labelledby="coins purse" aria-label="Coins. Open Coin packs" aria-live="polite"><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#coin"/></svg><span id="coins">0</span></button>
 <button type="button" id="gems" aria-labelledby="dia gems" aria-label="Diamonds. Open Diamond packs"><svg aria-hidden="true" viewBox="0 0 40 40"><use href="#gem"/></svg><span id="dia">0</span></button>
 </div>
-<div id="corner"><button class="puff dotb" id="passb" aria-label="Season Pass"><img class="ic" alt="" data-ic="pass"><i>1</i><small id="pbcd"></small><b class="new" hidden></b></button><div id="nextsea" hidden>A new season is coming</div><button class="puff dotb" id="more" aria-label="More" aria-expanded="false" aria-controls="tray"><svg viewBox="0 0 40 40"><path d="M9 12h22M9 20h22M9 28h22" stroke="#6b3f1d" stroke-width="5" stroke-linecap="round"/></svg></button><div id="tray" role="group" aria-label="More" hidden><button class="tile" id="gear"><img class="ic" alt="" data-ic="gear">Settings</button><button class="tile" id="post"><img class="ic" alt="" data-ic="mail">Ideas</button><button class="tile" id="admt" hidden><img class="ic" alt="" data-ic="crown"><span id="staff-label">Staff</span><b class="new" hidden></b></button></div></div><div id="carebub" role="status" hidden></div>
+<div id="corner"><button class="puff dotb" id="passb" aria-label="Season Pass"><img class="ic" alt="" data-ic="pass"><i>1</i><small id="pbcd"></small><b class="new" hidden></b></button><div id="nextsea" hidden>A new season is coming</div><button class="puff dotb" id="more" aria-label="More" aria-expanded="false" aria-controls="tray"><svg viewBox="0 0 40 40"><path d="M9 12h22M9 20h22M9 28h22" stroke="#6b3f1d" stroke-width="5" stroke-linecap="round"/></svg></button><div id="tray" role="group" aria-label="More" hidden><button class="tile" id="gear"><img class="ic" alt="" data-ic="gear">Settings</button><button class="tile" id="expedition"><img alt="" src="pics/dot-seal.svg"><span>Expeditions</span></button><button class="tile" id="post"><img class="ic" alt="" data-ic="mail">Ideas</button><button class="tile" id="admt" hidden><img class="ic" alt="" data-ic="crown"><span id="staff-label">Staff</span><b class="new" hidden></b></button></div></div><div id="carebub" role="status" hidden></div>
 <button class="puff dotb" id="fr" aria-label="Friends"><img class="ic" alt="" data-ic="friends"><b class="new" hidden></b></button><div id="finv" role="dialog" aria-label="Party invite" hidden></div><button id="evb" hidden></button><div id="news" role="status" hidden></div><div id="visit" hidden></div><div id="eye" hidden></div><div id="eyec" role="status" hidden></div><div id="pinbox" hidden></div><div id="partime" hidden></div><div id="fixb" class="fullb" hidden></div><div id="visb" hidden></div><div id="warnb" class="fullb" hidden></div><div id="bugbox" class="fullb" hidden></div><div id="saypop" role="status" hidden></div>
 <nav id="dock"><button class="puff coral" id="play">Play</button><div id="pbar" role="status" hidden></div><button class="tile" id="market"><img class="ic" alt="" data-ic="market">Market<b class="new" hidden></b></button><button class="tile" id="style"><img class="ic" alt="" data-ic="style">Style</button><button class="tile" id="quest"><img class="ic" alt="" data-ic="quest">Quests<b class="new" hidden></b></button><button class="tile" id="reward"><img class="ic" alt="" data-ic="reward">Rewards<b class="new" hidden></b></button></nav>
 <section id="pick" class="screen" aria-label="Choose how to play"><header><button class="puff dotb" id="pback" aria-label="Back"><svg viewBox="0 0 40 40"><path d="M25 8 12 20l13 12" stroke="#6b3f1d" stroke-width="6.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Choose a mode</h2><button class="puff" id="lbopen"><img class="ic" alt="" data-ic="crown">Leaderboard</button></header>
@@ -226,7 +227,7 @@ else{
 <script src="sky-fx.js?v=dea4f77f33b0"></script>
 <script src="tower.js?v=5b36c247ade2"></script>
 <script src="page-music.js?v=ee035c92f017"></script>
-<script src="pals.js?v=c095f9a3d5dc"></script>
+<script src="pals.js?v=393163dddff5"></script>
 <script src="bots.js?v=618126285fe1"></script>
 <script src="map-art.js?v=c8baa7631131"></script>
 <script src="plot-guide.js?v=3b5c334c70d5"></script>
@@ -234,14 +235,18 @@ else{
 <script src="lesson-player.js?v=e35cca46efb9"></script>
 <script src="lessons.js?v=100fef85060b"></script>
 <script src="round-guide.js?v=95339a30fb52"></script>
-<script src="world.js?v=82feb7d64fe1"></script>
+<script src="world.js?v=ab155f33a551"></script>
 <script src="games.js?v=0217a3a52c74"></script>
 <script src="player-search.js?v=30ec4ac4af18"></script>
 <script src="community.js?v=319fca092554"></script>
 <script src="recovery-email.js?v=759e07f7aa20"></script>
 <script src="manual-recovery.js?v=3a3a929f9e95"></script>
 <script src="safety.js?v=92519846ac77"></script>
-<script src="pal-social.js?v=c05677031dd4"></script>
+<script src="pal-social.js?v=40f4ccb80304"></script>
 <script src="cloud-idle.js?v=9d171675a5e2"></script>
-<script src="menus.js?v=d9ad25db18cf"></script>
+<script src="scout-words.js?v=d1bf4d0b3370"></script>
+<script src="scout-map.js?v=1195a77d2e12"></script>
+<script src="scout.js?v=be88e8bcea36"></script>
+<script src="scout-model.js?v=678d996e7946"></script>
+<script src="menus.js?v=5f17a26a4872"></script>
 </body></html>

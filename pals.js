@@ -395,12 +395,12 @@ const Pals=(()=>{
  }
  // Dot uses the guide's original shell, spiral, eyes and face. The empty
  // limb anchors keep existing pose and held-object code compatible.
- function dotPal(compact){
+ function dotPal(compact,material){
   const root=group(0,0,0),pivot=group(0,1.15,0,root),me=group(0,-1.15,0,pivot);
   const head=group(0,1.35,0,me),body=group(-.22,-.98,0,head);
   body.scale.setScalar(3.7);
   body.rotation.y=-.46;
-  Frog.snail(body);
+
   const anchors=(y,x)=>[-1,1].map(s=>{
    const g=group(s*x,y,.08,me);g.s=s;return g
   });
@@ -408,7 +408,7 @@ const Pals=(()=>{
    kind:'dot',ears:[],earAt:[],lids:[],top:2.6,tail:group(0,0,0,me)};
   Rig.init(o,group(0,0,0,me),compact);
   o.rig.armZ=.08;o.rig.armScale=1;
-  if(!compact)pack(body);
+  DotModel.build(o,body,material);
   return o
  }
  function make(L,opt={}){
@@ -785,6 +785,7 @@ const Pals=(()=>{
  }
  function sway(o,t,sp,vy,rest=false){
   const still=rest||!!S.calm;
+  if(o.dot){DotModel.pose(o,t,sp,still);return}
   if(o.rig)Rig.sway(o,t,sp,vy,still);
   if(o.hatG&&Extra.MOVE[o.hatV])Extra.hats(o,still?0:t);
   gearPose(o,t,sp,vy,still);
@@ -1092,9 +1093,7 @@ const Pals=(()=>{
  }
  function racer(L,m=paint,detail=true){
   if(L.pal==='dot'){
-   const dot=dotPal(true),mesh=bakeJoint(dot.head,m);
-   dot.repaint=material=>mesh.material=material;
-   return dot
+   return dotPal(true,m)
   }
   const o=make(L,{low:true}),k=[...o.arms,...o.legs,o.head,...(o.kite?[o.kite]:[]),...(o.hold?[o.hold]:[]),...(o.fan?[o.fan]:[]),...(o.spin?[o.spin]:[]),...(o.key?[o.key]:[]),...(o.flap||[])],cp=o.cape&&o.cape.m;const ht=o.head.children.find(g=>g.part==='hat');let has=false;
   const sockets=detachGear(o,ht,detail);
@@ -2729,7 +2728,7 @@ const Snd=(()=>{
   return {stop(){src.stop()},get time(){return offset+ac.currentTime-start}}
  }
  // ---- voices: each pal has its own pitch, wave, mouth shape and wobble ----
- const VOX={bunny:[640,'triangle',1500,0,0],kitty:[560,'sawtooth',1700,7,.05],bear:[210,'triangle',620,5,.03],puppy:[380,'sawtooth',1000,0,0],chick:[1150,'triangle',2800,24,.1],axo:[720,'sine',1500,11,.08],pig:[290,'sawtooth',780,26,.07],frog:[175,'square',640,31,.12],koala:[330,'triangle',850,4,.04],fox:[500,'sawtooth',1350,14,.05],lion:[165,'sawtooth',560,17,.09]};
+ const VOX={dot:[485,'triangle',2050,18,.09],bunny:[640,'triangle',1500,0,0],kitty:[560,'sawtooth',1700,7,.05],bear:[210,'triangle',620,5,.03],puppy:[380,'sawtooth',1000,0,0],chick:[1150,'triangle',2800,24,.1],axo:[720,'sine',1500,11,.08],pig:[290,'sawtooth',780,26,.07],frog:[175,'square',640,31,.12],koala:[330,'triangle',850,4,.04],fox:[500,'sawtooth',1350,14,.05],lion:[165,'sawtooth',560,17,.09]};
  const SAY={jump:[[1,1.45,1.6,.15,0]],fall:[[1.7,1.3,.6,.62,0]],bump:[[1.25,1.0,.75,.15,0]],win:[[1,1.3,1.4,.15,0],[1.25,1.5,1.6,.15,.17],[1.5,2,1.9,.34,.34]],sad:[[1.2,1.1,.95,.28,0],[.95,.85,.7,.42,.3]],hi:[[1,1.3,1.2,.14,0],[1.4,1.5,1.2,.2,.16]]};
  function voice(kind,say,o={}){const V=VOX[kind];if(!V||!ac||quietAll)return;const vp=byId(o.vx!==undefined?o.vx:window.myVoice?window.myVoice(kind):''),Q=vp&&Extra.VOX[vp.v];if(Q){const p=clamp(V[0],260,620)*Q[0],v=(o.v===undefined?1:o.v)*(Q[1]==='sine'?.26:Q[1]==='triangle'?.24:.15);for(const[a,b,c,t,at]of SAY[say])tone({f:p*a,mid:p*b,to:p*c,t:t*Q[5],v,at:at*Q[5],type:Q[1],lp:1500*Q[2],lp2:1500*Q[2]*(say==='sad'?.6:1.3),ft:'lowpass',q:3.5,a:.018,vib:Q[3],dep:Q[4],pan:o.pan,wet:.3});return}const k=rnd(.95,1.06),v=(o.v===undefined?1:o.v)*(V[1]==='sine'?.26:V[1]==='triangle'?.24:.2);for(const [a,b,c,t,at] of SAY[say]){tone({f:V[0]*a*k,mid:V[0]*b*k,to:V[0]*c*k,t,v,at,type:V[1],lp:V[2],lp2:V[2]*(say==='sad'?.6:1.35),ft:'lowpass',q:3.5,a:.018,vib:V[3],dep:V[4],pan:o.pan,wet:.25});tone({f:V[0]*a*2*k,mid:V[0]*b*2*k,to:V[0]*c*2*k,t:t*.8,v:v*.22,at,a:.02,pan:o.pan})}}
  // ---- songs. Lead: 8 half-beats a bar, 1-7 are scale notes, 8 9 a b c carry on upwards ----

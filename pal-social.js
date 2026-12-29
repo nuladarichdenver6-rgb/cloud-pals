@@ -68,7 +68,7 @@ const PalSocial=(()=>{
      (kind!=='team'||Party.match?.id===id)&&(kind!=='party'||Net.D.party?.id===id);
    function display(lines){
      const html=lines.slice(-40).filter(m=>!Talk.muted(m.player)).map(m=>
-       '<p class="'+(m.mine?'mine':'')+'"><b>'+esc(m.n)+'</b> '+esc(m.text)+
+       '<p class="'+(m.mine?'mine':'')+(m.n==='Dot'?' scChat':'')+'"><b>'+esc(m.n)+'</b> '+esc(m.text)+
        (m.mine?'':' <button type="button" data-report="'+esc(m.id)+'" aria-label="Report message by '+esc(m.n)+'">Report</button>')+'</p>').join('')||'<p>Say hello!</p>';
      if(html!==last){
        const bottom=!last||log.scrollHeight-log.scrollTop-log.clientHeight<50;
