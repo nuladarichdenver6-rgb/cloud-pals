@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="title">
+  <title id="title">Dot’s Seal</title>
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff09b"/>
+      <stop offset=".54" stop-color="#ffbf37"/>
+      <stop offset="1" stop-color="#ed8933"/>
+    </linearGradient>
+    <radialGradient id="rose" cx=".35" cy=".23" r=".78">
+      <stop stop-color="#ffc3ce"/>
+      <stop offset=".58" stop-color="#ff9fb4"/>
+      <stop offset="1" stop-color="#ee628d"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path fill="url(#gold)" stroke="#ad582e" stroke-width="4" d="M63 5c29 0 51 22 51 50 0 31-22 51-49 51H42C25 106 9 84 9 58 9 28 33 5 63 5Z"/>
+    <path fill="url(#rose)" stroke="#da7243" stroke-width="3" d="M63 14c24 0 42 18 42 42 0 25-18 41-42 41H44C30 97 18 77 18 58c0-25 20-44 45-44Z"/>
+    <path fill="none" stroke="#e26087" stroke-width="12" d="M33 85C19 58 35 31 58 30c21-2 36 15 31 33-4 16-25 21-35 10-9-10-2-24 9-21 4 1 6 4 6 7"/>
+    <path fill="none" stroke="#fff5d9" stroke-width="10" d="M33 82C19 55 35 28 58 27c21-2 36 15 31 33-4 16-25 21-35 10-9-10-2-24 9-21 4 1 6 4 6 7"/>
+    <path fill="#fff8b7" stroke="#d9882f" stroke-width="3" d="m104 10 4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/>
+    <path fill="url(#gold)" stroke="#ac592c" stroke-width="4" d="M35 121a18 18 0 0 1-1-36c5-10 15-13 24-10 13-16 38-12 45 7a20 20 0 0 1 0 39Z"/>
+    <path fill="#c4eafc" d="M35 115a12 12 0 0 1 3-24q6-15 22-8c9-16 33-15 38 5a14 14 0 1 1 5 27Z"/>
+    <path fill="#fffef6" d="M35 110c-13-1-12-19 3-19q6-15 22-8c9-16 33-15 38 5 17-3 20 19 5 22Z"/>
+    <path fill="none" stroke="#663d31" stroke-width="5.5" d="M55 94v3m31-3v3"/>
+    <path fill="none" stroke="#663d31" stroke-width="3.5" d="M65 100q5 7 11 0"/>
+    <path fill="none" stroke="#ff9fb4" stroke-width="5" d="M45 102h5m41 0h5"/>
+  </g>
+</svg>

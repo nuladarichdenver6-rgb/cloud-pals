@@ -111,25 +111,27 @@ const PalSocial=(()=>{
    };
    return refresh()
  }
- function badges(p){
+ function badges(p,awards=[]){
    const picks=[
      [p.ms2?.dev,'Developer','shield','#b9e8ff'],[p.ms2?.v||p.pn?.includes('creator'),'Creator','photo','#ffc9dc'],
      [p.pn?.includes('helper'),'Helper','sound','#a6ead9'],[p.lv>=25,'Veteran','crown','#ffe2a0'],
      [p.w>=10,'10 wins','badge','#cbdefe'],[p.w>=100,'Champion','star','#fee288']
    ];
-   return picks.some(x=>x[0])?'<div class="skyAwards">'+picks.filter(x=>x[0]).map(([,name,icon,c])=>
+   const seal=awards?.find(News.isSeal);
+   const emblem=seal?'<span style="background:#ffe4aa"><img alt="" src="'+News.pic(seal)+'">'+esc(seal.n)+'</span>':'';
+   return seal||picks.some(x=>x[0])?'<div class="skyAwards">'+emblem+picks.filter(x=>x[0]).map(([,name,icon,c])=>
      '<span style="background:'+c+'"><img alt="" src="'+Icons.get(icon)+'">'+name+'</span>').join('')+'</div>':''
  }
  function directory(c,name){return !!name.trim()||!/^cloud\s*hq$/i.test(String(c.n).trim())}
  function profile(p,tab='medals'){
    if(!Net.D.friends.some(f=>f.id===p.id))return;
-   show(p.n,btn=>badges(p)+'<footer>'+Object.entries(fields).map(([k,t])=>btn(t,()=>profile(p,k),k===tab?'blue':'')).join('')+'</footer><div class="skyProfile">Loading…</div>',null,'directory');
+   show(p.n,btn=>badges(p,p.bd)+'<footer>'+Object.entries(fields).map(([k,t])=>btn(t,()=>profile(p,k),k===tab?'blue':'')).join('')+'</footer><div class="skyProfile">Loading…</div>',null,'directory');
    const el=q('.skyProfile');
    return call('profile_public',{id:p.id}).then(r=>{
      if(!el.isConnected)return;
      if(!Net.D.friends.some(f=>f.id===p.id))return close();
      const list=r?.[tab];
-     const known=tab==='medals'?Marks.chips(p)+(p.bd||[]).map(b=>'<b>'+esc(b.n)+'</b>').join(''):'';
+     const known=tab==='medals'?Marks.chips(p)+(p.bd||[]).filter(b=>!News.isSeal(b)).map(b=>'<b>'+esc(b.n)+'</b>').join(''):'';
      el.innerHTML='<div class="psChips">'+known+(Array.isArray(list)?list.slice(0,100).map(t=>'<b>'+esc(t)+'</b>').join(''):'')+'</div>'+(!r||known||list?.length?'':'<p>Nothing shared here yet.</p>')
    })
  }
