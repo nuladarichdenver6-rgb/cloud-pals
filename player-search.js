@@ -4,6 +4,11 @@ const PlayerSearch=(()=>{
  const query=(term,offset,scope)=>scope==='staff'
    ?Account.rpc('boss',{s:Account.session,act:'search',x:{t:term,skip:offset}})
    :Net.call('seek',{q:term,skip:offset,invites:scope==='invite'});
+ function decorated(p){
+  const mark=p.mk2||p.ms2||{};
+  return !!(p.of||p.sf||p.official||p.verified||p.badge||p.bd?.length||p.badges?.length||p.pn?.length||
+   mark.o||mark.s||mark.dev||mark.v||p.st?.lv>=25||p.st?.w>=10||p.lv>=25||p.w>=10)
+ }
  function bind(input,scope,render,change){
   let seq=0,timer,offset=0;
   const cancel=()=>{seq++;clearTimeout(timer)};
@@ -15,7 +20,7 @@ const PlayerSearch=(()=>{
     if(stale())return;
     const result=await query(term,page,scope).catch(()=>({e:'down'}));
     if(stale())return;
-    const rows=Array.isArray(result.l)?result.l.filter(x=>typeof x.n==='string').slice(0,12):[];
+    const rows=Array.isArray(result.l)?result.l.filter(x=>x&&typeof x.n==='string'&&(term||scope==='staff'||scope==='invite'||!decorated(x))).slice(0,12):[];
     const error=result.e?(result.e==='slow'?'Please wait a moment.':result.e==='name'?'Use letters, numbers, spaces, dots or _.':'Couldn’t load players. Try again.'):'';
     render({rows,term,error,prev:page?()=>run(Math.max(0,page-12)):null,next:result.more?()=>run(page+12):null})
    },delay)
@@ -68,5 +73,5 @@ const PlayerSearch=(()=>{
    input.addEventListener('focus',()=>{if(!out.childElementCount)control.search()});
    return control
  }
- return{bind,field,label,pages}
+ return{bind,field,label,pages,decorated}
 })();

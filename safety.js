@@ -63,7 +63,7 @@ const PalSafety=(()=>{
        name=val('name');if(!name)return say('Enter a username.');
        if(!Account.hasDeviceAccount(name))return startChecks(false);
        show('Choose your account',b=>`<p>There’s a save for <b>${esc(name)}</b> in this browser.</p>
-        <footer>${b('Reset Password',()=>startChecks(true),'green')}${b('Use online account',()=>startChecks(false),'blue')}</footer>
+        <footer>${b('Use recovery code',()=>startChecks(true),'green')}${b('Use online account',()=>startChecks(false),'blue')}</footer>
         <small>Reset this device-only save with its recovery code. Choose online only for a separate cloud account.</small>`,begin)
      },'green')+btn('Confirm a request',()=>ManualRecovery.link(device,begin,false,val('name')),'blue')+'<small>Use this browser to confirm a reset started on another device.</small>')
    }
@@ -102,24 +102,10 @@ const PalSafety=(()=>{
    }
    function choices(){
      show('Forgot Password',btn=>`<div class="psChoices">
-       ${btn('Reset Password',direct?()=>finish(true):resetOptions,'green')}
        ${btn('Enter Recovery Code',()=>finish(true),'blue')}
        ${btn('Use Another Device',pairDevice)}
        ${direct?'<small>Protected accounts need a code or a signed-in device.</small>':''}
      </div>`,begin)
-   }
-   function resetOptions(){
-     show('Reset Password',btn=>`<div class="psChoices">
-       <b>${esc(name)}</b>
-       ${btn('Request Password Reset',requestReset,'green')}
-       <small>Ask staff to review your request.</small>
-       ${btn('I Lost My Recovery Code',()=>manual.form(resetOptions),'blue')}
-       <small>Verify your account another way.</small>
-     </div>`,choices)
-   }
-   async function requestReset(){
-     const r=await call('staff');
-     if(r)wait('',r.code,remember(r.until))
    }
    async function pairDevice(){
      const r=await call('pair');

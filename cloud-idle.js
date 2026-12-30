@@ -2,6 +2,18 @@
 const CloudIdle=(()=>{
  function pose(p,t,id){
   const slot=Math.floor(t/6)%6,u=t%6;
+  // A small weight transfer starts in the hips and lags at the head.
+  const step=Math.sin(t*1.75),lift=Math.sin(t*1.75-.48);
+  p.pivot.rotation.y+=step*.065;
+  p.pivot.rotation.z+=step*.023;
+  p.head.rotation.y-=lift*.085;
+  p.head.rotation.x+=Math.cos(t*2.4)*.032;
+  for(let i=0;i<2;i++){
+   const sign=i?1:-1;
+   p.arms[i].rotation.x+=sign*lift*.113;
+   p.legs[i].rotation.x-=sign*step*.058;
+   p.legs[i].rotation.z-=step*.022
+  }
   if(u<1.8||u>5.65)return;
   const q=(u-1.8)/3.85,f=Math.sin(q*Math.PI)**2,beat=Math.sin(q*Math.PI*4);
   const a=p.arms[0].rotation,b=p.arms[1].rotation,h=p.head.rotation;

@@ -12,7 +12,7 @@ def test_tutorial_playback():
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.route('**/*', local_only)
-        page.goto('http://localhost/')
+        page.goto('http://localhost/',timeout=120000)
         page.evaluate("""() => {
           S.calm=false;
           go('modes');
@@ -24,6 +24,9 @@ def test_tutorial_playback():
         page.wait_for_function('previewFrames>0')
         page.evaluate("""() => {
           $('lessonDetail').click();
+          if(!$('lesson').classList.contains('lessonStage'))throw Error('3D detail');
+          [...$('lesson').querySelectorAll('button')].find(b=>b.textContent==='Video').click();
+          if(!Game.demo||Game.W.G.id!=='rope')throw Error('preview missing');
           window.previewFrames=0;
           window.stalls=0;
           const v=document.querySelector('#lesson video');

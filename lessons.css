@@ -93,3 +93,9 @@
 body:has(#lesson:not([hidden])) :is(#hpause,#hmute){visibility:hidden;pointer-events:none}
 #lesson.filmActive video{pointer-events:none}
 #lessonPlay[hidden]{display:none!important}
+
+#lesson.lessonStage .lessonArt canvas{width:100%;height:auto;display:block;aspect-ratio:16/9}
+#lesson.lessonStage header{flex-wrap:wrap}
+#lesson.lessonStage header button{flex-shrink:0}
+#lesson.lessonStage .lessonCaption{font-size:clamp(14px,calc(var(--uh)*3.7),18px);line-height:1.2}
+@media(max-width:560px){#lesson.lessonStage header .puff{font-size:14px;padding-inline:9px}}

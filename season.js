@@ -529,7 +529,7 @@ ZW Africa/Harare`;
    <div class="vipBody">
     <h4>Monthly rewards</h4>
     <div class="vipAmounts"><span>${coin}<b>${vip.coins.toLocaleString()}</b> Coins</span><span>${gem}<b>${vip.diamonds.toLocaleString()}</b> Diamonds</span></div>
-    <p>Includes the VIP badge, name tag, entrance and colors.</p>
+    <p>VIP badge, name tag, entrance and colors. Both Snowy Pass rows.${Live.vipRate!==null?' Up to '+Live.vipRate+'% off in-game prices.':''}</p>
     <button type="button" class="puff" id="vipPreview" aria-expanded="false" aria-controls="vipBalance">Preview my balances</button>
     <div id="vipBalance" hidden role="status"></div>
     <h4>If subscriptions become available</h4>
@@ -639,7 +639,7 @@ ZW Africa/Harare`;
   stop();
   const price=prices(localTier());
   B.innerHTML=`<div class="currencyShop">
-    <div class="packShelves"><div class="previewNote">Preview • No charges or rewards</div>
+    <div class="packShelves">
      <b id="packtotal" role="status"></b>
      ${shelf('Diamonds','gem',price)}
      ${shelf('Coins','coin',price)}

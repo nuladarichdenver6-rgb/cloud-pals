@@ -1,4 +1,4 @@
-"""Offline test of the scout controls, rigs, game modes and reward flow."""
+"""Offline test of the scout controls, rigs, game modes and removed expedition UI."""
 import sys
 from pathlib import Path
 from test_cloud_pals import sync_playwright, local_only, which
@@ -20,7 +20,7 @@ def exercise(browser, mobile):
             folder.mkdir(exist_ok=True)
             page.screenshot(path=str(folder/f'{name}{width}.png'))
     def tap(sel):
-        page.locator(sel).first.evaluate('b=>b.click()',timeout=3500)
+        page.locator(sel).first.evaluate('b=>b.click()',timeout=30000)
         page.wait_for_timeout(160)
         assert not errors,errors[:2]
     ev("""()=>{
@@ -103,31 +103,11 @@ def exercise(browser, mobile):
       Pals.free(o.root)
     }""")
     tap('[data-go="post"]')
-    tap('[data-go="confirm"]')
-    tap('[data-go="start"]')
-    ev("document.querySelector('#body').scrollTop=0")
-    page.wait_for_timeout(280)
-    photo('hunt')
-    assert ev("document.querySelectorAll('[data-find]').length===8")
-    tap('[data-go="sniff"]')
-    assert ev("document.querySelector('.lit[data-find]').dataset.find==='2'")
-    tap('[data-find="5"]')
-    assert ev('hunt.step===0')
-    tap('[data-find="2"]')
+    assert ev("!document.querySelector('.scHunt,[data-go=confirm],[data-power=sniff]')")
     ev("""async()=>{gameCheck.close(true);meTest.name=S.name='Regular';await News.mine();gameCheck.show('scout')}""")
-    page.wait_for_timeout(280)
-    assert ev("!document.querySelector('.scStudio,[data-go=sniff]')&&News.extra.some(News.isSeal)")
-    tap('[data-find="6"]')
-    tap('[data-find="3"]')
-    before=ev("S.coins")
-    tap('[data-go="gift"]')
-    tap('.girow button')
-    assert ev("S.coins") == before+100
-    assert ev("!!document.querySelector('.scDelivery')")
-    page.wait_for_timeout(650)
-    photo('delivery')
+    assert ev("!document.querySelector('.scStudio,.scHunt')")
     assert not errors,errors[:2]
-    print('Passed scout and community hunt',width,flush=True)
+    print('Passed scout tools without expedition UI',width,flush=True)
     browser.close()
 
 

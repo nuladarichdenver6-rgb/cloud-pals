@@ -134,6 +134,83 @@ const MapArt=(()=>{
          if(art.view==='reef')oval(a+.07,h,.014,.014,light);
      }
    }
+   // Silhouettes sit beyond the playfield, in the existing single sky mesh.
+   // Stagger the landmarks so every camera direction has a distinct backdrop.
+   function beacon(x,y){
+     strip(x-.024,.008,.048,y,light,mid);
+     strip(x-.025,y-.039,.05,y-.022,accent);
+     strip(x-.034,y,.068,y+.014,mid);
+     strip(x-.019,y+.014,.038,y+.046,light);
+     peak(x,y+.046,.034,.032,accent);
+   }
+   function wheel(x,y,r){
+     for(const sign of [-1,1]){
+       const i=vertex(x+sign*.058,0,mid);
+       vertex(x+sign*.034,0,mid);vertex(x,y+.02,accent);f.push(i,i+1,i+2);
+     }
+     for(let i=0;i<10;i++){
+       const a=tau*i/10,b=tau*(i+1)/10;
+       const k=vertex(x,y,far);
+       for(const d of [a,b])for(const s of [r,r-.006])
+        vertex(x+s*Math.cos(d),y+s*Math.sin(d),accent);
+       f.push(k+1,k+2,k+3,k+2,k+3,k+4);
+       vertex(x+r*Math.cos(a+.045),y+r*Math.sin(a+.045),accent);
+       f.push(k,k+1,k+5);
+       oval(x+r*Math.cos(a),y+r*Math.sin(a)-.009,.012,.014,i%2?light:mid,8)
+     }
+     oval(x,y,.019,.019,light,10)
+   }
+   for(let j=0;j<6;j++){
+     const x=angle+(j+.48)*tau/6,y=.14+(art.seed>>>(j*4)&7)*.009;
+     switch(art.view){
+      case 'sail':case 'reef':
+       beacon(x,y*.8);
+       for(let i=0;i<4;i++)oval(x-.11+.07*i,.015,.045,.014,i%2?accent:light,9);
+       break;
+      case 'sweet':case 'fair':wheel(x,y,.087);break;
+      case 'turret':case 'village':case 'city':case 'cafe':
+       strip(x-.04,-.01,.08,y,accent,mid);
+       if(art.view==='city'){
+        strip(x-.023,y,.046,y+.032,accent);
+        strip(x-.003,y+.032,.006,y+.074,mid);
+        oval(x,y+.074,.008,.008,light,6);
+        for(let n=0;n<3;n++)strip(x-.027,y-.03-n*.034,.054,y-.016-n*.034,light);
+       }else{
+        peak(x,y,.054,.075,mid);oval(x,y-.036,.023,.023,light,16);
+        strip(x-.002,y-.038,.004,y-.018,mid);strip(x,y-.038,.016,y-.034,mid);
+        strip(x-.002,y+.068,.004,y+.114,mid);peak(x+.025,y+.081,.024,.031,light);
+       }break;
+      case 'bloom':case 'pine':case 'alpine':
+       peak(x,.012,.135,y-.01,mid);peak(x+.065,.012,.099,y*.7,accent);
+       if(art.view==='alpine')peak(x,.62*y,.054,.38*y,light);
+       else{
+        for(let n=-2;n<=2;n++){
+         const a=x+n*.045,t=y-.04*Math.abs(n);
+         strip(a-.004,t-.06,.008,t+.03,mid);
+         if(art.view==='pine'){peak(a,t-.018,.031,.076,accent);peak(a,t+.022,.02,.046,light)}
+         else for(let b=-1;b<=1;b++)oval(a+.022*b,t+.024-.014*Math.abs(b),.023,.025,b?accent:light,8)
+        }
+       }break;
+      case 'dune':case 'spire':case 'crag':
+       for(let n=-1;n<=1;n++){
+        const a=x+n*.063,t=y*(n?.62:1);
+        peak(a,.003,.079,t,accent);
+        const i=vertex(a,t+.003,light);
+        vertex(a-.079,.003,mid);vertex(a+.009,.003,mid);f.push(i,i+1,i+2)
+       }break;
+      case 'orbit':case 'storm':case 'cloud':
+       if(art.view==='storm')for(let i=-1;i<=1;i++)strip(x+.024*i,.06,.005,y,accent,far);
+       else if(art.view==='orbit'){
+        oval(x,y,.042,.042,mid,18);oval(x+.011,y+.01,.021,.021,light,12);
+        for(let i=-1;i<=1;i+=2)strip(x+(i<0?-.117:.05),y-.013,.067,y+.013,accent);
+        break
+       }else{
+        oval(x,y-.079,.017,.013,mid,8);
+        oval(x,y,.052,.067,accent,16);oval(x,y,.026,.067,light,16)
+       }
+       for(let i=-1;i<=1;i++)oval(x+i*.048,y-(art.view==='storm'?0:.134),.055,i?.02:.04,sky,10)
+     }
+   }
    ridge(-.014,mid);
    const geo=mesh(p,f,c,null,4);
    const band=new T.Mesh(geo,new T.MeshBasicMaterial({
@@ -230,17 +307,22 @@ const MapArt=(()=>{
    ring(step,0,face,0);
    ring(step*.27,-step*.26,face.clone().lerp(milk,.36),.76);
    ring(0,-step,face,Math.PI/2);
-   ring(0,-.26,shade,Math.PI/2);
+   // Inset piping and a contrasting lip. Leave the playable rim at y=0.
+   const enamel=art.seed%2?warm:rim;
+   ring(0,-.206,shade,Math.PI/2);
+   ring(step*.42,-.256,body,2.15);
+   ring(step*.42,-.256,enamel,1.55,false);
+   ring(step*.18,-.317,enamel,1.25);
    ring(step*.68,-.35,shade,2.2);
    ring(step*.68,-.35,milk,1.57,false);
    ring(step*.68,-.43,milk,1.57);
    ring(step*.68,-.43,body.clone().lerp(warm,.26),1.57,false);
-   ring(step*1.65,thin?-.72:-.89,body,1.68);
+   ring(step*1.65,thin?-.72:-.89,body.clone().lerp(face,.21),1.68);
    if(!thin){
      ring(step*1.65,-.89,warm,1.6,false);
      ring(step*1.85,-1.04,warm,1.6);
      ring(step*1.85,-1.04,body.clone().multiplyScalar(.88),1.6,false);
-     ring(step*2.15,-1.36,under,1.7);
+     ring(step*2.48,-1.27,under,1.86);
    }
    const bottom=thin?-.88:-1.5;
    cap(ring(step*3.2,bottom,under,2.85),bottom,under,-1);

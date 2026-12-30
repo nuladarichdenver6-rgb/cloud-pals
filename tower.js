@@ -252,5 +252,28 @@ const Tower=(()=>{
   c.drawImage(PalStudio.icon(15),85,51,112,112);c.drawImage(PalStudio.icon(3),197,14,75,75);
   return picture=e.toDataURL()
  }
- return {open,frame,leave,card}
+ // Demonstrate the actual first checkpoint without opening a scored run.
+ function lesson(){
+  const a={path:course()};build(a);
+  const {cam,scene,pal}=a;
+  scene.background.copy(Pals.col(zones[0][1]));
+  cam.top=4;cam.bottom=-4;cam.left=-64/9;cam.right=64/9;cam.updateProjectionMatrix();
+  function render(gl,t,w,h){
+   const beat=Math.min(6,t/2.23),i=Math.min(5,Math.floor(beat));
+   const u=Math.min(1,Math.max(0,(beat-i-.24)/.69)),lift=u*(1-u)*4;
+   const p=a.path[i],next=a.path[i+1],x=p.x+(next.x-p.x)*u,y=p.h+rise*u+lift*1.8;
+   const cy=1.9+rise*beat;
+   for(const step of a.path)step.g.visible=Math.abs(step.h-cy)<6;
+   idle(pal,t);pal.root.scale.multiplyScalar(.43);pal.root.position.set(x,y,.1);
+   pal.root.rotation.y=Math.sign(next.x-p.x)*lift*.86;
+   pal.arms[0].rotation.z-=1.26*lift;pal.arms[1].rotation.z+=1.26*lift;
+   pal.legs[0].rotation.x-=lift*.82;pal.legs[1].rotation.x+=lift*.65;
+   pal.head.rotation.x-=lift*.14;Pals.sway(pal,t,lift,6*(1-2*u)*lift);
+   cam.position.set(.68*Math.sin(t*.34),cy+2.5,19);cam.lookAt(0,cy,0);
+   gl.setScissor(0,0,w,h);gl.setViewport(0,0,w,h);gl.setScissorTest(true);
+   gl.render(scene,cam);gl.setScissorTest(false)
+  }
+  return {render,release:()=>Pals.free(scene)}
+ }
+ return {open,frame,leave,card,lesson}
 })();

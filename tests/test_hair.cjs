@@ -16,6 +16,7 @@ const mat = (color, opts) => new T.MeshStandardMaterial({
   color: new T.Color(color).convertSRGBToLinear(), ...opts
 });
 const {Hair, socket, equip, gearPose, joined, detachGear} = runInNewContext([
+  section(source('season.js'), 'const Boutique=(()=>', '// Eight-bar themes').replace('CurrencyShop.packs','[]'),
   section(source('menus.js'), 'const Hair=(()=>', '// the row of colors'),
   'return {items,COL,reg}})();',
   section(rigs, 'function socket(o,node', 'function cloth('),
@@ -48,7 +49,7 @@ function make(item, low, P = 'bunny') {
 
 const entries = new Map();
 Hair.reg(entries);
-assert.equal(entries.size,16*14);
+assert.equal(entries.size,Hair.items.length*14);
 const costs = [0,0];
 for (const [index,style] of Hair.items.entries()) {
   for (const low of [false,true]) {

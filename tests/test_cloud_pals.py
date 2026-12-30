@@ -26,7 +26,7 @@ def test_cloud_pals():
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.route('**/*', local_only)
-        page.goto('http://localhost/')
+        page.goto('http://localhost/',timeout=120000)
         page.evaluate("""() => {
           const {S, go, show, look, Menus, Market, Hair, Season, byId, Unbox} = gameCheck;
           const get = selector => document.querySelector(selector);

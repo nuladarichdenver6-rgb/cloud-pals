@@ -14,7 +14,7 @@ const PageMusic=(()=>{
   craft:'market:acc p:item p:set p:style:looks p:gpick p:style:wear:hat p:style:wear:shoes',
   currency:'market:currency p:dia p:gems p:cfunds',
   tokens:'market:tokens p:gbot p:gitem p:rolls',
-  pals:'market:pals p:potw p:cpet p:cpal',
+  pals:'market:pals p:scout p:cpet p:cpal',
   boxes:'boxes market:boxes p:inside',
   style:'p:style p:style:fx p:style:book p:style:book:sets p:makes p:style:wear:outfit p:style:wear:eyes',
   work:'p:work market:made p:workn p:workp p:workd p:make1 studio p:style:wear:held p:style:wear:back',

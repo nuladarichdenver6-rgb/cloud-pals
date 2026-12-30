@@ -48,7 +48,11 @@ const Wildlife=(()=>{
   const g=group(0,0,0);
   body(g,c,milk,0,0,0,.4,.404,.675);
   oval(g,c,0,.32,.58,.37,.37,.38,3);
-  oval(g,c,0,.65,.47,.085,.085,.196).rotation.x=.56;
+  // Split crest and cream flight feathers frame the head in profile.
+  for(const side of [-1,1]){
+   const crest=oval(g,side===1?milk:c,side*.07,.659,.46,.074,.084,.225,0);
+   crest.rotation.set(.58,side*.29,0);
+  }
   eyes(g,.172,.4,.884,.066);
   const beak=add(new T.ConeGeometry(.128,.305,7),mat(bill),0,.281,1.032,g);
   beak.rotation.x=Math.PI/2;beak.scale.z=.76;
@@ -60,7 +64,10 @@ const Wildlife=(()=>{
   g.wings=[-1,1].map(f=>{
    const w=group(f*.315,.08,0,g);
    oval(w,c,f*.418,0,-.05,.586,.092,.32,2).rotation.y=f*.21;
-   oval(w,milk,f*.651,0,-.23,.318,.067,.132).rotation.y=f*.35;
+   for(let i=0;i<3;i++){
+    const plume=oval(w,i===1?milk:c,f*(.47+i*.155),-.018,-.31+i*.067,.135,.055,.265-i*.025,0);
+    plume.rotation.y=-f*(.28+.18*i)
+   }
    w.rotation.z=f*.39;
    if(flap)bake(w);
    return w
@@ -352,7 +359,7 @@ const Game=(()=>{
  const inside=(s,x,z,p)=>s.r?(x-s.x)**2+(z-s.z)**2<(s.r+p)**2:Math.abs(x-s.x)<s.hx+p&&Math.abs(z-s.z)<s.hz+p;
  const under=(x,z,y,pad=.14,who)=>{let b=null;if(W.slopes&&W.slopes.length)b=Maker.slope(x,z,y,b);for(const s of W.solids)if(!s.gone&&s.top<=y+.42&&(!b||s.top>b.top)&&inside(s,x,z,pad))b=s;if(G.ground){const g=G.ground(x,z,y,who);if(g&&(!b||g.top>b.top))b=g}return b};
  // moved by another phone: a friend, or in a party one of the others when somebody else's phone leads them
- const afar=c=>c.net||!!NET&&NET.led(c),tm=()=>mode==='team'&&!demo;
+ const afar=c=>c.net||!!NET&&NET.led(c),tm=()=>mode==='team'&&!demo||mode==='teamLesson'&&demo;
  function knock(c,vx,vy,vz,t=.7){if(c.fly||c.flyN||c.safe>0||c.done||c.out||c.tw||c.seat)return false;if(afar(c)){if(NET&&W.phase==='run'){NET.hit(c,vx,vy,vz,t);c.safe=.6}return false}if(Power.block(c)||c.shellReady&&Scout.block(c,W))return false;if(c.o.dot)Scout.event(c.o,'wow',W.clock,1.1);if(mod==='heart'&&W.phase==='run'){puff(c.x,c.y+.8,c.z,8,true);say(c,'bump');out(c);return true}if(c.big>0){vx*=.4;vz*=.4;vy*=.7;t*=.6}c.vx=vx;c.vz=vz;c.vy=vy;c.stun=t;c.safe=t+.55;c.on=null;c.dive=0;puff(c.x,c.y+.8,c.z,5,true);say(c,'bump');talk(c,'bump');if(c===W.me)shake=Math.max(shake,.55);if(Math.hypot(vx,vz)>5.4||vy>=5.4)hatOff(c,vx,vz);if(!c.you&&RNG()<.12)emote(c,any(['wow','sad','laugh']));if(rec())Replay.note('bump',c,1+Math.hypot(vx,vz)*.12+(c===W.me?.9:near(c)*1.2));return true}
  function back(c){if(afar(c))return;if(tm()&&W.phase==='run'&&!c.done&&!G.nobub){Coop.fell(c,W);return}if((mod==='heart'||mod==='nofall')&&W.phase==='run'&&!c.done){out(c);return}if(c===W.me&&W.phase==='run'){W.n.fall=(W.n.fall||0)+1;if(!demo&&!fast&&!W.plaster&&Math.random()<.25){W.plaster=1;setTimeout(()=>{if(Game.on&&phase==='run'&&!paused&&$('frogtip').hidden)Frog.flash('bandage','Need a bandage?',2000,true)},450)}}const s=W.segs[c.seg];if(s){c.x=(s.x||0)+rnd(-1.8,1.8);c.z=s.z;if(rev){c.wr=undefined;c.best=c.z}c.y=s.y+3;c.wp=W.way.findIndex(w=>w.z<s.z-.4);if(c.wp<0)c.wp=W.way.length-1}else{const p=G.home?G.home(c,W):[rnd(-3,3),1,rnd(-3,3)];c.x=p[0];c.y=p[1]+3;c.z=p[2]}c.px=c.x;c.py=c.y;c.pz=c.z;c.vx=c.vz=c.vy=0;c.stun=0;c.dive=0;c.safe=1.5;c.on=null;c.stuck=0;puff(c.x,c.y,c.z,6);say(c,'join')}
  function out(c){if(c.fly||c.out||c.done||afar(c)&&!c.free)return;c.out=true;c.outAt=W.time;c.oz=c.z;W.outs.push(c);c.fy=Math.max(c.y,(G.floorY||0)-5,W.groundY===undefined?-99:W.groundY);c.ft=0;puff(c.x,c.fy+1,c.z,10,true);say(c,'out',{v:c===W.me?1:.8});talk(c,'sad');if(rec())Replay.note('fall',c,2.1+(c===W.me?.5:0));if(c===W.me){tell=true;W.n.fall=(W.n.fall||0)+1}}
@@ -513,8 +520,8 @@ const Game=(()=>{
   if(mod==='obstacle'&&!demo){W.need=Math.ceil(n/2);const g=new T.InstancedMesh(new T.TorusGeometry(.62,.1,8,26).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0xffffff}),18);g.frustumCulled=false;W.players.forEach((c,i)=>g.setColorAt(i,CC.set(TC[c.team])));g.rec=1;scene.add(g);rings=g}
   if(G.start)G.start(W);Rules.start(W,mod);if(mod==='tiny'||mod==='big')for(const c of W.players)c.grow*=mod==='tiny'?.58:1.5;W.sz=demo||fast?1:Fest.size(mode,mod0);const m=W.me;yaw=rev?Math.PI:G.yaw?G.yaw(m):G.type==='race'||G.line||G.fix||G.front?0:Math.atan2(m.x,m.z);rest=ty=yaw;introT=closeN=0;soft=slowK=1;eyeW=null;fovS=0;pitch=tp=vy=vp=snap=0;held=9;W.pick=null;pull=1;camP=null;wide=0;slow=shake=0;acc=0;result=null}
  function begin(){resetControls();Lessons.endRound();Spring.openMaps();const nims=carry?roll.map(c=>{const n=c.nim;c.nim=null;return n}):null;wipe();if(nims)roll.forEach((c,i)=>{if(W.players.includes(c))c.nim=nims[i]});const back1=resume;resume=null;tell=false;W.pre=W.runN=0;W.seed=back1?back1.seed:NET?NET.eye?fixSeed:(fixSeed+round*7919)>>>0:fixSeed||Math.floor(Math.random()*4294967295);const id=rounds[round],def=gameOf(id);
-  const n=W.players.length;W.need=tm()?n:mode==='solo'?(def.type==='race'?Math.min(3,n):def.type==='team'?G2need(def,n):1):[8,4,1][round];const mi=back1&&back1.mi>=0?back1.mi:seeded(W.seed+7,()=>pickMap(id,def));if(tm())Coop.setup(W,n);seeded(W.seed,()=>{lay(id,mi);if(NET&&(!NET.eye||NET.duo))netSeed(W.seed,2,78);place()});if(NET)NET.round(round,W);born=back1||demo||fast||S.calm||NET&&NET.eye?9:0;landed=born>8&&!nims;if(born<9){const s0=[blobs,dots,stars,rings,dome,sun,sun.target,hemi,...snow];parts=scene.children.filter(o=>!s0.includes(o)&&o.renderOrder!==-4&&!W.players.some(c=>c.o.root===o||c.tag===o)).map(o=>{const race=G.type==='race'||G.line,q=race?clamp((8-o.position.z)/60,0,1):clamp(Math.hypot(o.position.x,o.position.z)/14,0,1);return{o,q:W.near.includes(o)?q*.75:.1,d:W.near.includes(o)?16:22}})}if(!demo&&!fast)Spring.hide(W,scene,under);if(rec0())Replay.begin(W,W.players);$('goal').textContent=W.M.goal||G.goal;$('watch').hidden=true;if(tm())Coop.begin(W,fast);hud();
-  if(demo){phaseTo('run');W.time=0;return}
+  const n=W.players.length;W.need=tm()?n:mode==='solo'?(def.type==='race'?Math.min(3,n):def.type==='team'?G2need(def,n):1):[8,4,1][round];const mi=back1&&back1.mi>=0?back1.mi:seeded(W.seed+7,()=>pickMap(id,def));if(tm())Coop.setup(W,n);seeded(W.seed,()=>{lay(id,mi);if(NET&&(!NET.eye||NET.duo))netSeed(W.seed,2,78);place()});if(NET)NET.round(round,W);born=back1||demo||fast||S.calm||NET&&NET.eye?9:0;landed=born>8&&!nims;if(born<9){const s0=[blobs,dots,stars,rings,dome,sun,sun.target,hemi,...snow];parts=scene.children.filter(o=>!s0.includes(o)&&o.renderOrder!==-4&&!W.players.some(c=>c.o.root===o||c.tag===o)).map(o=>{const race=G.type==='race'||G.line,q=race?clamp((8-o.position.z)/60,0,1):clamp(Math.hypot(o.position.x,o.position.z)/14,0,1);return{o,q:W.near.includes(o)?q*.75:.1,d:W.near.includes(o)?16:22}})}if(!demo&&!fast)Spring.hide(W,scene,under);if(rec0())Replay.begin(W,W.players);$('goal').textContent=W.M.goal||G.goal;$('watch').hidden=true;if(tm())Coop.begin(W,fast||demo);hud();
+  if(demo){phaseTo('run');W.me.auto=true;W.time=0;return}
   if(!fast)Snd.warmGame(G.id);
   if(!fast&&!(NET&&NET.eye))PlotGuide.attach(W,scene);
   if(!fast)Snd.song(mode!=='solo'&&round===2?'final':G.song);call('round');if(!demo&&!fast&&!tm())Bar.start(W,G);if(tm()&&NET&&NET.join){Coop.join(W,NET.join,{to:p=>phaseTo(p),pre:()=>{while(W.pre<PRE)step(1/60)},run:t=>{const f=fast;fast=true;let n=0;while(W.time<t&&n++<9000)step(1/60);fast=f}});NET.join=null;shown=0;landed=true;born=9;return}if(tm()&&!fast){phaseTo('how');Coop.card(W);return}if(NET&&NET.eye){phaseTo('count');while(W.pre<NET.pre)step(1/60);phaseTo('run');return}if(back1){catchUp(back1);return}if(!fast&&!NET&&(!S.seen[id]||Lessons.fresh(G))){phaseTo('how');howTo(G)}else fly();if(!demo&&!fast&&!back1)phase!=='how'&&Frog.tip(id,3800)}
@@ -538,7 +545,7 @@ const Game=(()=>{
  // going home early when the round can't change for me any more: I keep what I earned
  function leave(){pause(false);const R=sure();if(!R||!['run','end','show'].includes(phase))return false;melt(scene,mir);if(phase==='run')call('end',{...R,win:R.won});result={rank:R.rank,place:R.place,ok:R.won};$('watch').hidden=true;Show.clean();if(rec())Replay.done();quiet();podium(R);const f=cb;cb=null;if(f)f(R);return true}
  const bud=()=>W.players.length>2&&W.order.some(c=>c.buddy)?1:0;
- function finish(own){if(phase!=='run')return;if(tm()){let r=Coop.rank(W);if(NET){r=NET.settle(r,own===true,W);if(!r)return}const B=Coop.book(W,r,round,fast);result={rank:r,place:B.place,ok:true};W.shotA=null;tell=false;phaseTo('end');$('watch').hidden=true;if(fast)return;if(B.place===1){party=2.6;partyT=0;Scenery.cheer();Snd.play('cheer')}Snd.play(B.place<3?'win':'no');big(B.place===1?'Your team came first!':`Your team came ${nth(B.place)}`,B.why);return}if(NET&&NET.eye){const r=NET.settle(rank());if(!r)return;result={rank:r,place:r.indexOf(W.me)+1,ok:true};tell=false;phaseTo('end');const l=mode==='solo'||round===2;if(l&&G.type!=='team'){party=2.6;partyT=0;Scenery.cheer();Snd.play('cheer')}Snd.play('win');big(G.type==='team'?`${G.says?G.says[G.lead(W)]:G.teams[G.lead(W)]+' team wins'}`:l?`${r[0].name} won!`:'Round over',l?`${W.me.name} came ${nth(result.place)}`:`${W.me.name} was ${nth(result.place)}`);return}if(mod==='obstacle')W.tp=tpts();W.shotA=null;let r=Buddy.last(rank());if(NET){r=NET.settle(r,own===true,W);if(!r)return}const place=r.indexOf(W.me)+1,through=r.slice(0,W.need),win=mode==='solo'?(mod==='speed'?!!W.me.done:G.type==='team'?W.me.team===G.lead(W):mod==='obstacle'?W.me.team===tlead():place===1):through.includes(W.me);
+ function finish(own){if(phase!=='run')return;if(demo&&tm()){phaseTo('end');return}if(tm()){let r=Coop.rank(W);if(NET){r=NET.settle(r,own===true,W);if(!r)return}const B=Coop.book(W,r,round,fast);result={rank:r,place:B.place,ok:true};W.shotA=null;tell=false;phaseTo('end');$('watch').hidden=true;if(fast)return;if(B.place===1){party=2.6;partyT=0;Scenery.cheer();Snd.play('cheer')}Snd.play(B.place<3?'win':'no');big(B.place===1?'Your team came first!':`Your team came ${nth(B.place)}`,B.why);return}if(NET&&NET.eye){const r=NET.settle(rank());if(!r)return;result={rank:r,place:r.indexOf(W.me)+1,ok:true};tell=false;phaseTo('end');const l=mode==='solo'||round===2;if(l&&G.type!=='team'){party=2.6;partyT=0;Scenery.cheer();Snd.play('cheer')}Snd.play('win');big(G.type==='team'?`${G.says?G.says[G.lead(W)]:G.teams[G.lead(W)]+' team wins'}`:l?`${r[0].name} won!`:'Round over',l?`${W.me.name} came ${nth(result.place)}`:`${W.me.name} was ${nth(result.place)}`);return}if(mod==='obstacle')W.tp=tpts();W.shotA=null;let r=Buddy.last(rank());if(NET){r=NET.settle(r,own===true,W);if(!r)return}const place=r.indexOf(W.me)+1,through=r.slice(0,W.need),win=mode==='solo'?(mod==='speed'?!!W.me.done:G.type==='team'?W.me.team===G.lead(W):mod==='obstacle'?W.me.team===tlead():place===1):through.includes(W.me);
   result={rank:r,place:mode==='solo'&&win?1:place,ok:win};tell=false;phaseTo('end');call('end',{...told(result.place,win,r),win});$('watch').hidden=true;
   if(demo)return;const last=mode==='solo'||round===2;if(!fast){slowmo(Cine.close(W,G)?1.35:.8);
    if(win){party=2.6;partyT=0;Scenery.cheer();if(G.won)G.won(W);Snd.play('cheer');Snd.play('win');talk(W.me,'win');mod==='speed'?big('Finished!',`${W.me.done.toFixed(1)} seconds`):big(G.type==='team'||mod==='obstacle'?'Your team won!':last?'You won!':"You're through!",mod==='obstacle'?`${tpts().join(' to ')} points`:G.type==='team'?G.says?G.says[W.me.team]:`${G.teams[W.me.team]} team wins`:last?(W.me.out?'You lasted the longest':'What a star'):`You came ${nth(place)}`)}else{Snd.play('no');talk(W.me,'sad');mod==='speed'?big('Out of time','Try again'):big(G.type==='team'||mod==='obstacle'?'Your team lost':last?`${nth(place)} place`:'So close!',mod==='obstacle'?`${tpts().join(' to ')} points`:G.type==='team'?G.says?G.says[G.lead(W)]:`${G.teams[G.lead(W)]} team wins`:last?'Good game':`You came ${nth(place)}`)}}
@@ -735,7 +742,7 @@ const Game=(()=>{
   let k=0;for(const c of W.players){const p=c.o.root.position,f=c.out||W.bye>.05||phase==='show'||born<3.1||!c.o.root.visible?null:phase==='podium'?{top:p.y>.5?c.y:0}:under(p.x,p.z,p.y+.3),h=f?p.y-f.top:0;M4.compose(V.set(p.x,f?f.top+.035:-99,p.z),QQ.identity(),V2.setScalar(f?clamp(1-h*.13,.25,1)*(c.grow||1)*(W.sz||1):.001));blobs.setMatrixAt(k,M4);if(rings){M4.compose(V.set(p.x,c.out?-99:p.y+.12,p.z),QQ,V2.setScalar(1));if(rings.more){for(let q=0;q<=rings.more.length;q++){if(q!==c.team)M4.makeScale(.001,.001,.001);else M4.compose(V.set(p.x,c.out?-99:p.y+.08,p.z),QQ,V2.setScalar(1));(q?rings.more[q-1]:rings).setMatrixAt(k,M4)}}else rings.setMatrixAt(k,M4)}k++}if(W.signs)for(const g of W.signs)g.quaternion.copy(cam.quaternion);blobs.count=k;blobs.instanceMatrix.needsUpdate=true;if(rings)for(const r of[rings,...(rings.more||[])]){r.count=k;r.instanceMatrix.needsUpdate=true}
   SkyFX.fade(scene,d);drawBits(d);drawFx(d);for(const o of snow||[]){const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)-d*o.sp;if(y<-6)y+=24;p.setY(i,y);p.setX(i,p.getX(i)+Math.sin(W.clock+i)*d*.5)}p.needsUpdate=true}
   if(fast)return;let vw=scW(),vh=scH(),vx=0,vy=0;if(rect){const b=rect.gbox();vw=b.width;vh=b.height;vx=b.left;vy=scH()-b.bottom;if(vw<2)return}
-  shoot(d||real*.0001,vw/vh);peek(d||real);if(!demo)Live.frame(scene,cam,d||real,phase);for(const o of snow||[])o.position.set(cam.position.x,cam.position.y-6,cam.position.z);dome.position.copy(cam.position);dome.material.uniforms.t.value=W.clock;Scenery.step(S.calm?d*.5:d,W.clock,cam.position);if(party>0&&phase==='end'){party-=d;if((partyT-=d)<0){partyT=.16;const m=W.me,a=rnd(0,6.28),R=rnd(1.5,4);puff(m.x+Math.sin(a)*R,m.y+rnd(2,5),m.z+Math.cos(a)*R,S.calm?3:9,true)}}const f=look||V;sun.position.set(f.x-6,f.y+16,f.z+7);sun.target.position.copy(f);tags(d);arrow(d||real,vw,vh);if(tm())Coop.arrows(W,cam,vw,vh,phase);apart(vw,vh);
+  shoot(d||real*.0001,vw/vh);peek(d||real);if(!demo)Live.frame(scene,cam,d||real,phase);for(const o of snow||[])o.position.set(cam.position.x,cam.position.y-6,cam.position.z);dome.position.copy(cam.position);dome.material.uniforms.t.value=W.clock;Scenery.step(S.calm?d*.5:d,W.clock,cam.position);if(party>0&&phase==='end'){party-=d;if((partyT-=d)<0){partyT=.16;const m=W.me,a=rnd(0,6.28),R=rnd(1.5,4);puff(m.x+Math.sin(a)*R,m.y+rnd(2,5),m.z+Math.cos(a)*R,S.calm?3:9,true)}}const f=look||V;sun.position.set(f.x-6,f.y+16,f.z+7);sun.target.position.copy(f);tags(d);arrow(d||real,vw,vh);if(tm()&&!demo)Coop.arrows(W,cam,vw,vh,phase);apart(vw,vh);
   PlotGuide.update(W);const gl=Gfx.gl;if(rec())Replay.frame();if(!demo&&!fast&&Bar.busy&&(phase==='how'||phase==='fly'||phase==='count'||phase==='run'))Bar.face(gl,scene);const up=born<2.1&&phase!=='show'&&phase!=='podium';if(up)for(const p of parts){const u=clamp((born-p.q)/.95,0,1),e=1-(1-u)**3;p.y=(1-e)*-p.d+Math.sin(u*Math.PI)*.7;p.o.position.y+=p.y}gl.setViewport(vx,vy,vw,vh);gl.setScissor(vx,vy,vw,vh);gl.setScissorTest(!!rect);shot3(gl,scene,mir&&phase!=='podium');if(up)for(const p of parts)p.o.position.y-=p.y;gl.setScissorTest(false);gl.setViewport(0,0,scW(),scH());
   if(!demo&&(hudT-=real)<0){hudT=.12;hud()}}
  // ---- the slow-motion replay, between the podium and the results ----
@@ -1005,9 +1012,23 @@ const Scenery=(()=>{
  }
  // ---- props. Each is finished on all sides and stands on y ----
  const P={
-  tree(x,y,z,to,q=1,cl){const o=g(x,y,z,to,rnd(0,6),q),L=cl||any(LEAF);c(.22,.34,2.2,'#b5774a',0,1.1,0,o,8);canopy(o,L,false);return o},
+  tree(x,y,z,to,q=1,cl){const o=g(x,y,z,to,rnd(0,6),q),L=cl||any(LEAF);c(.17,.38,2.42,'#a76c49',0,1.21,0,o,8);
+   for(const side of [-1,1]){
+    const limb=c(.105,.17,1.16,'#b57a51',side*.35,1.94,.03,o,6);
+    limb.rotation.z=-side*.71;
+   }
+   const crown=canopy(o,L,false);
+   crown.scale.set(1.05,1.08,.94);crown.rotation.z=.085*Math.sin(x+z);
+   for(let i=0;i<3;i++){
+    const a=i*2.09+x;
+    s(.158,'#ffd372',Math.cos(a)*1.05,2.54+.18*i,Math.sin(a)*1.05,o,1,1.21,1)
+   }return o},
   fruitTree(x,y,z,to,q,cl,f){const o=P.tree(x,y,z,to,q,cl);for(let i=0;i<9;i++){const a=i*2.4,h=rnd(-.4,.7);s(.2,f||'#ff6f61',Math.sin(a)*1.32,2.95+h,Math.cos(a)*1.32,o)}return o},
-  pine(x,y,z,to,q=1,cl='#5fbf8a'){const o=g(x,y,z,to,0,q);c(.2,.28,1,'#b5774a',0,.5,0,o,8);for(let i=0;i<3;i++){k(1.25-i*.3,1.5,cl,0,1.5+i*.85,0,o,14);t(1.12-i*.3,.09,'#dff3ea',0,.86+i*.85,0,o,TAU,16).rotation.x=Math.PI/2}st('#ffd45e',0,4.15,0,o,.22);return o},
+  pine(x,y,z,to,q=1,cl='#5fbf8a'){const o=g(x,y,z,to,0,q);c(.2,.28,1,'#b5774a',0,.5,0,o,8);for(let i=0;i<4;i++){
+   const r=1.29-i*.244;
+   k(r,1.43-i*.06,cl,0,1.39+i*.72,0,o,10).rotation.y=i*.32;
+   k(r*.92,1.37-i*.06,'#dcf6ed',0,1.53+i*.72,0,o,10).rotation.y=i*.32
+  }st('#ffd45e',0,4.15,0,o,.22);return o},
   palm(x,y,z,to,q=1){const o=g(x,y,z,to,rnd(0,6),q);for(let i=0;i<7;i++)c(.2-i*.012,.25-i*.012,.72,i%2?'#d9a066':'#c98a4e',Math.sin(i*.2)*i*.13,.35+i*.66,0,o,9);const X=Math.sin(1.3)*.85;for(let i=0;i<8;i++){const a=i/8*TAU,h=g(X,4.75,0,o,a);for(let j=0;j<4;j++){const f=s(.42-j*.05,j%2?'#5fbf6a':'#7fd07a',0,.12+j*.14-j*j*.13,.35+j*.52,h,.62,.16,1.05);f.rotation.x=j*.3-.15}}for(const a of[0,2.1,4.2])s(.2,'#a8683c',X+Math.sin(a)*.25,4.5,Math.cos(a)*.25,o);return o},
   bush(x,y,z,to,q=1,cl){const o=g(x,y,z,to,rnd(0,6),q),L=cl||any(LEAF);if(ModelArt.measured(W?.G)){
    for(const [a,d,r] of [[0,0,.8],[.7,.1,.6],[-.7,.05,.62],[.1,.5,.55]])s(r,L,a,r*.62,d,o,1,.85,1)

@@ -120,3 +120,8 @@ body[data-view=home] #recoveryAlert{display:block;position:absolute;left:50%;tra
 #community .clubBio textarea[aria-invalid=true]{border-color:#b13d2e}
 #community .clubBio textarea[aria-invalid=true]+footer small{color:#a02818;font-weight:650}
 #community .bioSave:disabled{opacity:.55}
+.psQuick,.vipPricing{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.psQuick select{flex:1 1 120px;min-width:0;max-width:100%;border-radius:12px;font:inherit;padding:8px;color:inherit}
+.vipPricing{padding:12px;background:#ffedb6;border-radius:18px;margin-bottom:14px}
+.vipPricing h3,.vipPricing small{flex-basis:100%;margin:0}
+.vipPricing input{width:5em}

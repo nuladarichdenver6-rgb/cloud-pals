@@ -247,8 +247,19 @@ const Lessons=(()=>{
    c.player=null;c.frame=c.n=-1;c.offset=c.elapsed||0;
    if(auto){b.remove();draw(0)}else replay();
   }
+  const options={box,g,auto,button:b,exit,lines,progress:c.bar,fallback};
+  const film=()=>{if(current===c)c.player=LessonPlayer.mount(options)};
   if(c.still||typeof LessonPlayer==='undefined')fallback();
-  else c.player=LessonPlayer.mount({box,g,auto,button:b,exit,lines,progress:c.bar,fallback});
+  else if(Gfx.gl&&typeof LessonStage==='object'&&(
+   from==='list'&&!Game.on||
+   from==='detail'&&Game.demo&&Game.W.G===g&&$('detail').classList.contains('on')
+  )){
+   const restore=from==='detail'?()=>{
+    if(!Game.on&&$('detail').classList.contains('on'))detailPreview(g)
+   }:null;
+   c.player=LessonStage.mount({...options,film,restore});
+   if(!c.player)film()
+  }else film();
  }
  function team(w,card){
   const g=w.G;if(!book[g.id])return;

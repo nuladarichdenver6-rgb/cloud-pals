@@ -22,6 +22,7 @@ const LessonPlayer=(()=>{
   // small screens, driven by the existing timeupdate event.
   const caption=document.createElement('div');
   caption.className='lessonCaption';caption.hidden=true;frame.append(caption);
+  let clipURL=null,ready=false,loadTimer;
   let stopped=false,finished=false,held=false,resume=false,duck=false,last=-1,stall=0,watch;
   let cue=-2,blocked=false,mix=null,loading=false,source=null,waitingAt=null;
   const controller=new AbortController();
@@ -60,10 +61,11 @@ const LessonPlayer=(()=>{
   }
   function unmount(){
    if(stopped)return;
-   stopped=true;clearInterval(watch);controller.abort();stopSource();mix=null;
+   stopped=true;clearTimeout(loadTimer);clearInterval(watch);controller.abort();stopSource();mix=null;
    document.removeEventListener('visibilitychange',visibility);
    window.removeEventListener('soundlevels',levels);
    video.pause();video.removeAttribute('src');video.load();video.remove();
+   if(clipURL)URL.revokeObjectURL(clipURL);
    if(duck)Snd.still(false);
    caption.remove();tips.remove();canvas.hidden=false;
    box.classList.remove('filmActive','showSteps');button.onclick=null;
@@ -73,7 +75,7 @@ const LessonPlayer=(()=>{
    unmount();fallback();
   }
   function play(){
-   if(stopped||held)return;
+   if(stopped||held||!ready)return;
    if(document.hidden||box.hidden){resume=true;return}
    stall=0;
    video.play().catch(err=>{
@@ -122,17 +124,119 @@ const LessonPlayer=(()=>{
    progress.style.transform='scaleX('+Math.min(1,t/(video.duration||18))+')';
   });
   watch=setInterval(()=>{
-   if(stopped||held||document.hidden||box.hidden||video.ended)return;
+   if(!ready||stopped||held||document.hidden||box.hidden||video.ended)return;
    if(video.currentTime===last){if(++stall>=10)fail()}
    else{stall=0;last=video.currentTime}
   },500);
   document.addEventListener('visibilitychange',visibility);
   frame.insertBefore(video,canvas);canvas.hidden=true;
   box.classList.add('filmActive');
-  // Ask WebKit for a starting frame to avoid a stalled first byte range.
-  video.src='tutorials/'+encodeURIComponent(g.id)+'.mp4?v=paper1#t=0.001';
-  levels();play();
+  // Pages can answer Safari's two-byte probe with a full 200 instead of 206.
+  // Each clip is < 2.5 MB. Cache one complete file in WebKit's local media loader.
+  const path='tutorials/'+encodeURIComponent(g.id)+'.mp4?v=paper1';
+  const apple=/iP(hone|od|ad)/.test(navigator.userAgent)||
+    (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||
+    /AppleWebKit/.test(navigator.userAgent)&&!/(Chrome|Chromium|Android)/.test(navigator.userAgent);
+  function start(url){
+   if(stopped)return;
+   clearTimeout(loadTimer);ready=true;
+   video.src=url;levels();play()
+  }
+  if(apple){
+   loadTimer=setTimeout(fail,22000);
+   fetch(path,{signal:controller.signal}).then(async response=>{
+    if(!response.ok)throw Error('Lesson unavailable');
+    const blob=await response.blob();
+    if(stopped)return;
+    if(!blob.size)throw Error('Empty lesson');
+    clipURL=URL.createObjectURL(blob.slice(0,blob.size,'video/mp4'));
+    start(clipURL)
+   }).catch(()=>{if(!stopped)start(path)})
+  }else start(path);
   return {unmount,suspend,get done(){return finished}};
  }
  return {mount};
+})();
+
+// A single continuous take, rendered by the same camera, actors and physics as
+// the game. Never replace a running match, a multiplayer scene or its clock.
+const LessonStage=(()=>{
+ function mount({box,g,lines,progress,exit,button,film,restore}){
+  const gl=Gfx.gl,canvas=box.querySelector('.lessonArt canvas');
+  const ctx=canvas.getContext('2d',{alpha:false});
+  const deck=g.id==='climb30',team=TGAMES.includes(g);
+  const caption=document.createElement('div');caption.className='lessonCaption';
+  const switcher=document.createElement('button'),pause=document.createElement('button');
+  switcher.className=pause.className='puff';switcher.textContent='Video';
+  pause.textContent='Pause';exit.before(pause,switcher);
+  canvas.after(caption);box.classList.add('filmActive','lessonStage');
+  let animation=0,stopped=false,held=false,previous=0,elapsed=0,tower=null;
+  let width,height,lastCue=-1,started=false;
+  const fit=()=>{
+   width=Math.min(720,scW(),scH()*16/9);
+   height=width*9/16
+  };
+  const rect={gbox:()=>({width,height,left:0,bottom:scH()})};
+  function end(){
+   if(tower){tower.release();tower=null}
+   if(started&&Game.demo&&(Game.W.G===g||!Game.scene))Game.stop();
+   started=false;
+   gl.setScissorTest(false);gl.setViewport(0,0,scW(),scH())
+  }
+  function unmount(){
+   if(stopped)return;
+   stopped=true;cancelAnimationFrame(animation);end();
+   switcher.remove();pause.remove();caption.remove();button.hidden=true;
+   box.classList.remove('filmActive','lessonStage');
+   for(const line of lines)line.classList.remove('lit');
+   if(restore)restore()
+  }
+  function movie(){if(!stopped){unmount();film()}}
+  function reset(){
+   end();elapsed=previous=0;lastCue=-1;held=false;
+   pause.textContent='Pause';pause.hidden=false;button.hidden=true;
+   if(deck)tower=Tower.lesson();
+   else{
+    const count=team?Math.max(2,g.size[0]):Math.min(g.n||6,6);
+    const players=cast(count,'solo',g).map((p,i)=>({...p,grade:.88,side:0,you:i===0}));
+    players[0].look=look();
+    started=true;
+    Game.start({demo:true,mode:team?'teamLesson':'solo',seed:48679,map:0,rounds:[g.id],players,rect})
+   }
+  }
+  function frame(now){
+   if(stopped)return;
+   if(!canvas.isConnected){unmount();return}
+   if(document.hidden||box.hidden||held){previous=0;animation=requestAnimationFrame(frame);return}
+   try{
+    const dt=previous?Math.min(.075,(now-previous)/1000):1/60;
+    previous=now;fit();elapsed+=dt;
+    if(tower)tower.render(gl,elapsed,width,height);
+    else{
+     if(!Game.demo||Game.W.G!==g){movie();return}
+     Game.frame(dt,dt)
+    }
+    const src=gl.domElement,r=gl.getPixelRatio(),h=Math.floor(height*r);
+    ctx.drawImage(src,0,src.height-h,Math.floor(width*r),h,0,0,canvas.width,canvas.height);
+    const cue=Math.min(2,Math.floor(elapsed/5));
+    if(cue!==lastCue){
+     lastCue=cue;caption.textContent=lines[cue].textContent;
+     lines.forEach((li,i)=>li.classList.toggle('lit',i===cue))
+    }
+    progress.style.transform='scaleX('+Math.min(1,elapsed/15)+')';
+    if(elapsed>=15||(!tower&&Game.W.phase!=='run')){
+     pause.hidden=true;button.hidden=false;return
+    }
+    animation=requestAnimationFrame(frame)
+   }catch(error){console.warn('3D lesson unavailable',error);movie()}
+  }
+  button.onclick=()=>{try{reset();animation=requestAnimationFrame(frame)}catch{movie()}};
+  pause.onclick=()=>{held=!held;pause.textContent=held?'Resume':'Pause';previous=0};
+  switcher.onclick=movie;
+  try{reset();animation=requestAnimationFrame(frame)}catch(error){
+   console.warn('3D lesson unavailable',error);unmount();return null
+  }
+  return {unmount}
+ }
+ return {mount}
 })();

@@ -90,10 +90,7 @@ const BotPlay=(()=>{
    p.next=p.read*(.9+sample(p)*.65);
    p.lean=(sample(p)-.5)*(.025+.12*(1-p.level))*(p.drive?.38:1);
    p.tempo=.97+.03*sample(p);
-   if((p.focus-=p.next)<=0){
-    p.focus=3.5+sample(p)*5;
-    if(!precise&&sample(p)<.52*(1-p.level))p.hesitate=p.read*.78
-   }
+   // Keep a steady stride between decisions.
   }
   if(clear&&p.spread&&(p.scan-=dt)<=0){
    p.scan=.09+.06*sample(p);
@@ -133,8 +130,21 @@ const BotPlay=(()=>{
   }
   if(!p.x&&!p.z)gain=1;
   p.x+=(tx-p.x)*gain;p.z+=(tz-p.z)*gain;
-  p.hesitate=Math.max(0,p.hesitate-dt);
-  const pace=precise||near?c.pace:sprint?1:Math.min(1,c.pace*(p.tempo+.042*p.risk))*(p.hesitate>0?.68:1);
+  // A runner copies a take-off only on the same lane and a safe landing.
+  if(p.race&&clear&&c.cool<=0&&W.time>1&&W.time>=(p.observeAt||0)){
+   p.observeAt=W.time+.095;
+   const lead=W.players.find(e=>{
+    if(e===c||(!e.you&&!e.net)||e.out||e.done||e.stun)return false;
+    const a=e.x-c.x,b=e.z-c.z,d=a*x+b*z;
+    return d>.32&&d<2.3&&Math.abs(a*z-b*x)<.86&&Math.abs(e.y-c.y)<1.45&&(e.vy>3||e.dive>0)
+   });
+   if(lead&&floorOk(c,x,z,3.1)&&sample(p)<.42+.33*p.level){
+    if(lead.vy>3)o.jump=true;
+    else if(sprint&&lead.dive>0)o.dive=true;
+    p.observeAt=W.time+.8
+   }
+  }
+  const pace=precise||near?c.pace:sprint?1:Math.min(1,c.pace*(p.tempo+.042*p.risk));
   const scale=Math.min(1,length)*pace/Math.max(1,Math.sqrt(p.x*p.x+p.z*p.z));
   o.x=p.x*scale;o.z=p.z*scale
  }

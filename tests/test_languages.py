@@ -78,7 +78,7 @@ def exercise(browser, phone):
         ev("""()=>{document.getElementById('lessonClose').click();document.getElementById('lessonClose').click();prices()}""")
         assert ev('marketInfo') == initial,lang
         assert ev("JSON.stringify(Array.from(document.querySelectorAll('[data-tier]'),e=>[e.querySelector('b').textContent,e.querySelector('.packPrice').textContent]).concat([[document.querySelector('.vipBanner b').textContent,document.querySelector('.vipAmounts').textContent]]))")==initial
-        assert ev("document.querySelector('.previewNote').textContent")==word('Preview • No charges or rewards'),lang
+        assert ev("!document.querySelector('.previewNote')"),lang
         ev("""()=>{document.querySelector('[data-tier]').click();document.getElementById('vipPreview').click();
             gameCheck.Market.leave(true);gameCheck.show('gear')}""")
         assert ev("balance()===initial"),lang

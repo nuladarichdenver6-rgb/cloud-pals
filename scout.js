@@ -118,64 +118,16 @@ const Scout=(()=>{
  const rpc=(act,x={})=>Account.rpc('scout',{s:Account.session,act,x});
  function panel(B,F,title){
   const dot=isDot(),user=Account.session;
-  title(tr(dot?'Scout Panel':'Expeditions'));
-  B.innerHTML='<div class="scPage"><div class="scHunt" aria-live="polite"></div><div class="scTools"></div></div>';
-  const root=B.firstChild,box=root.firstChild,tools=root.lastChild;
+  title(tr('Scout Panel'));
+  B.replaceChildren();
+  if(!dot||!user)return;
+  const root=document.createElement('div');root.className='scPage';B.append(root);
+  const tools=document.createElement('div');tools.className='scTools';root.append(tools);
   const active=()=>root.isConnected&&open==='scout'&&Account.session===user;
   const button=(k,text,cls='')=>'<button type="button" class="puff '+cls+'" data-go="'+k+'">'+text+'</button>';
-  const hero=(title,copy,cta='')=>'<div class="scHero">'+seal+'<div><b>'+title+'</b><small>'+copy+'</small></div>'+cta+'</div>';
-  if(!user){box.innerHTML=hero('Dot',tr('Sign in'));return}
-  let state=null,busy=false;
-  async function update(act,x){
-   if(busy||!active())return;busy=true;
-   box.setAttribute('aria-busy','true');
-   const r=await rpc(act,x);
-   if(!active())return;
-   busy=false;box.removeAttribute('aria-busy');
-   if(r.e){
-    if(r.e==='expired')return update('read');
-    if(act==='read')box.innerHTML=hero('Dot',tr('Try later'),button('read',tr('Refresh')));
-    else toast(tr(r.e==='slow'?'Try later':'Unavailable'));
-    return
-   }
-   if(act==='find'&&r.active&&!r.found&&r.step===state.step&&r.step<3){
-    Snd.play('no');box.querySelector('.scClue').textContent=tr('Try again')+' '+tr('clue'+r.item);return
-   }
-   state=r;render();
-   if(r.gift){chirp('win');News.mine()}
-   else if(r.found||act==='start')chirp('think')
-   if(act==='start'||r.found)box.scrollIntoView({block:'nearest'})
-  }
-  function render(){
-   const r=state;
-   if(!r.active){
-    box.innerHTML=hero(tr('Expeditions'),tr('Brief'),dot?button('confirm',tr('Start'),'mint'):button('read',tr('Refresh')));return
-   }
-   if(r.step===3){
-    box.innerHTML=hero(tr('Complete'),tr('Reward'),button('gift',tr('Gifts'),'mint'));return
-   }
-   const hours=Math.max(1,Math.ceil((Date.parse(r.ends)-Account.now())/36e5));
-   box.innerHTML='<div class="scHead">'+seal+'<div><small>'+tr('Expeditions')+' · '+(r.step+1)+' / 3 · '+hours+' h</small><b class="scClue">'+tr('clue'+r.item)+'</b></div>'+
-    (dot&&options().sniff?button('sniff','<span class="scEyes"></span>'+tr('sniff')):'')+'</div>'+ScoutMap.field(r.id,r.step)+'<small class="scPrize">'+tr('Brief')+'</small>';
-  }
-  box.onclick=e=>{
-   const b=e.target.closest('button');if(!b||busy||!active())return;
-   const k=b.dataset.go;
-   if(k==='confirm'){box.innerHTML=hero(tr('Start'),tr('Confirm'),button('start',tr('Go'),'mint')+button('cancel',tr('Cancel')));return}
-   if(k==='cancel'){render();return}
-   if(k==='gift'){b.disabled=true;News.mine().then(()=>{if(active())into('gifts')});return}
-   if(k==='start'||k==='read'){update(k);return}
-   if(k==='sniff'&&dot&&options().sniff){
-    chirp('think');preview('sniff');const item=box.querySelector('[data-find="'+state.item+'"]');
-    item?.classList.add('lit');b.classList.add('lit');return
-   }
-   if(b.dataset.find!==undefined)update('find',{id:state.id,step:state.step,item:+b.dataset.find})
-  };
-  box.innerHTML=hero('Dot','…');update('read');
-  if(!dot)return;
   const config=options();
   tools.innerHTML='<div class="scStudio"><div class="scTheatre">'+canvas+'<strong></strong></div><div class="scMoves">'+moves.map(k=>button(k,tr(k))).join('')+'</div></div>'+
-   '<h3>'+tr('Powers')+'</h3><div class="scOptions">'+powerKeys.map(k=>'<button class="puff" data-power="'+k+'" aria-pressed="'+config[k]+'"><b>'+tr(k)+'</b><small>'+tr(k+'Tip')+'</small></button>').join('')+'</div>'+
+   '<h3>'+tr('Powers')+'</h3><div class="scOptions">'+powerKeys.filter(k=>k!=='sniff').map(k=>'<button class="puff" data-power="'+k+'" aria-pressed="'+config[k]+'"><b>'+tr(k)+'</b><small>'+tr(k+'Tip')+'</small></button>').join('')+'</div>'+
    '<h3>Cloud HQ · '+tr('Post')+'</h3><div class="scPost"><select aria-label="'+tr('Post')+'">'+[1,2,5,11,15].map(k=>'<option value="'+k+'">'+PalLanguage.t(House.NEWS[k])+'</option>').join('')+'</select>'+button('post',tr('Post'),'mint')+'</div>';
   const theatre=tools.querySelector('.scTheatre');
   function preview(k){
@@ -188,7 +140,7 @@ const Scout=(()=>{
    const key=b.dataset.power,k=b.dataset.go;
    if(key){
     config[key]=!config[key];Account.side('scout',JSON.stringify(config));b.setAttribute('aria-pressed',config[key]);
-    if(key==='sniff'&&state)render();
+
     if(key==='cloud')preview(config.cloud?'ride':'hello');
     Snd.play('tap');return
    }

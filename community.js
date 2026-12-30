@@ -59,42 +59,44 @@ const ClubCabin=(()=>{
   id:['Deskripsi klub','Edit deskripsi klub','Belum ada deskripsi.','Simpan','Batal','Deskripsi disimpan.','Gunakan kata-kata sopan tanpa tautan atau info kontak.','Deskripsi sudah diubah. Salin drafmu dan buka kembali klub.']
  };
  const words=()=>bioWords[PalLanguage.current]||bioWords.en;
- function description(btn,id,r){
+ function description(btn,id,r,inside=false){
    const [title,edit,empty,save,cancel,saved,bioText,bioChanged]=words();
-   const preview=()=>q('.clubBio .bioPreview'),form=()=>q('.clubBio .bioForm'),input=()=>q('.clubBio textarea');
-   let previous=r.bio??'';
+   const prefix=inside?'insideBio':'bio',root=inside?'#insideBio':'#publicBio';
+   const find=sel=>q(root+' '+sel);
+   const preview=()=>find('.bioPreview'),form=()=>find('.bioForm'),input=()=>find('textarea');
+   let previous=(inside?r.insideBio:r.bio)??'';
    function count(){
      // PostgreSQL counts Unicode code points, including emoji, not UTF-16 units.
      const n=Array.from(input().value).length;
-     q('#bioCount').textContent=n+' / 300';
+     find('small').textContent=n+' / 300';
      input().setAttribute('aria-invalid',String(n>300));
-     q('.bioSave').disabled=n>300;
+     find('.bioSave').disabled=n>300;
    }
    function toggle(editing){
      preview().hidden=editing;form().hidden=!editing;
      if(editing){input().value=previous;input().oninput=count;count()}
      // The shared sheet makes the buttons inert until the action finishes.
-     after(0,()=>{(editing?input():q('.bioEdit')).focus()})
+     after(0,()=>{(editing?input():find('.bioEdit')).focus()})
    }
    async function submit(){
      const name=input().value.trim();
-     const result=await rpc('social','bio',{id,name,previous},{bioText,bioChanged});
+     const result=await rpc('social',inside?'inside_bio':'bio',{id,name,previous},{bioText,bioChanged});
      if(!result?.ok)return;
      previous=result.bio??name;
-     q('.bioPreview p').textContent=previous||empty;
+     find('.bioPreview p').textContent=previous||empty;
      toggle(false);say(saved)
    }
    const canEdit=r.editBio??r.owner;
-   return `<div class="clubBio"><h3 id="bioTitle">${esc(title)}</h3>
-    <div class="bioPreview"><p dir="auto" translate="no">${esc(previous||empty)}</p>${canEdit?btn(edit,()=>toggle(true),'blue bioEdit'):''}</div>
-    ${canEdit?`<div class="bioForm" hidden><textarea name="bio" aria-labelledby="bioTitle" aria-describedby="bioCount" dir="auto" rows="3"></textarea>
-    <footer><small id="bioCount"></small>${btn(cancel,()=>toggle(false))}${btn(save,submit,'green bioSave')}</footer></div>`:''}</div>`
+   return `<div class="clubBio" id="${root.slice(1)}"><h3 id="${prefix}Title">${inside?'Members only':esc(title)}</h3>
+    <div class="bioPreview"><p dir="auto" translate="no">${esc(previous||empty)}</p>${canEdit?btn(inside?'Edit member description':edit,()=>toggle(true),'blue bioEdit'):''}</div>
+    ${canEdit?`<div class="bioForm" hidden><textarea name="${prefix}" aria-labelledby="${prefix}Title" aria-describedby="${prefix}Count" dir="auto" rows="3"></textarea>
+    <footer><small id="${prefix}Count"></small>${btn(cancel,()=>toggle(false))}${btn(save,submit,'green bioSave')}</footer></div>`:''}</div>`
  }
  async function profile(id,back,offset=0){
-   const r=await call('profile',{id,offset});if(!r)return;const c=r.card,roles=r.roles||[],role=i=>esc(roles.find(t=>t.id===i)?.n||'Member');
+   const r=await call('profile',{id,offset});if(!r)return;const c=r.card,roles=[...(r.roles||[])].sort((a,b)=>(a.rank??a.r??0)-(b.rank??b.r??0)),role=i=>esc(roles.find(t=>t.id===i)?.n||'Member');
    show(c.n,btn=>(r.member&&!Talk.off()?btn('Club chat',()=>PalSocial.chat('club',id,c.n,()=>profile(id,back,offset)),'blue'):'')+row(card(c)+(r.member?btn('Open',()=>pick(id),'green'):r.rival?'Rivals of '+esc(r.rival):r.asked?btn('Cancel request',async()=>{await Club.rpc('cancel',{id});return profile(id,back)}):!r.invite&&c.jn==='invite'?'Invite only':btn(r.invite?'Accept invite':c.jn==='ask'?'Request to join':'Join',()=>pick(id,'join'),'green')))+
      `<p>${+c.pts} points this week · ${+c.tot} all time</p>`+
-     description(btn,id,r)+
+     description(btn,id,r)+(r.member&&typeof r.insideBio==='string'?description(btn,id,r,true):'')+
      '<h3>Roles</h3><div class="psChips">'+roles.map(t=>'<b>'+role(t.id)+'</b>').join('')+'</div><h3>Members</h3>'+
      r.people.map(p=>row('<span>'+esc(p.n)+'</span>'+role(p.r))).join('')+pages(btn,offset,r.people.length,25,n=>profile(id,back,n)),back)
  }
@@ -109,8 +111,11 @@ const ClubCabin=(()=>{
    if(Talk.off())return close();
    if(line!=null&&PalSocial.suspended())return say(PalSocial.suspended());
    const r=await call(line==null?'chat':'say',{id,line});if(!r)return;
+   if(PalSocial.enabled())return PalSocial.chat('group',id,r.name,rooms,{
+    initial:r.lines,read:()=>call('chat',{id}),send:l=>call('say',{id,line:l}),members:()=>members(id)
+   });
    const log=a=>a.filter(m=>!Talk.muted(m.player)).reverse().map(m=>`<p class="${m.mine?'mine':''}"><b>${esc(m.n)}</b> ${esc(Talk.LINES.get(+m.l))}</p>`).join('')||'<p>Say hello!</p>';
-   show(r.name,btn=>row((r.logo?`<img alt="" src="${Logo.url(r.logo,96)}">`:'')+btn('Type a message',()=>PalSocial.chat('group',id,r.name,()=>chat(id)),'blue')+btn('Members',()=>members(id))+btn('Refresh',()=>chat(id))+`<select aria-label="Quick message" name="line">${[...Talk.LINES].filter(([i])=>i>=0&&i<48).map(([i,t])=>`<option value="${i}">${esc(t)}</option>`).join('')}</select>`+btn('Send',()=>chat(id,+val('line')),'green'))+'<footer>'+[0,8,19,20].map(l=>btn(Talk.LINES.get(l),()=>chat(id,l))).join('')+'</footer><div class="psLog">'+log(r.lines)+'</div>',rooms,'conversation');
+   show(r.name,btn=>row((r.logo?`<img alt="" src="${Logo.url(r.logo,96)}">`:'')+btn('Enable typing',async()=>{if(await PalSocial.toggle())return chat(id)},'blue')+btn('Members',()=>members(id))+btn('Refresh',()=>chat(id))+`<select aria-label="Quick message" name="line">${[...Talk.LINES].filter(([i])=>i>=0&&i<48).map(([i,t])=>`<option value="${i}">${esc(t)}</option>`).join('')}</select>`+btn('Send',()=>chat(id,+val('line')),'green'))+'<footer>'+[0,8,19,20].map(l=>btn(Talk.LINES.get(l),()=>chat(id,l))).join('')+'</footer><div class="psLog">'+log(r.lines)+'</div>',rooms,'conversation');
    const box=q('.psBody');box.scrollTop=0;
    const poll=async()=>{if(Talk.off())return close();if(!document.hidden){const a=await call('chat',{id});if(!a)return;q('.psLog').innerHTML=log(a.lines)}after(6500,poll)};after(6500,poll)
  }
