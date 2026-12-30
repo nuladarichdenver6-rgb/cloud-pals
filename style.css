@@ -998,3 +998,4 @@ html.kidsColors #panel .languageRow{background:#e9ecfc}
 .new[data-dot-read],.dotn[data-dot-read]::after,#hcall[aria-label="Quick calls"],#calls,#expedition[hidden]{display:none!important}
 #panel #body :is(.lead,.hint,.stat span,.pcell b,.setrow b),#community .psBody p {overflow-wrap:anywhere;min-width:0}
 #panel #body .set .tabs{flex-wrap:wrap}
+#gcard>p.gpriv{padding:0}.gpriv a{display:flex;align-items:center;min-height:44px;padding:0 18px;color:inherit}.plink{display:flex;align-items:center;justify-content:center;color:inherit}

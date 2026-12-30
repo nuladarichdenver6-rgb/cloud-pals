@@ -2,7 +2,7 @@
 // messages keep their original locale, identifiers and values.
 const PalLanguage=(()=>{
  const names={en:'English',fil:'Filipino',es:'Español','pt-BR':'Português (Brasil)',fr:'Français',de:'Deutsch',ja:'日本語',ko:'한국어','zh-Hans':'简体中文',id:'Bahasa Indonesia'};
- const versions={"fil": "09c123e9f34a", "es": "e1daaf9fb1ed", "pt-BR": "acfe220ba294", "fr": "6795f94a3446", "de": "64f8b774a188", "ja": "57dfe17fb6c6", "ko": "c18a05bca7ec", "zh-Hans": "18313cc4fa85", "id": "453e66c0633e"};
+ const versions={"fil": "cf140574475b", "es": "432df0fd23c3", "pt-BR": "9c4095f1d90a", "fr": "cae5dfe9192c", "de": "6a7df42a4e67", "ja": "7bfb02f0fe90", "ko": "b38d9fe78330", "zh-Hans": "fc838186a712", "id": "2385e498b3a6"};
  const key='cloudpals.ui.language',root=document.documentElement;
  let language='en',pack=Object.create(null),revision=0,loading=null;
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
